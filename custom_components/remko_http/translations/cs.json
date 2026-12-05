@@ -242,6 +242,9 @@
       "hydraulics_pump_speed": {
         "name": "Hydraulika: relativní otáčky čerpadla"
       },
+      "bypass_position": {
+        "name": "Hydraulika: poloha obtokového ventilu"
+      },
       "hydraulics_cooling_diverter_valve": {
         "name": "Hydraulika: přepínací ventil chlazení",
         "state": {

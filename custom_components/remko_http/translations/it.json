@@ -242,6 +242,9 @@
       "hydraulics_pump_speed": {
         "name": "Idraulica: velocità relativa della pompa"
       },
+      "bypass_position": {
+        "name": "Idraulica: posizione della valvola di bypass"
+      },
       "hydraulics_cooling_diverter_valve": {
         "name": "Idraulica: valvola deviatrice per il raffreddamento",
         "state": {

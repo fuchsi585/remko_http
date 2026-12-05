@@ -242,6 +242,9 @@
       "hydraulics_pump_speed": {
         "name": "Hydrauliek: relatief pomptoerental"
       },
+      "bypass_position": {
+        "name": "Hydrauliek: stand bypassventiel"
+      },
       "hydraulics_cooling_diverter_valve": {
         "name": "Hydrauliek: omschakelventiel koeling",
         "state": {

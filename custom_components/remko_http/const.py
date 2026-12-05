@@ -154,7 +154,7 @@ NUMBERS: tuple[RemkoNumberDef, ...] = (
         unit=UnitOfTemperature.KELVIN,
         icon="mdi:home-thermometer",
         min_value=0,
-        max_value=3,
+        max_value=4,
         step=0.5,
         http_req=1946,
         data_type=RemkoDataType.INT16,
@@ -435,6 +435,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
     _measurement_sensor(
         "hydraulics_pump_speed", 5575, UNIT_PERCENTAGE, icon="mdi:pump"
     ),
+    _measurement_sensor("bypass_position", 5155, UNIT_PERCENTAGE, icon="mdi:valve"),
     RemkoSensorDef(
         key="hydraulics_heating_energy",
         unit=UnitOfEnergy.KILO_WATT_HOUR,

@@ -242,6 +242,9 @@
       "hydraulics_pump_speed": {
         "name": "Hydraulique : vitesse relative de la pompe"
       },
+      "bypass_position": {
+        "name": "Hydraulique : position de la vanne de dérivation"
+      },
       "hydraulics_cooling_diverter_valve": {
         "name": "Hydraulique : vanne d’inversion du refroidissement",
         "state": {

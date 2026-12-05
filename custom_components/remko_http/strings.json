@@ -242,6 +242,9 @@
       "hydraulics_pump_speed": {
         "name": "Hydraulics: Pump speed rel."
       },
+      "bypass_position": {
+        "name": "Hydraulics: Bypass valve position"
+      },
       "hydraulics_cooling_diverter_valve": {
         "name": "Hydraulics: Switch valve cooling",
         "state": {

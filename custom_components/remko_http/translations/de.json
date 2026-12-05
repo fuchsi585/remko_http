@@ -242,6 +242,9 @@
       "hydraulics_pump_speed": {
         "name": "Hydraulik: Pumpendrehz. rel."
       },
+      "bypass_position": {
+        "name": "Hydraulik: Position des Bypassventils"
+      },
       "hydraulics_cooling_diverter_valve": {
         "name": "Hydraulik: Umschaltventil Kühlen",
         "state": {

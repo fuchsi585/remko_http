@@ -117,6 +117,12 @@ def test_decode_device_values() -> None:
             5388: "0000000C",  # hourly energy = 12 kWh
             5293: "00000022",  # daily energy = 34 kWh
             5389: "00003039",  # temporary hourly energy = 1.2345 kWh
+            5579: "00000834",  # power input from the diagnosis export = 21.00 W
+            5332: "00010000",  # temporary daily energy = 6.5536 kWh
+            5685: "00002193",  # average hourly energy = 0.8595 kWh
+            5686: "0001E240",  # average daily energy = 12.3456 kWh
+            5108: "8000",  # unsigned meter pulse count = 32768
+            1848: "10",  # meter constant code = 16 (1000 pulses/kWh)
             5138: "007B",  # heat-pump current = 12.3 A
             5796: "59D8",  # auxiliary mains voltage = 230.00 V
         },
@@ -133,8 +139,33 @@ def test_decode_device_values() -> None:
     assert result["energy_electrical_hour_temporary"].phys_value == pytest.approx(
         1.2345
     )
+    assert result["power_input"].phys_value == 21.0
+    assert result["energy_electrical_day_temporary"].phys_value == pytest.approx(6.5536)
+    assert result["energy_electrical_hour_average"].phys_value == pytest.approx(0.8595)
+    assert result["energy_electrical_day_average"].phys_value == pytest.approx(12.3456)
+    assert result["heat_pump_meter_pulse_count"].phys_value == 32768
+    assert result["heat_pump_meter_constant_code"].phys_value == 16
     assert result["heat_pump_current"].phys_value == pytest.approx(12.3)
     assert result["auxiliary_heat_generator_mains_voltage"].phys_value == 230.0
+
+
+@pytest.mark.parametrize(
+    ("raw_data", "expected"),
+    [
+        ({5155: "0000"}, DeviceValue("bypass_position", 0, "0000")),
+        ({5155: "002D"}, DeviceValue("bypass_position", 45, "002D")),
+        ({5155: "0064"}, DeviceValue("bypass_position", 100, "0064")),
+        ({}, None),
+    ],
+    ids=["closed", "partially-open", "fully-open", "not-reported"],
+)
+def test_decode_bypass_position(
+    raw_data: dict[int, str], expected: DeviceValue | None
+) -> None:
+    """Decode SMT percentage_t without confusing zero with a missing value."""
+    result = _coordinator()._decode_device_values(raw_data, ModelType.WKF_120_F)
+
+    assert result.get("bypass_position") == expected
 
 
 def test_decode_device_values_ignores_unknown_values() -> None:

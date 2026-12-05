@@ -45,9 +45,17 @@ A static IP address or DHCP reservation is recommended.
 
 ## Installation
 
-### HACS
-
 [![Add to Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=fuchsi585&repository=remko_http&category=integration)
+
+### Marketplace (Home Assistant 2026.11 and later)
+
+1. Go to **Settings → Marketplace** and select **Add from link** in the upper-right corner.
+2. Enter `https://github.com/fuchsi585/remko_http` and add the repository. If asked for a type, select **Integration**. If GitHub is not connected yet, follow the prompts to connect it.
+3. Open **REMKO HTTP** and select **Install**.
+4. Restart Home Assistant if prompted, then set up the integration as described under [Configuration](#configuration).
+
+
+### HACS (before Home Assistant 2026.11)
 
 Alternatively, add the repository manually:
 
