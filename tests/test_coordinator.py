@@ -202,7 +202,7 @@ async def test_async_read_raw_pump_data() -> None:
     session.post.assert_awaited_once_with(
         coordinator._url,
         json={
-            "SMT_ID": "0000000000000000",
+            "SMT_ID": "0" * 16,
             "query_list": [5700, 5320],
         },
         timeout=15,
@@ -264,7 +264,7 @@ async def test_async_write_raw_pump_data() -> None:
     session.post.assert_awaited_once_with(
         coordinator._url,
         json={
-            "SMT_ID": "0000000000000000",
+            "SMT_ID": "0" * 16,
             "query_list": [5320],
             "values": {"5320": "0002"},
         },

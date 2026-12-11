@@ -11,7 +11,7 @@ from homeassistant.core import HomeAssistant
 from .const import CONF_DIAGNOSTIC_IDS, CONF_HOST, DOMAIN
 from .coordinator import RemkoCoordinator
 
-TO_REDACT = (CONF_HOST, "title", "unique_id", "serial_number")
+TO_REDACT = (CONF_HOST, "title", "unique_id", "serial_number", "5700")
 
 
 def _validate_diagnostic_ids(ids: str) -> dict[str, tuple[int, ...]]:

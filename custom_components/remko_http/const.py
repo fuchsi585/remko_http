@@ -403,6 +403,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         icon="mdi:thermometer-water",
         http_req=5476,
         http_req_by_model={
+            ModelType.HTS_130: 5581,
             ModelType.WKF_70_F: 5581,
         },
         data_type=RemkoDataType.INT16,
