@@ -25,6 +25,7 @@ Home Assistant custom integration for REMKO heat pumps using the local HTTP/CGI 
 |---|---|---|
 | WKF120 | 4.25 | Tested |
 | WKF70 | 4.24 | Tested |
+| HTS130 | 4.23 | Tested |
 
 Other models and firmware versions have not been tested. Available parameters
 and their REMKO IDs may differ by model and firmware.
@@ -176,7 +177,7 @@ Not every model and firmware version supports every value.
 | Unmixed HC: Target temperature | `heating_circuit_unmixed_target_temperature` | `5033` | °C |
 | Warmer / cooler | `cold_hotter_state` | `1946` | K |
 
-- For `mixed_return_temp`, the WKF 70 (F) uses ID `5581`; other models use `5476`.
+- For `mixed_return_temp`, the WKF 70 (F) and HTS 130 uses ID `5581`; other models use `5476`.
 - The hot water target temperature sensor and the direct device counter
   `energy_electrical_raw` are disabled by default and can be enabled as needed.
 - Current draw, mains voltage, and the temporary hourly energy value are marked

@@ -10,11 +10,12 @@ from custom_components.remko_http.const import (
     BUTTONS,
     ENERGY_SENSORS,
     ENERGY_SENSORS_DEVICE_RAW,
+    HOT_WATER_SENSORS,
     NUMBERS,
     SELECTORS,
     SENSORS,
 )
-from custom_components.remko_http.remko_enums import HeatPumpSubStatus
+from custom_components.remko_http.remko_enums import HeatPumpSubStatus, HotWaterReqState
 
 INTEGRATION_DIR = Path(__file__).parents[1] / "custom_components" / "remko_http"
 LANGUAGES = ("cs", "de", "en", "fr", "it", "nl")
@@ -73,6 +74,7 @@ def test_entity_translation_keys_match_definitions() -> None:
                 *ENERGY_SENSORS_DEVICE_RAW,
             )
         },
+        "water_heater": {definition.key for definition in HOT_WATER_SENSORS},
     }
 
     assert {
@@ -102,3 +104,15 @@ def test_heat_pump_operating_state_translations_are_complete(language: str) -> N
 
     if language in expected_names:
         assert translation["name"] == expected_names[language]
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_water_heater_state_translations_are_complete(language: str) -> None:
+    """Every warm water request state has a visible label in each language."""
+    translation = _load_json(INTEGRATION_DIR / "translations" / f"{language}.json")[
+        "entity"
+    ]["water_heater"]["hot_water"]
+
+    assert translation["name"].strip()
+    assert set(translation["state"]) == {state.value for state in HotWaterReqState}
+    assert all(label.strip() for label in translation["state"].values())

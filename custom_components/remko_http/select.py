@@ -28,10 +28,9 @@ async def async_setup_entry(
 ) -> None:
     """Set up Remko selectors from a config entry."""
     coordinator: RemkoCoordinator = hass.data[DOMAIN][entry.entry_id]
-    entities: list[RemkoSelectEntity] = []
-
-    for definition in SELECTORS:
-        entities.append(RemkoSelectEntity(coordinator, definition, entry))
+    entities: list[RemkoSelectEntity] = [
+        RemkoSelectEntity(coordinator, definition, entry) for definition in SELECTORS
+    ]
 
     async_add_entities(entities)
 

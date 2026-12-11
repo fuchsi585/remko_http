@@ -10,6 +10,7 @@ from .const import (
     CONF_HOST,
     DOMAIN,
     RemkoEnergySensorDef,
+    RemkoHotWaterDef,
     RemkoNumberDef,
     RemkoSelectDef,
     RemkoSensorDef,
@@ -19,6 +20,8 @@ from .utils import normalize_url_host
 
 
 class RemkoBaseEntity(CoordinatorEntity[RemkoCoordinator]):
+    """Define an Remko entity."""
+
     _attr_has_entity_name = True
 
     def __init__(
@@ -28,17 +31,22 @@ class RemkoBaseEntity(CoordinatorEntity[RemkoCoordinator]):
         definition: RemkoSensorDef
         | RemkoSelectDef
         | RemkoNumberDef
+        | RemkoHotWaterDef
         | RemkoEnergySensorDef,
     ) -> None:
+        """Initialize."""
         super().__init__(coordinator)
         self._host = normalize_url_host(entry.data.get(CONF_HOST))
         self._entry_id = entry.entry_id
         self._definition = definition
         self._attr_unique_id = f"{self._entry_id}_{self._definition.key}"
-        # self._attr_suggested_object_id = f"remko_{self._definition.key}"
         self._attr_translation_key = self._definition.key
-        self._attr_native_unit_of_measurement = self._definition.unit
-        self._attr_icon = self._definition.icon
+
+        if icon := getattr(self._definition, "icon", None):
+            self._attr_icon = icon
+
+        if unit := getattr(self._definition, "unit", None):
+            self._attr_native_unit_of_measurement = unit
 
         if device_class := getattr(self._definition, "device_class", None):
             self._attr_device_class = device_class
@@ -49,8 +57,10 @@ class RemkoBaseEntity(CoordinatorEntity[RemkoCoordinator]):
         if entity_category := getattr(self._definition, "entity_category", None):
             self._attr_entity_category = entity_category
 
-        if self._definition.disabled_by_default:
-            self._attr_entity_registry_enabled_default = False
+        if disabled_by_default := getattr(
+            self._definition, "disabled_by_default", None
+        ):
+            self._attr_entity_registry_enabled_default = disabled_by_default
 
         if display_precision := getattr(self._definition, "display_precision", None):
             self._attr_suggested_display_precision = display_precision
@@ -74,6 +84,7 @@ class RemkoBaseEntity(CoordinatorEntity[RemkoCoordinator]):
 
     @property
     def available(self) -> bool:
+        """Return Remko entity availability."""
         # Nur verfügbar, wenn die letzte Abfrage erfolgreich war
         # und für diese Entität ein gültiger Messwert vorliegt.
         if not super().available or self.coordinator.data is None:
@@ -86,6 +97,7 @@ class RemkoBaseEntity(CoordinatorEntity[RemkoCoordinator]):
 
     @property
     def extra_state_attributes(self) -> dict[str, int | str | None]:
+        """Return Remko entity extra state attributes."""
         model = self.coordinator.device_info.get("model")
 
         http_req = (

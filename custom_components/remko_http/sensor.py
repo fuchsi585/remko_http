@@ -25,15 +25,14 @@ async def async_setup_entry(
     entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
+    """Set up Remko sensors from a config entry."""
     coordinator: RemkoCoordinator = hass.data[DOMAIN][entry.entry_id]
     entities: list[SensorEntity] = []
 
-    for definition in (
-        *SENSORS,
-        *ENERGY_SENSORS,
-        *ENERGY_SENSORS_DEVICE_RAW,
-    ):
-        entities.append(RemkoSensor(coordinator, definition, entry))
+    entities: list[SensorEntity] = [
+        RemkoSensor(coordinator, definition, entry)
+        for definition in (*SENSORS, *ENERGY_SENSORS, *ENERGY_SENSORS_DEVICE_RAW)
+    ]
 
     async_add_entities(entities)
 

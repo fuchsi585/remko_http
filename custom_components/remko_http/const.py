@@ -850,6 +850,30 @@ ENERGY_SENSORS_DEVICE_RAW: tuple[RemkoEnergySensorDef, ...] = (
 )
 
 
+@dataclass(frozen=True)
+class RemkoHotWaterDef:
+    key: str
+    target_temperature_key: str
+    current_temperature_key: str
+    set_target_temperature_key: str
+    min_value: int | float
+    max_value: int | float
+    step: float
+
+
+HOT_WATER_SENSORS: tuple[RemkoHotWaterDef, ...] = (
+    RemkoHotWaterDef(
+        key="hot_water",
+        target_temperature_key="water_temp_req",
+        current_temperature_key="water_temp",
+        set_target_temperature_key="set_water_temp_req",
+        min_value=35,
+        max_value=80,
+        step=0.5,
+    ),
+)
+
+
 def get_http_reqs(model: ModelType | str | None = None) -> list[int]:
     queries: set[int] = set()
 

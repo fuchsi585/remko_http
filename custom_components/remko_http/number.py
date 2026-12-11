@@ -28,10 +28,9 @@ async def async_setup_entry(
 ) -> None:
     """Set up Remko numbers from a config entry."""
     coordinator: RemkoCoordinator = hass.data[DOMAIN][entry.entry_id]
-    entities: list[RemkoNumber] = []
-
-    for definition in NUMBERS:
-        entities.append(RemkoNumber(coordinator, definition, entry))
+    entities: list[RemkoNumber] = [
+        RemkoNumber(coordinator, definition, entry) for definition in NUMBERS
+    ]
 
     async_add_entities(entities)
 

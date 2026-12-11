@@ -1,15 +1,82 @@
 """Tests for coordinator-backed REMKO entity state."""
 
 from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 import pytest
+from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
 
 from custom_components.remko_http.button import RemkoButtonEntity
-from custom_components.remko_http.const import BUTTONS, NUMBERS, SELECTORS, SENSORS
+from custom_components.remko_http.const import (
+    BUTTONS,
+    DOMAIN,
+    HOT_WATER_SENSORS,
+    NUMBERS,
+    SELECTORS,
+    SENSORS,
+)
 from custom_components.remko_http.number import RemkoNumber
 from custom_components.remko_http.remko_enums import DeviceValue, HotWaterReqState
 from custom_components.remko_http.select import RemkoSelectEntity
 from custom_components.remko_http.sensor import RemkoSensor
+from custom_components.remko_http.water_heater import (
+    RemkoWaterHeater,
+    async_setup_entry,
+)
+
+
+@pytest.mark.asyncio
+async def test_water_heater_exposes_temperatures_at_setup() -> None:
+    """Registration exposes the temperature controls and current readings."""
+    coordinator = SimpleNamespace(
+        data={
+            "water_temp": DeviceValue("water_temp", 43.2),
+            "water_temp_req": DeviceValue("water_temp_req", 50),
+            "hot_water_req_state": DeviceValue(
+                "hot_water_req_state", HotWaterReqState.STANDBY
+            ),
+        }
+    )
+    entry = SimpleNamespace(entry_id="remko", data={"host": "192.168.1.50"})
+    hass = SimpleNamespace(data={DOMAIN: {entry.entry_id: coordinator}})
+    entities = []
+
+    await async_setup_entry(hass, entry, entities.extend)
+
+    (entity,) = entities
+    assert entity.native_temperature_unit == UnitOfTemperature.CELSIUS
+    assert entity.min_temp == 35
+    assert entity.max_temp == 80
+    assert entity.target_temperature_step == 0.5
+    assert entity.native_current_temperature == 43.2
+    assert entity.native_target_temperature == 50
+    assert entity.current_operation == "standby"
+
+    coordinator.data["water_temp"].phys_value = 44.1
+    coordinator.data["hot_water_req_state"].phys_value = HotWaterReqState.ACTIVE
+    assert entity.native_current_temperature == 44.1
+    assert entity.current_operation == "active"
+
+    coordinator.data = None
+    assert entity.native_current_temperature is None
+    assert entity.native_target_temperature is None
+    assert entity.current_operation is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("temperature", "expected"), [(30, 35), (53.5, 53.5), (85, 80)]
+)
+async def test_water_heater_sets_target_temperature(temperature, expected) -> None:
+    """Write the same setpoint as the number entity within the REMKO limits."""
+    coordinator = SimpleNamespace(async_write_to_pump=AsyncMock())
+    entry = SimpleNamespace(entry_id="remko", data={"host": "192.168.1.50"})
+    entity = RemkoWaterHeater(coordinator, HOT_WATER_SENSORS[0], entry)
+    number = next(number for number in NUMBERS if number.key == "set_water_temp_req")
+
+    await entity.async_set_temperature(**{ATTR_TEMPERATURE: temperature})
+
+    coordinator.async_write_to_pump.assert_awaited_once_with(number, expected)
 
 
 @pytest.fixture

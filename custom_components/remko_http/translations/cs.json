@@ -420,6 +420,15 @@
           "cooling": "Chlazení"
         }
       }
+    },
+    "water_heater": {
+      "hot_water": {
+        "name": "Teplá voda",
+        "state": {
+          "active": "Aktivní",
+          "standby": "Pohotovost"
+        }
+      }
     }
   }
 }
