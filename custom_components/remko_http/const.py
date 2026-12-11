@@ -279,10 +279,10 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         device_class=SensorDeviceClass.TEMPERATURE,
         state_class=SensorStateClass.MEASUREMENT,
         icon="mdi:thermometer-water",
-        disabled_by_default=True,
         http_req=1082,
         data_type=RemkoDataType.INT16,
         scale_type=ScaleType.TEMPERATURE,
+        disabled_by_default=True,
     ),
     _temperature_sensor("hot_water_target_temperature", 5038),
     RemkoSensorDef(
@@ -605,6 +605,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         http_req=5796,
         data_type=RemkoDataType.UINT16,
         scale_type=ScaleType.HUNDREDTH,
+        disabled_by_default=True,
     ),
     RemkoSensorDef(
         key="fan_state",
@@ -641,6 +642,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         http_req=5579,
         data_type=RemkoDataType.UINT32,
         scale_type=ScaleType.HUNDREDTH,
+        disabled_by_default=True,
     ),
     RemkoSensorDef(
         key="power_thermal",
@@ -748,6 +750,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         http_req=5332,
         data_type=RemkoDataType.UINT32,
         scale_type=ScaleType.TEN_THOUSANDTH,
+        disabled_by_default=True,
     ),
     RemkoSensorDef(
         key="energy_electrical_hour_average",
@@ -759,6 +762,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         http_req=5685,
         data_type=RemkoDataType.UINT32,
         scale_type=ScaleType.TEN_THOUSANDTH,
+        disabled_by_default=True,
     ),
     RemkoSensorDef(
         key="energy_electrical_day_average",
@@ -770,6 +774,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         http_req=5686,
         data_type=RemkoDataType.UINT32,
         scale_type=ScaleType.TEN_THOUSANDTH,
+        disabled_by_default=True,
     ),
     RemkoSensorDef(
         key="heat_pump_meter_pulse_count",
@@ -778,6 +783,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         display_precision=0,
         http_req=5108,
         data_type=RemkoDataType.UINT16,
+        disabled_by_default=True,
     ),
     RemkoSensorDef(
         key="heat_pump_meter_constant_code",
@@ -786,6 +792,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         display_precision=0,
         http_req=1848,
         data_type=RemkoDataType.INT8,
+        disabled_by_default=True,
     ),
 )
 
