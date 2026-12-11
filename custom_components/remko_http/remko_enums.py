@@ -26,6 +26,7 @@ class CoordinatorSnapshot:
 
 class ModelType(StrEnum):
     CODING_ERROR = "error"
+    HTS_130 = "HTS 130"
     WKF_70_F = "WKF 70 (F)"
     WKF_85_A = "WKF 85 (A)"
     WKF_180_C = "WKF 180 (C)"
@@ -47,6 +48,7 @@ class ModelType(StrEnum):
                 ModelType.WKF_120_C: "09",
                 ModelType.WKF_180_F: "0A",
                 ModelType.WKF_120_F: "0B",
+                ModelType.HTS_130: "11",
                 ModelType.WKF_120_DUO: "FD",
                 ModelType.WKF_180_DUO: "FE",
                 ModelType.NO_NAME: "FF",

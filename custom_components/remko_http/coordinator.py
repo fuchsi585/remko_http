@@ -168,21 +168,17 @@ class RemkoCoordinator(DataUpdateCoordinator):
         if response is None:
             raise ConfigEntryNotReady("Unable to connect to REMKO")
 
-        serial_req = DEVICE_INFO_KEYS["serial_number"]
-        if not response.get(serial_req):
-            raise ConfigEntryNotReady(
-                "REMKO responded without complete device information"
-            )
-
         self._device_info = {}
         for name, http_req in DEVICE_INFO_KEYS.items():
             raw_value = response.get(http_req)
             if name == "model":
                 self._device_info[name] = ModelType.from_hex(raw_value or "FF")
                 continue
-            self._device_info[name] = raw_value or "unknown"
+            if raw_value:
+                self._device_info[name] = raw_value
 
-        self._device_info["sw_version"] = self._firmware
+        if self._firmware and self._firmware != "unknown":
+            self._device_info["sw_version"] = self._firmware
 
     async def _async_real_all_raw_pump_data(
         self, queries: list[int], chunk_size: int = 30
@@ -209,7 +205,7 @@ class RemkoCoordinator(DataUpdateCoordinator):
 
         result: dict[str, str] = {}
         payload = {
-            "SMT_ID": "0000000000000000",
+            "SMT_ID": "0" * 16,
             "query_list": list(queries),
         }
         try:
@@ -251,7 +247,7 @@ class RemkoCoordinator(DataUpdateCoordinator):
             return None
 
         payload = {
-            "SMT_ID": "0000000000000000",
+            "SMT_ID": "0" * 16,
             "query_list": [remko_id],
             "values": values,
         }
