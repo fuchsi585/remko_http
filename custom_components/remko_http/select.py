@@ -9,13 +9,10 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import (
-    DOMAIN,
-    SELECTORS,
-    RemkoSelectDef,
-)
+from .const import DOMAIN, SELECTORS
 from .coordinator import RemkoCoordinator
 from .entity import RemkoBaseEntity
+from .models import RemkoSelectDef
 from .remko_enums import DeviceValue
 
 _LOGGER = logging.getLogger(__name__)
@@ -28,15 +25,14 @@ async def async_setup_entry(
 ) -> None:
     """Set up Remko selectors from a config entry."""
     coordinator: RemkoCoordinator = hass.data[DOMAIN][entry.entry_id]
-    entities: list[RemkoSelectEntity] = []
-
-    for definition in SELECTORS:
-        entities.append(RemkoSelectEntity(coordinator, definition, entry))
+    entities: list[RemkoSelectEntity] = [
+        RemkoSelectEntity(coordinator, definition, entry) for definition in SELECTORS
+    ]
 
     async_add_entities(entities)
 
 
-class RemkoSelectEntity(RemkoBaseEntity, SelectEntity):
+class RemkoSelectEntity(RemkoBaseEntity[RemkoSelectDef], SelectEntity):
     """An Renko number entity."""
 
     def __init__(

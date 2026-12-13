@@ -420,6 +420,15 @@
           "cooling": "Kühlen"
         }
       }
+    },
+    "water_heater": {
+      "hot_water": {
+        "name": "Warmwasser",
+        "state": {
+          "active": "Aktiv",
+          "standby": "Standby"
+        }
+      }
     }
   }
 }

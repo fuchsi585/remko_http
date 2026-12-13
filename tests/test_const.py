@@ -109,7 +109,7 @@ def test_shared_http_ids_have_consistent_decoders() -> None:
         response_sizes = {
             definition.data_type.response_size
             for definition in definitions
-            if hasattr(definition, "data_type") and definition.data_type
+            if definition.data_type is not None
         }
         scales = {definition.scale_type for definition in definitions}
         assert len(options) <= 1

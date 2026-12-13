@@ -10,13 +10,10 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import (
-    BUTTONS,
-    DOMAIN,
-    RemkoButtonDef,
-)
+from .const import BUTTONS, DOMAIN
 from .coordinator import RemkoCoordinator
 from .entity import RemkoBaseEntity
+from .models import RemkoButtonDef
 from .remko_enums import SwitchState
 
 _LOGGER = logging.getLogger(__name__)
@@ -29,15 +26,14 @@ async def async_setup_entry(
 ) -> None:
     """Set up Remko buttons from a config entry."""
     coordinator: RemkoCoordinator = hass.data[DOMAIN][entry.entry_id]
-    entities: list[RemkoButtonEntity] = []
-
-    for definition in BUTTONS:
-        entities.append(RemkoButtonEntity(coordinator, definition, entry))
+    entities: list[RemkoButtonEntity] = [
+        RemkoButtonEntity(coordinator, definition, entry) for definition in BUTTONS
+    ]
 
     async_add_entities(entities)
 
 
-class RemkoButtonEntity(RemkoBaseEntity, ButtonEntity):
+class RemkoButtonEntity(RemkoBaseEntity[RemkoButtonDef], ButtonEntity):
     """An Renko button entity."""
 
     def __init__(
@@ -69,7 +65,7 @@ class RemkoButtonEntity(RemkoBaseEntity, ButtonEntity):
         return self._availability_state
 
     async def async_press(self) -> None:
-        """Handle button press by sending action command"""
+        """Handle button press by sending action command."""
         _LOGGER.debug("Button pressed: %s", self._definition.key)
         await self.coordinator.async_write_to_pump(self._definition, SwitchState.ON)
         if self._definition.reset_delay is not None:

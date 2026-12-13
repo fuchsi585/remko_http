@@ -420,6 +420,15 @@
           "cooling": "Refroidissement"
         }
       }
+    },
+    "water_heater": {
+      "hot_water": {
+        "name": "Eau chaude",
+        "state": {
+          "active": "Actif",
+          "standby": "Veille"
+        }
+      }
     }
   }
 }

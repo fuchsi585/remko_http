@@ -25,6 +25,7 @@ Home Assistant Custom Integration für REMKO Wärmepumpen mit lokaler HTTP-/CGI-
 |---|---|---|
 | WKF120 | 4.25 | Getestet |
 | WKF70 | 4.24 | Getestet |
+| HTS130 | 4.23 | Getestet |
 
 Andere Modelle und Firmware-Versionen sind nicht getestet. Die verfügbaren
 Parameter und deren REMKO-IDs können je nach Modell und Firmware abweichen.
@@ -177,7 +178,7 @@ Nicht jeder Wert wird von jedem Modell und jeder Firmware unterstützt.
 | WW: Zirkulationstemperatur | `circulation_temp` | `5027` | °C |
 | Zusatz-Wärmeerzeuger: Netzspannung | `auxiliary_heat_generator_mains_voltage` | `5796` | V |
 
-- Für `mixed_return_temp` wird bei der WKF 70 (F) ID `5581` verwendet, sonst `5476`.
+- Für `mixed_return_temp` wird bei der WKF 70 (F) und HTS 130 ID `5581` verwendet, sonst `5476`.
 - Der Wassertank-Sollwertsensor und der direkte Gerätezähler `energy_electrical_raw`
   sind standardmäßig deaktiviert und können bei Bedarf aktiviert werden.
 - Stromaufnahme, Netzspannung und der temporäre Stundenenergiewert sind als

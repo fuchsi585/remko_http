@@ -23,6 +23,7 @@ class Platform:
     NUMBER = "number"
     SELECT = "select"
     SENSOR = "sensor"
+    WATER_HEATER = "water_heater"
 
 
 class UnitOfEnergy:
@@ -55,6 +56,7 @@ class UnitOfTime:
     MINUTES = "min"
 
 
+homeassistant_const.ATTR_TEMPERATURE = "temperature"
 homeassistant_const.Platform = Platform
 homeassistant_const.UnitOfElectricCurrent = UnitOfElectricCurrent
 homeassistant_const.UnitOfElectricPotential = UnitOfElectricPotential
@@ -280,6 +282,34 @@ homeassistant_select.SelectEntity = type("SelectEntity", (), {})
 homeassistant_button = types.ModuleType("homeassistant.components.button")
 homeassistant_button.ButtonEntity = type("ButtonEntity", (), {})
 
+homeassistant_water_heater = types.ModuleType("homeassistant.components.water_heater")
+
+
+class WaterHeaterEntity:
+    """Minimal water heater entity stub."""
+
+    @property
+    def min_temp(self) -> float:
+        return self._attr_min_temp
+
+    @property
+    def max_temp(self) -> float:
+        return self._attr_max_temp
+
+    @property
+    def native_temperature_unit(self) -> str:
+        return self._attr_native_temperature_unit
+
+    @property
+    def target_temperature_step(self) -> float:
+        return self._attr_target_temperature_step
+
+
+homeassistant_water_heater.WaterHeaterEntity = WaterHeaterEntity
+homeassistant_water_heater.WaterHeaterEntityFeature = types.SimpleNamespace(
+    TARGET_TEMPERATURE=1
+)
+
 homeassistant_sensor.SensorEntity = type("SensorEntity", (), {})
 
 homeassistant_data_entry_flow = types.ModuleType("homeassistant.data_entry_flow")
@@ -336,6 +366,7 @@ sys.modules["homeassistant.components.sensor"] = homeassistant_sensor
 sys.modules["homeassistant.components.number"] = homeassistant_number
 sys.modules["homeassistant.components.select"] = homeassistant_select
 sys.modules["homeassistant.components.button"] = homeassistant_button
+sys.modules["homeassistant.components.water_heater"] = homeassistant_water_heater
 sys.modules["homeassistant.config_entries"] = homeassistant_config_entries
 sys.modules["homeassistant.data_entry_flow"] = homeassistant_data_entry_flow
 sys.modules["homeassistant.exceptions"] = homeassistant_exceptions
