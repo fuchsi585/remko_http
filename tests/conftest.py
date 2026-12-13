@@ -5,6 +5,7 @@ from __future__ import annotations
 import sys
 import types
 from datetime import UTC
+from enum import StrEnum
 
 # ---------------------------------------------------------------------------
 # Home Assistant stubs
@@ -20,6 +21,7 @@ class Platform:
     """Minimal Home Assistant Platform stub."""
 
     BUTTON = "button"
+    CLIMATE = "climate"
     NUMBER = "number"
     SELECT = "select"
     SENSOR = "sensor"
@@ -114,8 +116,13 @@ class ConfigEntryNotReady(Exception):
     """Minimal ConfigEntryNotReady stub."""
 
 
+class ServiceValidationError(HomeAssistantError):
+    """Minimal ServiceValidationError stub."""
+
+
 homeassistant_exceptions.HomeAssistantError = HomeAssistantError
 homeassistant_exceptions.ConfigEntryNotReady = ConfigEntryNotReady
+homeassistant_exceptions.ServiceValidationError = ServiceValidationError
 
 # ---------------------------------------------------------------------------
 # Home Assistant sensor component stub
@@ -282,11 +289,9 @@ homeassistant_select.SelectEntity = type("SelectEntity", (), {})
 homeassistant_button = types.ModuleType("homeassistant.components.button")
 homeassistant_button.ButtonEntity = type("ButtonEntity", (), {})
 
-homeassistant_water_heater = types.ModuleType("homeassistant.components.water_heater")
 
-
-class WaterHeaterEntity:
-    """Minimal water heater entity stub."""
+class TemperatureControlEntity:
+    """Temperature attributes shared by the climate and water heater stubs."""
 
     @property
     def min_temp(self) -> float:
@@ -305,10 +310,38 @@ class WaterHeaterEntity:
         return self._attr_target_temperature_step
 
 
-homeassistant_water_heater.WaterHeaterEntity = WaterHeaterEntity
+homeassistant_water_heater = types.ModuleType("homeassistant.components.water_heater")
+homeassistant_water_heater.WaterHeaterEntity = TemperatureControlEntity
 homeassistant_water_heater.WaterHeaterEntityFeature = types.SimpleNamespace(
     TARGET_TEMPERATURE=1
 )
+
+
+class HVACMode(StrEnum):
+    AUTO = "auto"
+    HEAT = "heat"
+    OFF = "off"
+    COOL = "cool"
+    DRY = "dry"
+
+
+class ClimateEntity(TemperatureControlEntity):
+    """Minimal climate entity stub."""
+
+    @property
+    def hvac_modes(self) -> list[HVACMode]:
+        return self._attr_hvac_modes
+
+    @property
+    def supported_features(self) -> int:
+        return self._attr_supported_features
+
+
+homeassistant_climate = types.ModuleType("homeassistant.components.climate")
+homeassistant_climate.ATTR_HVAC_MODE = "hvac_mode"
+homeassistant_climate.ClimateEntity = ClimateEntity
+homeassistant_climate.ClimateEntityFeature = types.SimpleNamespace(TARGET_TEMPERATURE=1)
+homeassistant_climate.HVACMode = HVACMode
 
 homeassistant_sensor.SensorEntity = type("SensorEntity", (), {})
 
@@ -362,6 +395,7 @@ sys.modules["homeassistant"] = homeassistant
 sys.modules["homeassistant.const"] = homeassistant_const
 sys.modules["homeassistant.core"] = homeassistant_core
 sys.modules["homeassistant.components"] = homeassistant_components
+sys.modules["homeassistant.components.climate"] = homeassistant_climate
 sys.modules["homeassistant.components.sensor"] = homeassistant_sensor
 sys.modules["homeassistant.components.number"] = homeassistant_number
 sys.modules["homeassistant.components.select"] = homeassistant_select

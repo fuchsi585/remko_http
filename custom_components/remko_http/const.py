@@ -29,6 +29,7 @@ except ImportError:
 
 from .models import (
     RemkoButtonDef,
+    RemkoClimateDef,
     RemkoEnergySensorDef,
     RemkoHotWaterDef,
     RemkoNumberDef,
@@ -102,6 +103,7 @@ SELECTORS: tuple[RemkoSelectDef, ...] = (
         icon="mdi:home",
         http_req=1088,
         option=RoomClimateMode,
+        disabled_by_default=True,
     ),
 )
 
@@ -113,12 +115,13 @@ NUMBERS: tuple[RemkoNumberDef, ...] = (
         device_class=SensorDeviceClass.TEMPERATURE,
         unit=UnitOfTemperature.KELVIN,
         icon="mdi:home-thermometer",
-        min_value=0,
-        max_value=4,
+        min_value=-5,
+        max_value=5,
         step=0.5,
         http_req=1946,
         data_type=RemkoDataType.INT16,
         scale_type=ScaleType.TEMPERATURE,
+        disabled_by_default=True,
     ),
     RemkoNumberDef(
         key="set_water_temp_req",
@@ -778,6 +781,16 @@ HOT_WATER_SENSORS: tuple[RemkoHotWaterDef, ...] = (
         target_temperature_key="water_temp_req",
         current_temperature_key="water_temp",
         set_target_temperature_key="set_water_temp_req",
+    ),
+)
+
+CLIMATE_SENSORS: tuple[RemkoClimateDef, ...] = (
+    RemkoClimateDef(
+        key="room_temp",
+        target_temperature_key="room_temp_req",
+        current_temperature_key="room_temp_act",
+        set_target_temperature_key="set_cold_hotter",
+        set_hvac_mode_key="set_room_climate_mode",
     ),
 )
 

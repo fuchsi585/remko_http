@@ -67,23 +67,24 @@ views:
                 color: cyan
                 vertical: true
                 features_position: bottom
-              - type: tile
-                entity: select.haus_warmepumpe_raumklima_modus
-                name: Raumklima
-                icon: mdi:home-thermometer-outline
-                color: indigo
-                vertical: true
-                features:
-                  - type: select-options
-              - type: tile
-                entity: number.haus_warmepumpe_kalter_warmer
-                name: Temperaturkorrektur
-                icon: mdi:tune-variant
-                color: deep-orange
-                vertical: true
-                features:
-                  - type: numeric-input
-                    style: slider
+          - type: tile
+            entity: climate.haus_warmepumpe_raumklima
+            name: Raumklima
+            icon: mdi:home-thermometer-outline
+            color: indigo
+            state_content:
+              - state
+              - current_temperature
+            features:
+              - type: target-temperature
+                style: buttons
+              - type: climate-hvac-modes
+                style: icons
+                hvac_modes:
+                  - auto
+                  - heat
+                  - cool
+                  - "off"
       - type: vertical-stack
         cards:
           - type: heading
@@ -131,12 +132,16 @@ views:
             heading_style: title
             icon: mdi:water-boiler
           - type: tile
-            entity: number.haus_warmepumpe_wassertank_solltemperatur
-            name: Solltemperatur
-            color: orange
+            entity: water_heater.haus_warmepumpe_warmwasser
+            name: Warmwasser
+            state_content:
+              - state
+              - current_temperature
+            vertical: false
             features:
-              - type: numeric-input
-                style: slider
+              - type: target-temperature
+                style: buttons
+            features_position: bottom
           - type: grid
             columns: 2
             square: false

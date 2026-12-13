@@ -89,3 +89,11 @@ class RemkoHotWaterDef(RemkoBaseDef):
     target_temperature_key: str
     current_temperature_key: str
     set_target_temperature_key: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class RemkoClimateDef(RemkoBaseDef):
+    target_temperature_key: str
+    current_temperature_key: str
+    set_target_temperature_key: str
+    set_hvac_mode_key: str

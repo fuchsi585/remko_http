@@ -421,6 +421,25 @@
         }
       }
     },
+    "climate": {
+      "room_temp": {
+        "name": "Raumklima",
+        "state": {
+          "auto": "Auto",
+          "heat": "Heizen",
+          "cool": "Kühlen",
+          "off": "Standby"
+        },
+        "state_attributes": {
+          "current_temperature": {
+            "name": "Isttemperatur"
+          },
+          "temperature": {
+            "name": "Solltemperatur"
+          }
+        }
+      }
+    },
     "water_heater": {
       "hot_water": {
         "name": "Warmwasser",

@@ -6,8 +6,10 @@ from typing import Any
 
 import pytest
 
+from custom_components.remko_http.climate import ROOM_MODE_TO_HVAC_MODE
 from custom_components.remko_http.const import (
     BUTTONS,
+    CLIMATE_SENSORS,
     ENERGY_SENSORS,
     ENERGY_SENSORS_DEVICE_RAW,
     HOT_WATER_SENSORS,
@@ -64,6 +66,7 @@ def test_entity_translation_keys_match_definitions() -> None:
     entity_translations = _load_json(INTEGRATION_DIR / "strings.json")["entity"]
     expected_keys = {
         "button": {definition.key for definition in BUTTONS},
+        "climate": {definition.key for definition in CLIMATE_SENSORS},
         "number": {definition.key for definition in NUMBERS},
         "select": {definition.key for definition in SELECTORS},
         "sensor": {
@@ -116,3 +119,20 @@ def test_water_heater_state_translations_are_complete(language: str) -> None:
     assert translation["name"].strip()
     assert set(translation["state"]) == {state.value for state in HotWaterReqState}
     assert all(label.strip() for label in translation["state"].values())
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_room_climate_translations_match_the_mode_selector(language: str) -> None:
+    """Use the same labels for the four modes in both climate controls."""
+    entities = _load_json(INTEGRATION_DIR / "translations" / f"{language}.json")[
+        "entity"
+    ]
+    climate = entities["climate"]["room_temp"]
+    selector_states = entities["select"]["set_room_climate_mode"]["state"]
+
+    assert climate["state"] == {
+        hvac_mode.value: selector_states[room_mode.value]
+        for room_mode, hvac_mode in ROOM_MODE_TO_HVAC_MODE.items()
+    }
+    for attribute in ("current_temperature", "temperature"):
+        assert climate["state_attributes"][attribute]["name"].strip()

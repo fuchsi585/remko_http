@@ -1,0 +1,130 @@
+"""Remko room climate integration."""
+
+from typing import Any, Final
+
+from homeassistant.components.climate import (
+    ATTR_HVAC_MODE,
+    ClimateEntity,
+    ClimateEntityFeature,
+    HVACMode,
+)
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
+from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
+
+from .const import CLIMATE_SENSORS, DOMAIN, NUMBERS, SELECTORS
+from .coordinator import RemkoCoordinator
+from .entity import RemkoBaseEntity
+from .models import RemkoClimateDef
+from .remko_enums import RoomClimateMode
+
+# Smart-Control defines a zero colder/warmer offset as a 20 °C room setpoint.
+ROOM_SETPOINT_AT_ZERO_OFFSET: Final = 20.0
+ROOM_MODE_TO_HVAC_MODE: Final = {
+    RoomClimateMode.AUTO: HVACMode.AUTO,
+    RoomClimateMode.HEATING: HVACMode.HEAT,
+    RoomClimateMode.STANDBY: HVACMode.OFF,
+    RoomClimateMode.COOLING: HVACMode.COOL,
+}
+HVAC_MODE_TO_ROOM_MODE: Final = {
+    hvac_mode: room_mode for room_mode, hvac_mode in ROOM_MODE_TO_HVAC_MODE.items()
+}
+
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    async_add_entities: AddEntitiesCallback,
+) -> None:
+    """Set up Remko room climate entities from a config entry."""
+    coordinator: RemkoCoordinator = hass.data[DOMAIN][entry.entry_id]
+    entities: list[RemkoClimate] = [
+        RemkoClimate(coordinator, definition, entry) for definition in CLIMATE_SENSORS
+    ]
+    async_add_entities(entities)
+
+
+class RemkoClimate(RemkoBaseEntity[RemkoClimateDef], ClimateEntity):
+    """Control the REMKO room setpoint and operating mode."""
+
+    _attr_hvac_modes = list(HVAC_MODE_TO_ROOM_MODE)
+    _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
+    _attr_supported_features = ClimateEntityFeature.TARGET_TEMPERATURE
+
+    def __init__(
+        self,
+        coordinator: RemkoCoordinator,
+        definition: RemkoClimateDef,
+        entry: ConfigEntry,
+    ) -> None:
+        """Initialize."""
+        super().__init__(coordinator, entry, definition)
+        self._temperature_offset = next(
+            number
+            for number in NUMBERS
+            if number.key == definition.set_target_temperature_key
+        )
+        self._room_mode = next(
+            selector
+            for selector in SELECTORS
+            if selector.key == definition.set_hvac_mode_key
+        )
+        self._read_key = self._room_mode.read_key
+        self._attr_min_temp = (
+            ROOM_SETPOINT_AT_ZERO_OFFSET + self._temperature_offset.min_value
+        )
+        self._attr_max_temp = (
+            ROOM_SETPOINT_AT_ZERO_OFFSET + self._temperature_offset.max_value
+        )
+        self._attr_target_temperature_step = self._temperature_offset.step
+
+    @property
+    def native_current_temperature(self) -> float | None:
+        """Return the measured room temperature in Celsius."""
+        return self._get_temperature(self._definition.current_temperature_key)
+
+    @property
+    def native_target_temperature(self) -> float | None:
+        """Return the room setpoint represented by the colder/warmer control."""
+        offset = self._get_temperature(self._temperature_offset.read_key)
+        if offset is not None:
+            return ROOM_SETPOINT_AT_ZERO_OFFSET + offset
+        return self._get_temperature(self._definition.target_temperature_key)
+
+    if not hasattr(ClimateEntity, "native_temperature_unit"):
+        # Older Home Assistant versions use the temperature API without native_.
+        _attr_temperature_unit = _attr_native_temperature_unit
+        current_temperature = native_current_temperature
+        target_temperature = native_target_temperature
+
+    def _get_temperature(self, key: str) -> float | None:
+        """Read a numeric temperature from the latest coordinator data."""
+        value = (self.coordinator.data or {}).get(key)
+        if value is not None and isinstance(value.phys_value, (int, float)):
+            return value.phys_value
+        return None
+
+    @property
+    def hvac_mode(self) -> HVACMode | None:
+        """Return the current REMKO room climate mode."""
+        value = (self.coordinator.data or {}).get(self._room_mode.read_key)
+        if value is not None and isinstance(value.phys_value, RoomClimateMode):
+            return ROOM_MODE_TO_HVAC_MODE[value.phys_value]
+        return None
+
+    async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
+        """Write the corresponding REMKO room climate mode."""
+        if (room_mode := HVAC_MODE_TO_ROOM_MODE.get(hvac_mode)) is None:
+            raise ServiceValidationError(f"Unsupported room climate mode: {hvac_mode}")
+        await self.coordinator.async_write_to_pump(self._room_mode, room_mode)
+
+    async def async_set_temperature(self, **kwargs: Any) -> None:
+        """Convert the room setpoint to a colder/warmer offset and write it."""
+        definition = self._temperature_offset
+        offset = kwargs[ATTR_TEMPERATURE] - ROOM_SETPOINT_AT_ZERO_OFFSET
+        offset = max(definition.min_value, min(definition.max_value, offset))
+        if (hvac_mode := kwargs.get(ATTR_HVAC_MODE)) is not None:
+            await self.async_set_hvac_mode(hvac_mode)
+        await self.coordinator.async_write_to_pump(definition, offset)
