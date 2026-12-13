@@ -189,7 +189,7 @@ Nicht jeder Wert wird von jedem Modell und jeder Firmware unterstützt.
 | Anzeigename | Interner Key | REMKO-ID | Funktion |
 |---|---|---:|---|
 | 1 x WW aufheizen | `action_heat_warm_water` | `5693` | Einmaliges Aufheizen starten |
-| Kälter / Wärmer | `set_cold_hotter` | `1946` | Temperaturanpassung von 0 bis 3 K in Schritten von 0,5 K |
+| Kälter / Wärmer | `set_cold_hotter` | `1946` | Temperaturanpassung von −5 bis +5 K in Schritten von 0,5 K |
 | Raumklima-Modus | `set_room_climate_mode` | `1088` | Auto, Heizen, Standby oder Kühlen |
 | Wassertank Solltemperatur | `set_water_temp_req` | `1082` | Sollwert von 35 bis 80 °C in Schritten von 0,5 °C |
 

@@ -188,7 +188,7 @@ Not every model and firmware version supports every value.
 | Display name | Internal key | REMKO ID | Function |
 |---|---|---:|---|
 | 1 x DHW heating | `action_heat_warm_water` | `5693` | Start one-time domestic hot water heating |
-| Warmer / cooler | `set_cold_hotter` | `1946` | Temperature offset from 0 to 3 K in 0.5 K steps |
+| Warmer / cooler | `set_cold_hotter` | `1946` | Temperature offset from −5 to +5 K in 0.5 K steps |
 | Room climate mode | `set_room_climate_mode` | `1088` | Auto, heating, standby, or cooling |
 | Hot water target temperature | `set_water_temp_req` | `1082` | Target from 35 to 80 °C in 0.5 °C steps |
 
