@@ -7,16 +7,10 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import (
-    DOMAIN,
-    ENERGY_SENSORS,
-    ENERGY_SENSORS_DEVICE_RAW,
-    SENSORS,
-    RemkoEnergySensorDef,
-    RemkoSensorDef,
-)
+from .const import DOMAIN, ENERGY_SENSORS, ENERGY_SENSORS_DEVICE_RAW, SENSORS
 from .coordinator import RemkoCoordinator
 from .entity import RemkoBaseEntity
+from .models import RemkoSensorBaseDef
 from .remko_enums import DeviceValue
 
 
@@ -37,11 +31,11 @@ async def async_setup_entry(
     async_add_entities(entities)
 
 
-class RemkoSensor(RemkoBaseEntity, SensorEntity):
+class RemkoSensor(RemkoBaseEntity[RemkoSensorBaseDef], SensorEntity):
     def __init__(
         self,
         coordinator: RemkoCoordinator,
-        definition: RemkoSensorDef | RemkoEnergySensorDef,
+        definition: RemkoSensorBaseDef,
         entry: ConfigEntry,
     ) -> None:
         super().__init__(coordinator, entry, definition)

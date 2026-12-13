@@ -10,13 +10,10 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import (
-    BUTTONS,
-    DOMAIN,
-    RemkoButtonDef,
-)
+from .const import BUTTONS, DOMAIN
 from .coordinator import RemkoCoordinator
 from .entity import RemkoBaseEntity
+from .models import RemkoButtonDef
 from .remko_enums import SwitchState
 
 _LOGGER = logging.getLogger(__name__)
@@ -36,7 +33,7 @@ async def async_setup_entry(
     async_add_entities(entities)
 
 
-class RemkoButtonEntity(RemkoBaseEntity, ButtonEntity):
+class RemkoButtonEntity(RemkoBaseEntity[RemkoButtonDef], ButtonEntity):
     """An Renko button entity."""
 
     def __init__(

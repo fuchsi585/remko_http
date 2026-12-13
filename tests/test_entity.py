@@ -1,5 +1,6 @@
 """Tests for coordinator-backed REMKO entity state."""
 
+from dataclasses import replace
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -10,6 +11,7 @@ from custom_components.remko_http.button import RemkoButtonEntity
 from custom_components.remko_http.const import (
     BUTTONS,
     DOMAIN,
+    ENERGY_SENSORS,
     HOT_WATER_SENSORS,
     NUMBERS,
     SELECTORS,
@@ -23,6 +25,39 @@ from custom_components.remko_http.water_heater import (
     RemkoWaterHeater,
     async_setup_entry,
 )
+
+
+@pytest.mark.parametrize(
+    ("entity_class", "definition", "visible"),
+    [
+        pytest.param(RemkoButtonEntity, BUTTONS[0], True, id="button"),
+        pytest.param(RemkoSelectEntity, SELECTORS[0], True, id="select"),
+        pytest.param(RemkoNumber, NUMBERS[0], False, id="number"),
+        pytest.param(RemkoSensor, SENSORS[0], True, id="sensor"),
+        pytest.param(RemkoSensor, ENERGY_SENSORS[0], True, id="energy_sensor"),
+        pytest.param(RemkoWaterHeater, HOT_WATER_SENSORS[0], True, id="water_heater"),
+    ],
+)
+def test_entity_registry_visibility_default(entity_class, definition, visible) -> None:
+    """Every entity uses its definition's default and accepts an override."""
+    coordinator = SimpleNamespace(data={})
+    entry = SimpleNamespace(entry_id="remko", data={"host": "192.168.1.50"})
+    entity = entity_class(coordinator, definition, entry)
+    override = replace(definition, visible_by_default=not visible)
+    overridden_entity = entity_class(coordinator, override, entry)
+
+    assert entity._attr_entity_registry_visible_default is visible
+    assert overridden_entity._attr_entity_registry_visible_default is (not visible)
+
+
+@pytest.mark.parametrize("definition", [SENSORS[0], ENERGY_SENSORS[0]])
+def test_sensor_uses_zero_display_precision(definition) -> None:
+    """Report zero decimal places to Home Assistant when configured."""
+    coordinator = SimpleNamespace(data={})
+    entry = SimpleNamespace(entry_id="remko", data={"host": "192.168.1.50"})
+    entity = RemkoSensor(coordinator, replace(definition, display_precision=0), entry)
+
+    assert entity._attr_suggested_display_precision == 0
 
 
 @pytest.mark.asyncio
@@ -102,19 +137,18 @@ def heat_warm_water_button() -> tuple[SimpleNamespace, RemkoButtonEntity]:
 
 
 @pytest.mark.parametrize(
-    ("entity_class", "definition"),
+    ("entity_class", "definition", "key"),
     [
-        (RemkoSensor, SENSORS[0]),
-        (RemkoNumber, NUMBERS[0]),
-        (RemkoSelectEntity, SELECTORS[0]),
+        (RemkoSensor, SENSORS[0], "cold_hotter_state"),
+        (RemkoNumber, NUMBERS[0], "cold_hotter_state"),
+        (RemkoSelectEntity, SELECTORS[0], "room_climate_mode"),
     ],
     ids=["sensor", "number", "select"],
 )
 def test_entity_availability_requires_successful_update_and_value(
-    entity_class, definition
+    entity_class, definition, key
 ) -> None:
     """Availability follows the coordinator and this entity's own value."""
-    key = getattr(definition, "read_key", definition.key)
     coordinator = SimpleNamespace(
         data={key: DeviceValue(key, 0)},
         last_update_success=True,
@@ -139,15 +173,17 @@ def test_entity_availability_requires_successful_update_and_value(
 
 
 @pytest.mark.parametrize(
-    ("entity_class", "definition"),
-    [(RemkoSensor, SENSORS[0]), (RemkoNumber, NUMBERS[0])],
+    ("entity_class", "definition", "key"),
+    [
+        (RemkoSensor, SENSORS[0], "cold_hotter_state"),
+        (RemkoNumber, NUMBERS[0], "cold_hotter_state"),
+    ],
     ids=["sensor", "number"],
 )
 def test_numeric_entity_returns_none_when_current_value_is_missing(
-    entity_class, definition
+    entity_class, definition, key
 ) -> None:
     """Entities do not expose a stale value when the latest value is absent."""
-    key = getattr(definition, "read_key", definition.key)
     coordinator = SimpleNamespace(
         data={key: DeviceValue(key, 12.5)}, last_update_success=True
     )

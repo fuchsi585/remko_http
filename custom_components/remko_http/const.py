@@ -2,9 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field
-from enum import Enum
 from typing import Final
 
 from homeassistant.components.sensor import (
@@ -30,9 +27,16 @@ except ImportError:
     # Fallback für ältere HA-Versionen
     UNIT_PERCENTAGE = "%"
 
+from .models import (
+    RemkoButtonDef,
+    RemkoEnergySensorDef,
+    RemkoHotWaterDef,
+    RemkoNumberDef,
+    RemkoSelectDef,
+    RemkoSensorDef,
+)
 from .remko_enums import (
     CirculationDemandState,
-    DeviceValue,
     HeatingCircuitStatus,
     HeatPumpLockSignal,
     HeatPumpMode,
@@ -68,22 +72,7 @@ DEVICE_INFO_KEYS: dict[str, int | str] = {
 }
 
 
-@dataclass(frozen=True)
-class RemkoButtonDef:
-    key: str
-    read_key: str
-    unit: str | None = None
-    icon: str | None = None
-    http_req: int | None = None
-    option: type[Enum] | None = None
-    disabled_by_default: bool = False
-    data_type: RemkoDataType | None = None
-    scale_type: ScaleType | None = None
-    reset_delay: int | None = None
-    availability: Callable[[dict[str, DeviceValue], bool | None], bool] | None = None
-
-
-BUTTONS: list[RemkoButtonDef] = [
+BUTTONS: tuple[RemkoButtonDef, ...] = (
     RemkoButtonDef(
         key="action_heat_warm_water",
         read_key="action_heat_warm_water",
@@ -103,19 +92,7 @@ BUTTONS: list[RemkoButtonDef] = [
             )
         ),
     ),
-]
-
-
-@dataclass(frozen=True)
-class RemkoSelectDef:
-    key: str
-    read_key: str
-    unit: str | None = None
-    icon: str | None = None
-    http_req: int | None = None
-    option: type[Enum] | None = None
-    disabled_by_default: bool = False
-    scale_type: ScaleType = ScaleType.DEFAULT
+)
 
 
 SELECTORS: tuple[RemkoSelectDef, ...] = (
@@ -127,23 +104,6 @@ SELECTORS: tuple[RemkoSelectDef, ...] = (
         option=RoomClimateMode,
     ),
 )
-
-
-@dataclass(frozen=True)
-class RemkoNumberDef:
-    key: str
-    read_key: str
-    min_value: float = 0
-    max_value: float = 100
-    step: float = 1
-    device_class: str | None = None
-    unit: str | None = None
-    icon: str | None = None
-    http_req: int | None = None
-    option: type[Enum] | None = None
-    disabled_by_default: bool = False
-    data_type: RemkoDataType = RemkoDataType.UINT16
-    scale_type: ScaleType = ScaleType.DEFAULT
 
 
 NUMBERS: tuple[RemkoNumberDef, ...] = (
@@ -172,28 +132,9 @@ NUMBERS: tuple[RemkoNumberDef, ...] = (
         http_req=1082,
         data_type=RemkoDataType.INT16,
         scale_type=ScaleType.TEMPERATURE,
+        disabled_by_default=True,
     ),
 )
-
-
-@dataclass(frozen=True)
-class RemkoSensorDef:
-    key: str
-    unit: str | None = None
-    device_class: str | None = None
-    state_class: str | None = None
-    icon: str | None = None
-    entity_category: str | None = None
-    display_precision: int = 1
-    http_req: int | None = None
-    http_req_by_model: Mapping[ModelType, int] = field(default_factory=dict)
-    disabled_by_default: bool = False
-    option: type[Enum] | None = None
-    data_type: RemkoDataType = RemkoDataType.UINT16
-    scale_type: ScaleType = ScaleType.DEFAULT
-
-    def resolve_http_req(self, model: ModelType | str | None) -> int | None:
-        return self.http_req_by_model.get(model, self.http_req)
 
 
 def _temperature_sensor(key: str, http_req: int) -> RemkoSensorDef:
@@ -800,25 +741,6 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
 #   5051 - "heat_gen_status": ["Heat generator status", "Wärmeerzeuger Status"]
 
 
-@dataclass(frozen=True)
-class RemkoEnergySensorDef:
-    key: str
-    unit: str | None = None
-    device_class: str | None = None
-    state_class: str | None = None
-    icon: str | None = None
-    entity_category: str | None = None
-    display_precision: int = 2
-    http_req: int | None = None
-    disabled_by_default: bool = False
-    option: type[Enum] | None = None
-    data_type: RemkoDataType = RemkoDataType.UINT32
-    scale_type: ScaleType = ScaleType.DEFAULT
-    integrated_power: str | None = None
-    source_key: str | None = None
-    max_energy_stored_diff: int | None = None
-
-
 ENERGY_SENSORS: tuple[RemkoEnergySensorDef, ...] = (
     RemkoEnergySensorDef(
         key="energy_electrical",
@@ -850,26 +772,12 @@ ENERGY_SENSORS_DEVICE_RAW: tuple[RemkoEnergySensorDef, ...] = (
 )
 
 
-@dataclass(frozen=True)
-class RemkoHotWaterDef:
-    key: str
-    target_temperature_key: str
-    current_temperature_key: str
-    set_target_temperature_key: str
-    min_value: int | float
-    max_value: int | float
-    step: float
-
-
 HOT_WATER_SENSORS: tuple[RemkoHotWaterDef, ...] = (
     RemkoHotWaterDef(
         key="hot_water",
         target_temperature_key="water_temp_req",
         current_temperature_key="water_temp",
         set_target_temperature_key="set_water_temp_req",
-        min_value=35,
-        max_value=80,
-        step=0.5,
     ),
 )
 
@@ -885,11 +793,7 @@ def get_http_reqs(model: ModelType | str | None = None) -> list[int]:
         *ENERGY_SENSORS,
         *ENERGY_SENSORS_DEVICE_RAW,
     ):
-        http_req = (
-            definition.resolve_http_req(model)
-            if isinstance(definition, RemkoSensorDef)
-            else definition.http_req
-        )
+        http_req = definition.resolve_http_req(model)
 
         if http_req is not None:
             queries.add(http_req)

@@ -2,24 +2,27 @@
 
 from __future__ import annotations
 
+from typing import Generic, TypeVar
+
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import (
-    CONF_HOST,
-    DOMAIN,
-    RemkoEnergySensorDef,
-    RemkoHotWaterDef,
-    RemkoNumberDef,
-    RemkoSelectDef,
-    RemkoSensorDef,
-)
+from .const import CONF_HOST, DOMAIN
 from .coordinator import RemkoCoordinator
+from .models import (
+    RemkoBaseDef,
+    RemkoNumberDef,
+    RemkoRegisterDef,
+    RemkoSensorBaseDef,
+    RemkoWritableDef,
+)
 from .utils import normalize_url_host
 
+_DefinitionT = TypeVar("_DefinitionT", bound=RemkoBaseDef)
 
-class RemkoBaseEntity(CoordinatorEntity[RemkoCoordinator]):
+
+class RemkoBaseEntity(CoordinatorEntity[RemkoCoordinator], Generic[_DefinitionT]):
     """Define an Remko entity."""
 
     _attr_has_entity_name = True
@@ -28,45 +31,44 @@ class RemkoBaseEntity(CoordinatorEntity[RemkoCoordinator]):
         self,
         coordinator: RemkoCoordinator,
         entry: ConfigEntry,
-        definition: RemkoSensorDef
-        | RemkoSelectDef
-        | RemkoNumberDef
-        | RemkoHotWaterDef
-        | RemkoEnergySensorDef,
+        definition: _DefinitionT,
     ) -> None:
         """Initialize."""
         super().__init__(coordinator)
         self._host = normalize_url_host(entry.data.get(CONF_HOST))
         self._entry_id = entry.entry_id
         self._definition = definition
-        self._attr_unique_id = f"{self._entry_id}_{self._definition.key}"
-        self._attr_translation_key = self._definition.key
+        self._read_key = (
+            definition.read_key
+            if isinstance(definition, RemkoWritableDef)
+            else definition.key
+        )
+        self._attr_unique_id = f"{self._entry_id}_{definition.key}"
+        self._attr_translation_key = definition.key
+        self._attr_entity_registry_visible_default = definition.visible_by_default
 
-        if icon := getattr(self._definition, "icon", None):
-            self._attr_icon = icon
+        if isinstance(definition, RemkoRegisterDef):
+            if definition.icon:
+                self._attr_icon = definition.icon
+            if definition.unit:
+                self._attr_native_unit_of_measurement = definition.unit
+            if definition.disabled_by_default:
+                self._attr_entity_registry_enabled_default = False
+            if definition.option:
+                self._attr_options = list(definition.option)
 
-        if unit := getattr(self._definition, "unit", None):
-            self._attr_native_unit_of_measurement = unit
-
-        if device_class := getattr(self._definition, "device_class", None):
-            self._attr_device_class = device_class
-
-        if state_class := getattr(self._definition, "state_class", None):
-            self._attr_state_class = state_class
-
-        if entity_category := getattr(self._definition, "entity_category", None):
-            self._attr_entity_category = entity_category
-
-        if disabled_by_default := getattr(
-            self._definition, "disabled_by_default", None
+        if (
+            isinstance(definition, (RemkoNumberDef, RemkoSensorBaseDef))
+            and definition.device_class
         ):
-            self._attr_entity_registry_enabled_default = disabled_by_default
+            self._attr_device_class = definition.device_class
 
-        if display_precision := getattr(self._definition, "display_precision", None):
-            self._attr_suggested_display_precision = display_precision
-
-        if option := getattr(self._definition, "option", None):
-            self._attr_options = list(option)
+        if isinstance(definition, RemkoSensorBaseDef):
+            if definition.state_class:
+                self._attr_state_class = definition.state_class
+            if definition.entity_category:
+                self._attr_entity_category = definition.entity_category
+            self._attr_suggested_display_precision = definition.display_precision
 
     @property
     def device_info(self) -> DeviceInfo:
@@ -90,8 +92,7 @@ class RemkoBaseEntity(CoordinatorEntity[RemkoCoordinator]):
         if not super().available or self.coordinator.data is None:
             return False
 
-        key = getattr(self._definition, "read_key", self._definition.key)
-        value = self.coordinator.data.get(key)
+        value = self.coordinator.data.get(self._read_key)
 
         return value is not None and value.phys_value is not None
 
@@ -102,13 +103,12 @@ class RemkoBaseEntity(CoordinatorEntity[RemkoCoordinator]):
 
         http_req = (
             self._definition.resolve_http_req(model)
-            if isinstance(self._definition, RemkoSensorDef)
-            else self._definition.http_req
+            if isinstance(self._definition, RemkoRegisterDef)
+            else None
         )
 
-        key = getattr(self._definition, "read_key", self._definition.key)
         data = self.coordinator.data or {}
-        value = data.get(key)
+        value = data.get(self._read_key)
 
         return {
             "http_req": http_req,

@@ -34,12 +34,9 @@ from .const import (
     SLEEP_TIME_AFTER_SET_REQ,
     STORAGE_KEYS,
     STORAGE_VERSION,
-    RemkoButtonDef,
-    RemkoNumberDef,
-    RemkoSelectDef,
-    RemkoSensorDef,
     get_http_reqs,
 )
+from .models import RemkoWritableDef
 from .remko_enums import CoordinatorSnapshot, DeviceValue, ModelType
 from .utils import (
     decode,
@@ -270,11 +267,9 @@ class RemkoCoordinator(DataUpdateCoordinator):
     ) -> dict[str, DeviceValue]:
         data: dict = {}
         for sensor_definition in (*BUTTONS, *SENSORS, *ENERGY_SENSORS_DEVICE_RAW):
-            http_req = (
-                sensor_definition.resolve_http_req(model)
-                if isinstance(sensor_definition, RemkoSensorDef)
-                else sensor_definition.http_req
-            )
+            http_req = sensor_definition.resolve_http_req(model)
+            if http_req is None:
+                continue
             if hex_value := raw_data.get(http_req):
                 entity_value = DeviceValue(sensor_definition.key)
                 entity_value.raw_value = hex_value
@@ -482,11 +477,8 @@ class RemkoCoordinator(DataUpdateCoordinator):
 
     async def async_write_to_pump(
         self,
-        sensor_definition: RemkoButtonDef
-        | RemkoSelectDef
-        | RemkoNumberDef
-        | RemkoSensorDef,
-        phys_value: str,
+        sensor_definition: RemkoWritableDef,
+        phys_value: str | float,
     ) -> None:
 
         if sensor_definition.option:

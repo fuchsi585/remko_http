@@ -9,14 +9,10 @@ from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import (
-    DOMAIN,
-    HOT_WATER_SENSORS,
-    NUMBERS,
-    RemkoHotWaterDef,
-)
+from .const import DOMAIN, HOT_WATER_SENSORS, NUMBERS
 from .coordinator import RemkoCoordinator
 from .entity import RemkoBaseEntity
+from .models import RemkoHotWaterDef
 from .remko_enums import HotWaterReqState
 
 
@@ -34,12 +30,11 @@ async def async_setup_entry(
     async_add_entities(entities)
 
 
-class RemkoWaterHeater(RemkoBaseEntity, WaterHeaterEntity):
+class RemkoWaterHeater(RemkoBaseEntity[RemkoHotWaterDef], WaterHeaterEntity):
     """Remko water heater."""
 
     _attr_supported_features = WaterHeaterEntityFeature.TARGET_TEMPERATURE
     _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
-    # _attr_name = None
 
     def __init__(
         self,
@@ -49,9 +44,14 @@ class RemkoWaterHeater(RemkoBaseEntity, WaterHeaterEntity):
     ) -> None:
         """Initialize."""
         super().__init__(coordinator, entry, definition)
-        self._attr_min_temp = self._definition.min_value
-        self._attr_max_temp = self._definition.max_value
-        self._attr_target_temperature_step = self._definition.step
+        self._target_number = next(
+            number
+            for number in NUMBERS
+            if number.key == definition.set_target_temperature_key
+        )
+        self._attr_min_temp = self._target_number.min_value
+        self._attr_max_temp = self._target_number.max_value
+        self._attr_target_temperature_step = self._target_number.step
 
     @property
     def available(self) -> bool:
@@ -86,12 +86,8 @@ class RemkoWaterHeater(RemkoBaseEntity, WaterHeaterEntity):
         return None
 
     async def async_set_temperature(self, **kwargs) -> None:
-        """Set new target operation mode."""
-        definition = next(
-            number
-            for number in NUMBERS
-            if number.key == self._definition.set_target_temperature_key
-        )
+        """Set the target temperature within the supported range."""
+        definition = self._target_number
         temperature = kwargs[ATTR_TEMPERATURE]
         temperature = max(definition.min_value, min(definition.max_value, temperature))
         await self.coordinator.async_write_to_pump(definition, temperature)
