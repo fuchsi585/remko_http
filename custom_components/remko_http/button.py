@@ -1,7 +1,5 @@
 """Remko Button integration."""
 
-from __future__ import annotations
-
 import asyncio
 import logging
 
@@ -48,6 +46,7 @@ class RemkoButtonEntity(RemkoBaseEntity[RemkoButtonDef], ButtonEntity):
 
     @property
     def available(self) -> bool:
+        """Return whether pump data and the action's conditions allow a press."""
         if not super().available or self.coordinator.data is None:
             return False
 

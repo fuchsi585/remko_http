@@ -1,9 +1,5 @@
 """Sensor base entity for Remko"""
 
-from __future__ import annotations
-
-from typing import Generic, TypeVar
-
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -19,10 +15,8 @@ from .models import (
 )
 from .utils import normalize_url_host
 
-_DefinitionT = TypeVar("_DefinitionT", bound=RemkoBaseDef)
 
-
-class RemkoBaseEntity(CoordinatorEntity[RemkoCoordinator], Generic[_DefinitionT]):
+class RemkoBaseEntity[DefinitionT: RemkoBaseDef](CoordinatorEntity[RemkoCoordinator]):
     """Define an Remko entity."""
 
     _attr_has_entity_name = True
@@ -31,7 +25,7 @@ class RemkoBaseEntity(CoordinatorEntity[RemkoCoordinator], Generic[_DefinitionT]
         self,
         coordinator: RemkoCoordinator,
         entry: ConfigEntry,
-        definition: _DefinitionT,
+        definition: DefinitionT,
     ) -> None:
         """Initialize."""
         super().__init__(coordinator)
@@ -101,8 +95,8 @@ class RemkoBaseEntity(CoordinatorEntity[RemkoCoordinator], Generic[_DefinitionT]
         """Return Remko entity extra state attributes."""
         model = self.coordinator.device_info.get("model")
 
-        http_req = (
-            self._definition.resolve_http_req(model)
+        register_id = (
+            self._definition.resolve_register_id(model)
             if isinstance(self._definition, RemkoRegisterDef)
             else None
         )
@@ -111,6 +105,6 @@ class RemkoBaseEntity(CoordinatorEntity[RemkoCoordinator], Generic[_DefinitionT]
         value = data.get(self._read_key)
 
         return {
-            "http_req": http_req,
-            "raw_value": value.raw_value if value is not None else None,
+            "REMKO-Datenpunkt-ID": str(register_id),
+            "Rohwert": value.raw_value if value is not None else None,
         }

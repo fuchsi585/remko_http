@@ -7,7 +7,6 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from homeassistant.exceptions import ConfigEntryNotReady
 
 from custom_components.remko_http.const import NUMBERS
 from custom_components.remko_http.coordinator import RemkoCoordinator
@@ -17,6 +16,8 @@ from custom_components.remko_http.remko_enums import (
     ModelType,
     OperatingState,
 )
+from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.util import dt as dt_util
 
 
 def _coordinator() -> RemkoCoordinator:
@@ -647,7 +648,7 @@ async def test_async_update_saves_first_valid_energy_immediately(
     )
     timestamp = datetime(2026, 9, 11, 12, 0, tzinfo=UTC)
     now = MagicMock(return_value=timestamp)
-    monkeypatch.setattr("custom_components.remko_http.coordinator.dt.now", now)
+    monkeypatch.setattr(dt_util, "now", now)
 
     # Exercise decoding, calculation and the real storage flush together.
     result = await coordinator._async_update_data()
@@ -694,7 +695,7 @@ async def test_async_update_saves_first_valid_energy_immediately(
 #         return_value={5105: "00000064", 5320: "0024"}
 #     )
 #     now = MagicMock(return_value=timestamp)
-#     monkeypatch.setattr("custom_components.remko_http.coordinator.dt.now", now)
+#     monkeypatch.setattr(dt_util, "now", now)
 
 #     result = await coordinator._async_update_data()
 #     assert result["energy_electrical"].phys_value == 0.0

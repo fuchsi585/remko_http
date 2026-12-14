@@ -1,11 +1,9 @@
 """Pytest configuration for tests without a Home Assistant installation."""
 
-from __future__ import annotations
-
-import sys
-import types
 from datetime import UTC
 from enum import StrEnum
+import sys
+import types
 
 # ---------------------------------------------------------------------------
 # Home Assistant stubs
@@ -29,31 +27,45 @@ class Platform:
 
 
 class UnitOfEnergy:
+    """Stub the energy unit used by the integration."""
+
     KILO_WATT_HOUR = "kWh"
 
 
 class UnitOfElectricCurrent:
+    """Stub the unit for electric current readings."""
+
     AMPERE = "A"
 
 
 class UnitOfElectricPotential:
+    """Stub the unit for voltage readings."""
+
     VOLT = "V"
 
 
 class UnitOfPower:
+    """Stub the unit for power readings."""
+
     WATT = "W"
 
 
 class UnitOfRatio:
+    """Stub the percentage unit used by ratio sensors."""
+
     PERCENTAGE = "%"
 
 
 class UnitOfTemperature:
+    """Stub the temperature units used by the integration."""
+
     CELSIUS = "°C"
     KELVIN = "K"
 
 
 class UnitOfTime:
+    """Stub the units used by duration sensors."""
+
     HOURS = "h"
     MINUTES = "min"
 
@@ -95,6 +107,7 @@ class ConfigFlow:
     """Minimal config-flow base class."""
 
     def __init_subclass__(cls, **kwargs):
+        """Allow test config flows to declare a Home Assistant domain."""
         return super().__init_subclass__()
 
 
@@ -189,6 +202,7 @@ class DataUpdateCoordinator:
         update_interval=None,
         **kwargs,
     ) -> None:
+        """Record coordinator settings and initialize the stub's update state."""
         self.hass = hass
         self.logger = logger
         self.name = name
@@ -217,13 +231,16 @@ class CoordinatorEntity:
 
     @classmethod
     def __class_getitem__(cls, item):
+        """Allow the stub to be subscripted as a generic base class."""
         return cls
 
     def __init__(self, coordinator) -> None:
+        """Attach the supplied coordinator to the entity stub."""
         self.coordinator = coordinator
 
     @property
     def available(self) -> bool:
+        """Mirror the outcome of the coordinator's last update."""
         return self.coordinator.last_update_success
 
 
@@ -256,6 +273,7 @@ class Store:
     """Minimal Home Assistant Store stub."""
 
     def __init__(self, *args, **kwargs) -> None:
+        """Initialize an empty in-memory store."""
         self.data = None
 
     async def async_load(self):
@@ -295,18 +313,22 @@ class TemperatureControlEntity:
 
     @property
     def min_temp(self) -> float:
+        """Return the configured minimum temperature."""
         return self._attr_min_temp
 
     @property
     def max_temp(self) -> float:
+        """Return the configured maximum temperature."""
         return self._attr_max_temp
 
     @property
     def native_temperature_unit(self) -> str:
+        """Return the configured native temperature unit."""
         return self._attr_native_temperature_unit
 
     @property
     def target_temperature_step(self) -> float:
+        """Return the configured setpoint increment."""
         return self._attr_target_temperature_step
 
 
@@ -318,6 +340,8 @@ homeassistant_water_heater.WaterHeaterEntityFeature = types.SimpleNamespace(
 
 
 class HVACMode(StrEnum):
+    """Stub the HVAC modes used by the climate tests."""
+
     AUTO = "auto"
     HEAT = "heat"
     OFF = "off"
@@ -330,10 +354,12 @@ class ClimateEntity(TemperatureControlEntity):
 
     @property
     def hvac_modes(self) -> list[HVACMode]:
+        """Return the configured list of available HVAC modes."""
         return self._attr_hvac_modes
 
     @property
     def supported_features(self) -> int:
+        """Return the configured climate feature flags."""
         return self._attr_supported_features
 
 

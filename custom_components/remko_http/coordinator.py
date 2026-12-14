@@ -1,13 +1,13 @@
 """Remko Coordinator."""
 
-from __future__ import annotations
-
 import asyncio
-import logging
 from copy import deepcopy
 from dataclasses import asdict, replace
 from datetime import datetime, timedelta
+import logging
 from typing import Any
+
+from httpx import AsyncClient, HTTPStatusError, InvalidURL, RequestError
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -16,8 +16,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.httpx_client import get_async_client
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
-from homeassistant.util import dt
-from httpx import AsyncClient, HTTPStatusError, InvalidURL, RequestError
+from homeassistant.util import dt as dt_util
 
 from .const import (
     BUTTONS,
@@ -34,7 +33,7 @@ from .const import (
     SLEEP_TIME_AFTER_SET_REQ,
     STORAGE_KEYS,
     STORAGE_VERSION,
-    get_http_reqs,
+    get_register_ids,
 )
 from .models import RemkoWritableDef
 from .remko_enums import CoordinatorSnapshot, DeviceValue, ModelType
@@ -58,7 +57,7 @@ class RemkoCoordinator(DataUpdateCoordinator):
         hass: HomeAssistant,
         entry: ConfigEntry,
     ) -> None:
-
+        """Set up polling, the heat pump endpoint, and storage for energy data."""
         self._polling = entry.data.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
         self._firmware: str | None = None
         self._last_snapshot: CoordinatorSnapshot | None = None
@@ -84,6 +83,7 @@ class RemkoCoordinator(DataUpdateCoordinator):
 
     @property
     def device_info(self):
+        """Return the metadata read from the heat pump."""
         return self._device_info
 
     @property
@@ -146,28 +146,30 @@ class RemkoCoordinator(DataUpdateCoordinator):
             )
 
     async def async_client_shutdown(self) -> None:
+        """Stop scheduled storage, save pending energy data, and shut down."""
         if self._unsub_storage is not None:
             self._unsub_storage()
             self._unsub_storage = None
 
         if self._storage_dirty:
-            await self._async_storage_flush(dt.now())
+            await self._async_storage_flush(dt_util.now())
 
         await super().async_shutdown()
 
     async def async_setup_client(self):
+        """Get the HTTP client and read the heat pump's device metadata."""
         if self._session is None:
             self._session = get_async_client(self.hass, verify_ssl=False)
 
-        info_reqs = [http_req for _, http_req in DEVICE_INFO_KEYS.items()]
+        info_reqs = [register_id for _, register_id in DEVICE_INFO_KEYS.items()]
         response = await self._async_real_all_raw_pump_data(info_reqs)
 
         if response is None:
             raise ConfigEntryNotReady("Unable to connect to REMKO")
 
         self._device_info = {}
-        for name, http_req in DEVICE_INFO_KEYS.items():
-            raw_value = response.get(http_req)
+        for name, register_id in DEVICE_INFO_KEYS.items():
+            raw_value = response.get(register_id)
             if name == "model":
                 self._device_info[name] = ModelType.from_hex(raw_value or "FF")
                 continue
@@ -267,10 +269,10 @@ class RemkoCoordinator(DataUpdateCoordinator):
     ) -> dict[str, DeviceValue]:
         data: dict = {}
         for sensor_definition in (*BUTTONS, *SENSORS, *ENERGY_SENSORS_DEVICE_RAW):
-            http_req = sensor_definition.resolve_http_req(model)
-            if http_req is None:
+            register_id = sensor_definition.resolve_register_id(model)
+            if register_id is None:
                 continue
-            if hex_value := raw_data.get(http_req):
+            if hex_value := raw_data.get(register_id):
                 entity_value = DeviceValue(sensor_definition.key)
                 entity_value.raw_value = hex_value
                 if sensor_definition.option:
@@ -428,13 +430,13 @@ class RemkoCoordinator(DataUpdateCoordinator):
     async def _async_update_data(self) -> dict[str, Any]:
         try:
             model = self._device_info.get("model")
-            queries = get_http_reqs(model)
+            queries = get_register_ids(model)
             raw_data = await self._async_real_all_raw_pump_data(queries)
             if raw_data is None:
                 raise UpdateFailed("Unable to retrieve data from Remko")
 
             decoded_values = self._decode_device_values(raw_data, model)
-            now = dt.now()
+            now = dt_util.now()
             result = self._energy_calculation(decoded_values, now)
 
             self._last_snapshot = CoordinatorSnapshot(
@@ -480,7 +482,7 @@ class RemkoCoordinator(DataUpdateCoordinator):
         sensor_definition: RemkoWritableDef,
         phys_value: str | float,
     ) -> None:
-
+        """Write a register, verify its readback, and publish the updated value."""
         if sensor_definition.option:
             raw_value = sensor_definition.option(phys_value).hex_value
         else:
@@ -488,19 +490,19 @@ class RemkoCoordinator(DataUpdateCoordinator):
                 int(round_number(phys_value) / sensor_definition.scale_type.scale),
                 sensor_definition.data_type,
             )
-        values = {str(sensor_definition.http_req): raw_value}
+        values = {str(sensor_definition.register_id): raw_value}
 
         try:
             async with self._lock:
                 await self._async_write_raw_pump_data(
-                    sensor_definition.http_req, values
+                    sensor_definition.register_id, values
                 )
                 await asyncio.sleep(SLEEP_TIME_AFTER_SET_REQ)
 
                 response = await self._async_read_raw_pump_data(
-                    [sensor_definition.http_req]
+                    [sensor_definition.register_id]
                 )
-                response_data = response.get(sensor_definition.http_req)
+                response_data = response.get(sensor_definition.register_id)
 
             if sensor_definition.option:
                 response_value = DeviceValue(
@@ -519,7 +521,8 @@ class RemkoCoordinator(DataUpdateCoordinator):
             if raw_value != response_value.raw_value:
                 raise HomeAssistantError(
                     f"Request for {sensor_definition.key} of ID "
-                    f"{sensor_definition.http_req} acknowledged value '{phys_value}' "
+                    f"{sensor_definition.register_id} acknowledged value "
+                    f"'{phys_value}' "
                     f"but read back '{response_value.phys_value}'"
                 )
             updated_data = {
@@ -531,7 +534,7 @@ class RemkoCoordinator(DataUpdateCoordinator):
             _LOGGER.error(
                 "Failed to write for %s of ID %s with %s: %s",
                 sensor_definition.key,
-                sensor_definition.http_req,
+                sensor_definition.register_id,
                 values,
                 err,
             )

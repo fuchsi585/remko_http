@@ -15,7 +15,7 @@ from custom_components.remko_http.const import (
     SELECTORS,
     SENSORS,
     SLEEP_TIME_AFTER_SET_REQ,
-    get_http_reqs,
+    get_register_ids,
 )
 from custom_components.remko_http.remko_enums import (
     HeatPumpSubStatus,
@@ -88,13 +88,16 @@ def test_entity_keys_are_unique() -> None:
     assert len(keys) == len(set(keys))
 
 
-def test_http_request_ids_are_valid_and_complete() -> None:
+def test_register_ids_are_valid_and_complete() -> None:
     """Every entity has a valid request ID and is included in the poll list."""
-    definition_ids = {definition.http_req for definition in ALL_DEFINITIONS}
-    queries = get_http_reqs()
+    definition_ids = {definition.register_id for definition in ALL_DEFINITIONS}
+    queries = get_register_ids()
 
     assert None not in definition_ids
-    assert all(type(http_req) is int and 0 < http_req <= 0xFFFF for http_req in queries)
+    assert all(
+        type(register_id) is int and 0 < register_id <= 0xFFFF
+        for register_id in queries
+    )
     assert set(queries) == definition_ids
 
 
@@ -102,7 +105,7 @@ def test_shared_http_ids_have_consistent_decoders() -> None:
     """Definitions sharing an ID must agree on its wire representation."""
     definitions_by_id = defaultdict(list)
     for definition in ALL_DEFINITIONS:
-        definitions_by_id[definition.http_req].append(definition)
+        definitions_by_id[definition.register_id].append(definition)
 
     for definitions in definitions_by_id.values():
         options = {definition.option for definition in definitions if definition.option}
@@ -123,7 +126,9 @@ def test_read_keys_and_button_availability_are_valid() -> None:
 
     for definition in (*BUTTONS, *SELECTORS, *NUMBERS):
         assert definition.read_key in readable_by_key
-        assert definition.http_req == readable_by_key[definition.read_key].http_req
+        assert (
+            definition.register_id == readable_by_key[definition.read_key].register_id
+        )
 
     for definition in BUTTONS:
         assert definition.availability is None or callable(definition.availability)
@@ -195,6 +200,6 @@ def test_energy_sensor_dependencies_are_consistent() -> None:
     for definition in ENERGY_SENSORS:
         assert definition.integrated_power in sensors_by_key
         assert definition.source_key in raw_by_key
-        assert definition.http_req == raw_by_key[definition.source_key].http_req
+        assert definition.register_id == raw_by_key[definition.source_key].register_id
         assert definition.max_energy_stored_diff is not None
         assert definition.max_energy_stored_diff > 0

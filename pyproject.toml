@@ -1,7 +1,15 @@
 [tool.ruff]
-target-version = "py311"
+target-version = "py312"
 line-length = 88
 required-version = ">=0.16.7"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
+
+# Keep import sorting aligned with Home Assistant Core's pyproject.toml.
+[tool.ruff.lint.isort]
+force-sort-within-sections = true
+known-first-party = ["homeassistant"]
+known-third-party = ["hassfest"]
+combine-as-imports = true
+split-on-trailing-comma = false

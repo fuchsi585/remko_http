@@ -5,7 +5,6 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
-from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
 
 from custom_components.remko_http.button import RemkoButtonEntity
 from custom_components.remko_http.const import (
@@ -25,6 +24,7 @@ from custom_components.remko_http.water_heater import (
     RemkoWaterHeater,
     async_setup_entry,
 )
+from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
 
 
 @pytest.mark.parametrize(

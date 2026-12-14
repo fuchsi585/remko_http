@@ -32,7 +32,7 @@ Parameter und deren REMKO-IDs können je nach Modell und Firmware abweichen.
 
 ## Voraussetzungen
 
-- Home Assistant 2024.1.0 oder neuer
+- Home Assistant 2024.4.0 oder neuer
 - REMKO Wärmepumpe mit erreichbarer lokaler HTTP-/CGI-Schnittstelle
 - Netzwerkverbindung zwischen Home Assistant und Wärmepumpe
 - Eine Wärmepumpe pro Home-Assistant-Instanz
@@ -188,10 +188,12 @@ Nicht jeder Wert wird von jedem Modell und jeder Firmware unterstützt.
 
 | Anzeigename | Interner Key | REMKO-ID | Funktion |
 |---|---|---:|---|
+| Raumklima | `room_temp` | `1946`, `1088` | `climate`-Entität zum Anzeigen der Isttemperatur und Einstellen der Solltemperatur (10 bis 30 °C) und des Betriebsmodus |
+| Warmwasser | `hot_water` | `1082` | `water_heater`-Entität zum Anzeigen der Wassertemperatur und Einstellen der Solltemperatur (35 bis 80 °C) |
 | 1 x WW aufheizen | `action_heat_warm_water` | `5693` | Einmaliges Aufheizen starten |
-| Kälter / Wärmer | `set_cold_hotter` | `1946` | Temperaturanpassung von −5 bis +5 K in Schritten von 0,5 K |
+| Kälter / Wärmer | `set_cold_hotter` | `1946` | Temperaturanpassung von −10 bis +10 K in Schritten von 0,5 K |
 | Raumklima-Modus | `set_room_climate_mode` | `1088` | Auto, Heizen, Standby oder Kühlen |
-| Wassertank Solltemperatur | `set_water_temp_req` | `1082` | Sollwert von 35 bis 80 °C in Schritten von 0,5 °C |
+| Wassertank Solltemperatur | `set_water_temp_req` | `1082` | Sollwert von 35 bis 80 °C in Schritten von 0,5 K |
 
 Der Button zum einmaligen Aufheizen ist nur bei gültigen Daten und
 Warmwasseranforderung **Standby** verfügbar. Die Temperaturfreigabe verwendet

@@ -1,7 +1,5 @@
 """Import every integration module against an installed Home Assistant version."""
 
-from __future__ import annotations
-
 import importlib
 import pkgutil
 

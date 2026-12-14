@@ -60,6 +60,7 @@ class RemkoWaterHeater(RemkoBaseEntity[RemkoHotWaterDef], WaterHeaterEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, int | str | None]:
+        """Return no extra state attributes for the water heater."""
         return {}
 
     @property
@@ -80,21 +81,26 @@ class RemkoWaterHeater(RemkoBaseEntity[RemkoHotWaterDef], WaterHeaterEntity):
 
     def _get_temperature(self, key: str) -> float | None:
         """Read a numeric temperature from the latest coordinator data."""
+
         value = (self.coordinator.data or {}).get(key)
         if value is not None and isinstance(value.phys_value, (int, float)):
             return value.phys_value
+
         return None
 
     async def async_set_temperature(self, **kwargs) -> None:
         """Set the target temperature within the supported range."""
+
         definition = self._target_number
         temperature = kwargs[ATTR_TEMPERATURE]
         temperature = max(definition.min_value, min(definition.max_value, temperature))
+
         await self.coordinator.async_write_to_pump(definition, temperature)
 
     @property
     def current_operation(self) -> str | None:
         """Return the current hot water request state."""
+
         value = (self.coordinator.data or {}).get("hot_water_req_state")
         if value is not None and isinstance(value.phys_value, HotWaterReqState):
             return value.phys_value.value

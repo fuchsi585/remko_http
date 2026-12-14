@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from custom_components.remko_http.const import SENSORS, get_http_reqs
+from custom_components.remko_http.const import SENSORS, get_register_ids
 from custom_components.remko_http.coordinator import RemkoCoordinator
 from custom_components.remko_http.remko_enums import ModelType
 from custom_components.remko_http.sensor import RemkoSensor
@@ -44,7 +44,7 @@ async def test_model_specific_return_temperature(
     values = await coordinator._async_update_data()
 
     queries = coordinator._async_real_all_raw_pump_data.await_args.args[0]
-    expected_queries = (set(get_http_reqs()) - {5476}) | {expected_id}
+    expected_queries = (set(get_register_ids()) - {5476}) | {expected_id}
     assert set(queries) == expected_queries
     assert len(queries) == len(set(queries))
     assert values["mixed_return_temp"].raw_value == expected_raw
@@ -57,8 +57,8 @@ async def test_model_specific_return_temperature(
     entity = RemkoSensor(coordinator, definition, entry)
     assert entity.native_value == pytest.approx(expected_temperature)
     assert entity.extra_state_attributes == {
-        "http_req": expected_id,
-        "raw_value": expected_raw,
+        "REMKO-Datenpunkt-ID": str(expected_id),
+        "Rohwert": expected_raw,
     }
     # Resolving one model must not mutate the shared definition's default.
-    assert definition.http_req == 5476
+    assert definition.register_id == 5476
