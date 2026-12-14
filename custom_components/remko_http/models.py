@@ -13,6 +13,9 @@ class RemkoBaseDef:
 
     key: str
     visible_by_default: bool = field(default=True, kw_only=True)
+    disabled_by_default: bool = field(default=False, kw_only=True)
+    # Wenn None, dann für alle gültig
+    supported_models: tuple[ModelType, ...] | None = None
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -23,7 +26,6 @@ class RemkoRegisterDef(RemkoBaseDef):
     icon: str | None = None
     register_id: int | None = None
     option: type[Enum] | None = None
-    disabled_by_default: bool = False
     data_type: RemkoDataType | None = None
     scale_type: ScaleType | None = ScaleType.DEFAULT
 

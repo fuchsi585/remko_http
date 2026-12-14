@@ -400,6 +400,30 @@
       },
       "heat_pump_expansion_valve_opening": {
         "name": "PAC : degré d’ouverture du détendeur"
+      },
+      "heat_pump_outdoor_unit_air_temp": {
+        "name": "PAC : température de l’air de l’unité extérieure"
+      },
+      "heat_pump_suction_gas_temp": {
+        "name": "PAC : température du gaz d’aspiration"
+      },
+      "heat_pump_evaporation_temp": {
+        "name": "PAC : température d’évaporation"
+      },
+      "heat_pump_condensation_temp": {
+        "name": "PAC : température de condensation"
+      },
+      "heat_pump_superheat": {
+        "name": "PAC : surchauffe"
+      },
+      "heat_pump_superheat_target": {
+        "name": "PAC : consigne de surchauffe"
+      },
+      "heat_pump_evaporation_pressure": {
+        "name": "PAC : pression d’évaporation"
+      },
+      "heat_pump_condensation_pressure": {
+        "name": "PAC : pression de condensation"
       }
     },
     "number": {

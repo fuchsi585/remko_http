@@ -400,6 +400,30 @@
       },
       "heat_pump_expansion_valve_opening": {
         "name": "HP: Opening expansion valve"
+      },
+      "heat_pump_outdoor_unit_air_temp": {
+        "name": "HP: Outdoor unit air temperature"
+      },
+      "heat_pump_suction_gas_temp": {
+        "name": "HP: Suction gas temperature"
+      },
+      "heat_pump_evaporation_temp": {
+        "name": "HP: Evaporating temperature"
+      },
+      "heat_pump_condensation_temp": {
+        "name": "HP: Condensing temperature"
+      },
+      "heat_pump_superheat": {
+        "name": "HP: Superheat"
+      },
+      "heat_pump_superheat_target": {
+        "name": "HP: Superheat setpoint"
+      },
+      "heat_pump_evaporation_pressure": {
+        "name": "HP: Evaporating pressure"
+      },
+      "heat_pump_condensation_pressure": {
+        "name": "HP: Condensing pressure"
       }
     },
     "number": {

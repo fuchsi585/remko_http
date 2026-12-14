@@ -9,6 +9,8 @@ from custom_components.remko_http.const import SENSORS, get_register_ids
 from custom_components.remko_http.coordinator import RemkoCoordinator
 from custom_components.remko_http.remko_enums import ModelType
 from custom_components.remko_http.sensor import RemkoSensor
+from homeassistant.components.sensor import SensorDeviceClass
+from homeassistant.const import UnitOfTemperature
 
 
 @pytest.mark.parametrize(
@@ -62,3 +64,24 @@ async def test_model_specific_return_temperature(
     }
     # Resolving one model must not mutate the shared definition's default.
     assert definition.register_id == 5476
+
+
+@pytest.mark.parametrize(
+    ("register_id", "raw_value", "expected_value"),
+    [(5619, "FFE7", -2.5), (5621, "0035", 5.3)],
+)
+def test_superheat_is_exposed_as_a_temperature_difference(
+    register_id: int, raw_value: str, expected_value: float
+) -> None:
+    """Decode signed tenths and expose the result as a Kelvin interval."""
+    entry = SimpleNamespace(entry_id="remko", data={"host": "127.0.0.1"})
+    coordinator = RemkoCoordinator(MagicMock(), entry)
+    coordinator.data = coordinator._decode_device_values(
+        {register_id: raw_value}, ModelType.HTS_130
+    )
+    definition = next(sensor for sensor in SENSORS if sensor.register_id == register_id)
+    entity = RemkoSensor(coordinator, definition, entry)
+
+    assert entity.native_value == pytest.approx(expected_value)
+    assert entity._attr_native_unit_of_measurement == UnitOfTemperature.KELVIN
+    assert entity._attr_device_class == SensorDeviceClass.TEMPERATURE_DELTA

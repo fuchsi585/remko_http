@@ -9,6 +9,7 @@ from homeassistant.const import (
     UnitOfElectricPotential,
     UnitOfEnergy,
     UnitOfPower,
+    UnitOfPressure,
     UnitOfTemperature,
     UnitOfTime,
 )
@@ -51,6 +52,11 @@ from .utils import temperature_hysterese
 CONF_HOST: Final = "host"
 CONF_SCAN_INTERVAL: Final = "scan_interval"
 CONF_DIAGNOSTIC_IDS: Final = "diagnostic_ids"
+
+# Older Home Assistant versions can expose the Kelvin value without a device class.
+TEMPERATURE_DELTA_DEVICE_CLASS: Final = getattr(
+    SensorDeviceClass, "TEMPERATURE_DELTA", None
+)
 
 DOMAIN: Final = "remko_http"
 DEFAULT_SCAN_INTERVAL: Final = 20  # seconds
@@ -135,7 +141,11 @@ NUMBERS: tuple[RemkoNumberDef, ...] = (
 )
 
 
-def _temperature_sensor(key: str, register_id: int) -> RemkoSensorDef:
+def _temperature_sensor(
+    key: str,
+    register_id: int,
+    supported_models: tuple[ModelType, ...] | None = None,
+) -> RemkoSensorDef:
     return RemkoSensorDef(
         key=key,
         unit=UnitOfTemperature.CELSIUS,
@@ -145,11 +155,15 @@ def _temperature_sensor(key: str, register_id: int) -> RemkoSensorDef:
         register_id=register_id,
         data_type=RemkoDataType.INT16,
         scale_type=ScaleType.TEMPERATURE,
+        supported_models=supported_models,
     )
 
 
 def _switch_sensor(
-    key: str, register_id: int, icon: str = "mdi:toggle-switch"
+    key: str,
+    register_id: int,
+    icon: str = "mdi:toggle-switch",
+    supported_models: tuple[ModelType, ...] | None = None,
 ) -> RemkoSensorDef:
     return RemkoSensorDef(
         key=key,
@@ -158,6 +172,7 @@ def _switch_sensor(
         register_id=register_id,
         option=SwitchState,
         data_type=RemkoDataType.INT8,
+        supported_models=supported_models,
     )
 
 
@@ -170,6 +185,7 @@ def _measurement_sensor(
     scale_type: ScaleType = ScaleType.DEFAULT,
     display_precision: int = 0,
     icon: str | None = None,
+    supported_models: tuple[ModelType, ...] | None = None,
 ) -> RemkoSensorDef:
     return RemkoSensorDef(
         key=key,
@@ -180,6 +196,7 @@ def _measurement_sensor(
         data_type=data_type,
         scale_type=scale_type,
         display_precision=display_precision,
+        supported_models=supported_models,
     )
 
 
@@ -732,6 +749,66 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         register_id=1848,
         data_type=RemkoDataType.INT8,
         disabled_by_default=True,
+    ),
+    # Kältekreis
+    _temperature_sensor("heat_pump_outdoor_unit_air_temp", 5145),
+    # HTS 80, HTS 90, HTS 110, HTS 130, HTS 200, HTS 260
+    # WSP 80, WSP 110, WSP 140, WSP 180
+    # aktuell nur HTS 130 integriert
+    _temperature_sensor(
+        "heat_pump_suction_gas_temp", 5612, supported_models=(ModelType.HTS_130,)
+    ),
+    _temperature_sensor(
+        "heat_pump_evaporation_temp", 5627, supported_models=(ModelType.HTS_130,)
+    ),
+    _temperature_sensor(
+        "heat_pump_condensation_temp", 5611, supported_models=(ModelType.HTS_130,)
+    ),
+    RemkoSensorDef(
+        key="heat_pump_superheat",
+        unit=UnitOfTemperature.KELVIN,
+        device_class=TEMPERATURE_DELTA_DEVICE_CLASS,
+        state_class=SensorStateClass.MEASUREMENT,
+        icon="mdi:thermometer",
+        register_id=5619,
+        data_type=RemkoDataType.INT16,
+        scale_type=ScaleType.TENTH,
+        supported_models=(ModelType.HTS_130,),
+    ),
+    RemkoSensorDef(
+        key="heat_pump_superheat_target",
+        unit=UnitOfTemperature.KELVIN,
+        device_class=TEMPERATURE_DELTA_DEVICE_CLASS,
+        state_class=SensorStateClass.MEASUREMENT,
+        icon="mdi:thermometer",
+        register_id=5621,
+        data_type=RemkoDataType.INT16,
+        scale_type=ScaleType.TENTH,
+        supported_models=(ModelType.HTS_130,),
+    ),
+    RemkoSensorDef(
+        key="heat_pump_evaporation_pressure",
+        unit=UnitOfPressure.BAR,
+        device_class=SensorDeviceClass.PRESSURE,
+        state_class=SensorStateClass.MEASUREMENT,
+        icon="mdi:gauge-low",
+        display_precision=1,
+        register_id=5613,
+        data_type=RemkoDataType.INT16,
+        scale_type=ScaleType.TENTH,
+        supported_models=(ModelType.HTS_130,),
+    ),
+    RemkoSensorDef(
+        key="heat_pump_condensation_pressure",
+        unit=UnitOfPressure.BAR,
+        device_class=SensorDeviceClass.PRESSURE,
+        state_class=SensorStateClass.MEASUREMENT,
+        icon="mdi:gauge",
+        display_precision=1,
+        register_id=5614,
+        data_type=RemkoDataType.INT16,
+        scale_type=ScaleType.TENTH,
+        supported_models=(ModelType.HTS_130,),
     ),
 )
 

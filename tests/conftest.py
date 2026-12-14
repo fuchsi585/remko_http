@@ -50,6 +50,12 @@ class UnitOfPower:
     WATT = "W"
 
 
+class UnitOfPressure:
+    """Stub the unit for pressure readings."""
+
+    BAR = "bar"
+
+
 class UnitOfRatio:
     """Stub the percentage unit used by ratio sensors."""
 
@@ -76,6 +82,7 @@ homeassistant_const.UnitOfElectricCurrent = UnitOfElectricCurrent
 homeassistant_const.UnitOfElectricPotential = UnitOfElectricPotential
 homeassistant_const.UnitOfEnergy = UnitOfEnergy
 homeassistant_const.UnitOfPower = UnitOfPower
+homeassistant_const.UnitOfPressure = UnitOfPressure
 homeassistant_const.UnitOfRatio = UnitOfRatio
 homeassistant_const.UnitOfTemperature = UnitOfTemperature
 homeassistant_const.UnitOfTime = UnitOfTime
@@ -158,8 +165,10 @@ class SensorDeviceClass:
     """Minimal Home Assistant SensorDeviceClass stub."""
 
     TEMPERATURE = "temperature"
+    TEMPERATURE_DELTA = "temperature_delta"
     HUMIDITY = "humidity"
     POWER = "power"
+    PRESSURE = "pressure"
     ENERGY = "energy"
     DURATION = "duration"
     ENUM = "enum"

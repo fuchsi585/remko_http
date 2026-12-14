@@ -26,6 +26,8 @@ async def async_setup_entry(
     entities: list[RemkoWaterHeater] = [
         RemkoWaterHeater(coordinator, definition, entry)
         for definition in HOT_WATER_SENSORS
+        if not definition.supported_models
+        or coordinator.device_info.get("model") in definition.supported_models
     ]
     async_add_entities(entities)
 

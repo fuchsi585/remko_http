@@ -159,14 +159,22 @@ Nicht jeder Wert wird von jedem Modell und jeder Firmware unterstützt.
 | WP: Kompressorstatus | `heat_pump_compressor_status` | `5625` | An/Aus |
 | WP: Kältemitteltemperatur | `heat_pump_refrigerant_temperature` | `5139` | °C |
 | WP: Laufzeit (Minuten) | `heat_pump_runtime_minutes` | `5823` | min |
+| WP: Lufttemperatur Außengerät | `heat_pump_outdoor_unit_air_temp` | `5145` | °C |
 | WP: Modus | `heat_pump_mode` | `5006` | Auswahlwert |
 | WP: Registertemperatur | `heat_pump_register_temperature` | `5200` | °C |
+| WP: Sauggastemperatur | `heat_pump_suction_gas_temp` | `5612` | °C |
+| WP: Sollwert Überhitzung | `heat_pump_superheat_target` | `5621` | K |
 | WP: Sperrsignal | `heat_pump_lock_signal` | `5174` | Auswahlwert |
 | WP: Status | `heat_pump_status` | `5049` | Auswahlwert |
 | WP: Stromaufnahme | `heat_pump_current` | `5138` | A |
+| WP: Überhitzung | `heat_pump_superheat` | `5619` | K |
 | WP: Verbleibende Sperrzeit | `heat_pump_lockout_time` | `5572` | min |
+| WP: Verdampfungsdruck | `heat_pump_evaporation_pressure` | `5613` | bar |
+| WP: Verdampfungstemperatur | `heat_pump_evaporation_temp` | `5627` | °C |
 | WP: Verdichterfrequenz | `heat_pump_compressor_frequency` | `5205` | Hz |
 | WP: Verdichtersperre | `heat_pump_compressor_lock` | `5005` | An/Aus |
+| WP: Verflüssigungsdruck | `heat_pump_condensation_pressure` | `5614` | bar |
+| WP: Verflüssigungstemperatur | `heat_pump_condensation_temp` | `5611` | °C |
 | WP: Öffnungsgrad Expansionsventil | `heat_pump_expansion_valve_opening` | `5615` | % |
 | WW: Anforderung Zirkulation | `hot_water_circulation_demand` | `5133` | Auswahlwert |
 | WW: Energie | `hot_water_energy` | `5376` | kWh |
@@ -179,6 +187,8 @@ Nicht jeder Wert wird von jedem Modell und jeder Firmware unterstützt.
 | Zusatz-Wärmeerzeuger: Netzspannung | `auxiliary_heat_generator_mains_voltage` | `5796` | V |
 
 - Für `mixed_return_temp` wird bei der WKF 70 (F) und HTS 130 ID `5581` verwendet, sonst `5476`.
+- Die Sensoren mit den IDs `5611`, `5612`, `5613`, `5614`, `5619`, `5621` und
+  `5627` sind in der Integration aktuell nur für die **HTS 130** verfügbar.
 - Der Wassertank-Sollwertsensor und der direkte Gerätezähler `energy_electrical_raw`
   sind standardmäßig deaktiviert und können bei Bedarf aktiviert werden.
 - Stromaufnahme, Netzspannung und der temporäre Stundenenergiewert sind als
