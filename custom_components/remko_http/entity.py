@@ -1,4 +1,4 @@
-"""Sensor base entity for Remko"""
+"""Sensor base entity for Remko."""
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.helpers.device_registry import DeviceInfo

@@ -4,6 +4,7 @@ __pycache__/
 *$py.class
 
 smt/
+*lock*.xlsx*
 
 # C extensions
 *.so

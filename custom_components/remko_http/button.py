@@ -25,7 +25,10 @@ async def async_setup_entry(
     """Set up Remko buttons from a config entry."""
     coordinator: RemkoCoordinator = hass.data[DOMAIN][entry.entry_id]
     entities: list[RemkoButtonEntity] = [
-        RemkoButtonEntity(coordinator, definition, entry) for definition in BUTTONS
+        RemkoButtonEntity(coordinator, definition, entry)
+        for definition in BUTTONS
+        if not definition.supported_models
+        or coordinator.device_info.get("model") in definition.supported_models
     ]
 
     async_add_entities(entities)

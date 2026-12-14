@@ -400,6 +400,30 @@
       },
       "heat_pump_expansion_valve_opening": {
         "name": "TČ: stupeň otevření expanzního ventilu"
+      },
+      "heat_pump_outdoor_unit_air_temp": {
+        "name": "TČ: teplota vzduchu venkovní jednotky"
+      },
+      "heat_pump_suction_gas_temp": {
+        "name": "TČ: teplota sacího plynu"
+      },
+      "heat_pump_evaporation_temp": {
+        "name": "TČ: vypařovací teplota"
+      },
+      "heat_pump_condensation_temp": {
+        "name": "TČ: kondenzační teplota"
+      },
+      "heat_pump_superheat": {
+        "name": "TČ: přehřátí"
+      },
+      "heat_pump_superheat_target": {
+        "name": "TČ: požadovaná hodnota přehřátí"
+      },
+      "heat_pump_evaporation_pressure": {
+        "name": "TČ: vypařovací tlak"
+      },
+      "heat_pump_condensation_pressure": {
+        "name": "TČ: kondenzační tlak"
       }
     },
     "number": {

@@ -400,6 +400,30 @@
       },
       "heat_pump_expansion_valve_opening": {
         "name": "WP: Öffnungsgrad Expansionsventil"
+      },
+      "heat_pump_outdoor_unit_air_temp": {
+        "name": "WP: Lufttemperatur Außengerät"
+      },
+      "heat_pump_suction_gas_temp": {
+        "name": "WP: Sauggastemperatur"
+      },
+      "heat_pump_evaporation_temp": {
+        "name": "WP: Verdampfungstemperatur"
+      },
+      "heat_pump_condensation_temp": {
+        "name": "WP: Verflüssigungstemperatur"
+      },
+      "heat_pump_superheat": {
+        "name": "WP: Überhitzung"
+      },
+      "heat_pump_superheat_target": {
+        "name": "WP: Sollwert Überhitzung"
+      },
+      "heat_pump_evaporation_pressure": {
+        "name": "WP: Verdampfungsdruck"
+      },
+      "heat_pump_condensation_pressure": {
+        "name": "WP: Verflüssigungsdruck"
       }
     },
     "number": {

@@ -135,19 +135,27 @@ Not every model and firmware version supports every value.
 | HP: Compressor cut-off | `heat_pump_compressor_lock` | `5005` | On/off |
 | HP: Compressor frequency | `heat_pump_compressor_frequency` | `5205` | Hz |
 | HP: Compressor status | `heat_pump_compressor_status` | `5625` | On/off |
+| HP: Condensing pressure | `heat_pump_condensation_pressure` | `5614` | bar |
+| HP: Condensing temperature | `heat_pump_condensation_temp` | `5611` | °C |
 | HP: Current draw | `heat_pump_current` | `5138` | A |
 | HP: Defrost status | `heat_pump_defrost_status` | `5626` | On/off |
 | HP: Discharge pipe temp. | `heat_pump_hot_gas_temperature` | `5146` | °C |
 | HP: Error status | `heat_pump_error_status` | `5002` | On/off |
+| HP: Evaporating pressure | `heat_pump_evaporation_pressure` | `5613` | bar |
+| HP: Evaporating temperature | `heat_pump_evaporation_temp` | `5627` | °C |
 | HP: Mode | `heat_pump_mode` | `5006` | Enumerated |
 | HP: Opening expansion valve | `heat_pump_expansion_valve_opening` | `5615` | % |
 | HP: Operating state | `heat_pump_sub_status` | `5473` | Enumerated |
+| HP: Outdoor unit air temperature | `heat_pump_outdoor_unit_air_temp` | `5145` | °C |
 | HP: Refrigerant temperature | `heat_pump_refrigerant_temperature` | `5139` | °C |
 | HP: Register temperature | `heat_pump_register_temperature` | `5200` | °C |
 | HP: Release signal | `heat_pump_enable_signal` | `5004` | On/off |
 | HP: Remaining blocking time | `heat_pump_lockout_time` | `5572` | min |
 | HP: Runtime (minutes) | `heat_pump_runtime_minutes` | `5823` | min |
 | HP: Status | `heat_pump_status` | `5049` | Enumerated |
+| HP: Suction gas temperature | `heat_pump_suction_gas_temp` | `5612` | °C |
+| HP: Superheat | `heat_pump_superheat` | `5619` | K |
+| HP: Superheat setpoint | `heat_pump_superheat_target` | `5621` | K |
 | Hydraulics: Actual flow rate | `hydraulics_actual_flow_rate` | `5582` | l/min |
 | Hydraulics: Cooling energy | `hydraulics_cooling_energy` | `5010` | kWh |
 | Hydraulics: Heating energy | `hydraulics_heating_energy` | `5374` | kWh |
@@ -178,6 +186,8 @@ Not every model and firmware version supports every value.
 | Warmer / cooler | `cold_hotter_state` | `1946` | K |
 
 - For `mixed_return_temp`, the WKF 70 (F) and HTS 130 uses ID `5581`; other models use `5476`.
+- The integration currently provides sensors `5611`, `5612`, `5613`, `5614`,
+  `5619`, `5621`, and `5627` only for the **HTS 130**.
 - The hot water target temperature sensor and the direct device counter
   `energy_electrical_raw` are disabled by default and can be enabled as needed.
 - Current draw, mains voltage, and the temporary hourly energy value are marked

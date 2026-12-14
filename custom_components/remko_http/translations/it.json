@@ -400,6 +400,30 @@
       },
       "heat_pump_expansion_valve_opening": {
         "name": "PDC: grado di apertura della valvola di espansione"
+      },
+      "heat_pump_outdoor_unit_air_temp": {
+        "name": "PDC: temperatura dell’aria dell’unità esterna"
+      },
+      "heat_pump_suction_gas_temp": {
+        "name": "PDC: temperatura del gas di aspirazione"
+      },
+      "heat_pump_evaporation_temp": {
+        "name": "PDC: temperatura di evaporazione"
+      },
+      "heat_pump_condensation_temp": {
+        "name": "PDC: temperatura di condensazione"
+      },
+      "heat_pump_superheat": {
+        "name": "PDC: surriscaldamento"
+      },
+      "heat_pump_superheat_target": {
+        "name": "PDC: setpoint di surriscaldamento"
+      },
+      "heat_pump_evaporation_pressure": {
+        "name": "PDC: pressione di evaporazione"
+      },
+      "heat_pump_condensation_pressure": {
+        "name": "PDC: pressione di condensazione"
       }
     },
     "number": {
