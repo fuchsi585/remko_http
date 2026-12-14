@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - "*.*.*"
+      - "!*.*.*-beta*"
 
 permissions:
   contents: read
@@ -17,13 +18,25 @@ jobs:
     name: Validate release
     runs-on: ubuntu-latest
     outputs:
+      commit: ${{ steps.target.outputs.commit }}
       prerelease: ${{ steps.version.outputs.prerelease }}
 
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
+
+      - name: Verify tagged commit is on main
+        id: target
+        run: |
+          commit=$(git rev-parse HEAD)
+          if ! git merge-base --is-ancestor "$commit" refs/remotes/origin/main; then
+            echo "::error::The release commit must be in the history of main."
+            exit 1
+          fi
+          printf 'commit=%s\n' "$commit" >> "$GITHUB_OUTPUT"
 
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -92,7 +105,23 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.validate.outputs.commit }}
+          fetch-depth: 0
           persist-credentials: false
+
+      - name: Recheck release tag before publishing
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          tag_commit=$(git rev-parse --verify "refs/tags/$RELEASE_TAG^{commit}")
+          if [[ "$tag_commit" != "$(git rev-parse HEAD)" ]]; then
+            echo "::error::The release tag no longer points to the validated commit."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$tag_commit" refs/remotes/origin/main; then
+            echo "::error::The release commit must be in the history of main."
+            exit 1
+          fi
 
       - name: Build integration archive
         working-directory: custom_components/remko_http
