@@ -1,7 +1,5 @@
 """Remko Sensor integration."""
 
-from __future__ import annotations
-
 from homeassistant.components.sensor import SensorEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -32,16 +30,20 @@ async def async_setup_entry(
 
 
 class RemkoSensor(RemkoBaseEntity[RemkoSensorBaseDef], SensorEntity):
+    """Expose a decoded REMKO measurement or state as a Home Assistant sensor."""
+
     def __init__(
         self,
         coordinator: RemkoCoordinator,
         definition: RemkoSensorBaseDef,
         entry: ConfigEntry,
     ) -> None:
+        """Initialize the sensor from its definition and config entry."""
         super().__init__(coordinator, entry, definition)
 
     @property
     def native_value(self):
+        """Return the latest decoded value rounded to the configured precision."""
         if self.coordinator.data is None:
             return None
 

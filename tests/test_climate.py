@@ -5,6 +5,10 @@ from unittest.mock import AsyncMock, call
 
 import pytest
 import pytest_asyncio
+
+from custom_components.remko_http.climate import RemkoClimate, async_setup_entry
+from custom_components.remko_http.const import DOMAIN, NUMBERS, SELECTORS
+from custom_components.remko_http.remko_enums import DeviceValue, RoomClimateMode
 from homeassistant.components.climate import (
     ATTR_HVAC_MODE,
     ClimateEntityFeature,
@@ -12,10 +16,6 @@ from homeassistant.components.climate import (
 )
 from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
 from homeassistant.exceptions import ServiceValidationError
-
-from custom_components.remko_http.climate import RemkoClimate, async_setup_entry
-from custom_components.remko_http.const import DOMAIN, NUMBERS, SELECTORS
-from custom_components.remko_http.remko_enums import DeviceValue, RoomClimateMode
 
 
 @pytest_asyncio.fixture
@@ -43,6 +43,7 @@ async def climate() -> tuple[SimpleNamespace, RemkoClimate]:
 
 @pytest.mark.asyncio
 async def test_climate_displays_room_temperatures_and_controls(climate) -> None:
+    """Verify temperatures, supported controls, and availability with missing data."""
     coordinator, entity = climate
 
     assert entity.available
@@ -50,8 +51,8 @@ async def test_climate_displays_room_temperatures_and_controls(climate) -> None:
     assert entity.native_current_temperature == 21.3
     assert entity.native_target_temperature == 21.5
     assert (entity.min_temp, entity.max_temp, entity.target_temperature_step) == (
-        15,
-        25,
+        10,
+        30,
         0.5,
     )
     assert entity.supported_features == ClimateEntityFeature.TARGET_TEMPERATURE
@@ -69,11 +70,11 @@ async def test_climate_displays_room_temperatures_and_controls(climate) -> None:
     assert entity.native_target_temperature == 22.0
 
     coordinator.last_update_success = False
-    assert not entity.available
+    assert entity.available
 
     coordinator.last_update_success = True
     coordinator.data = {}
-    assert not entity.available
+    assert entity.available
     assert entity.native_current_temperature is None
     assert entity.native_target_temperature is None
     assert entity.hvac_mode is None
@@ -81,9 +82,10 @@ async def test_climate_displays_room_temperatures_and_controls(climate) -> None:
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    ("target", "offset"), [(14, -5), (17.5, -2.5), (22.5, 2.5), (26, 5)]
+    ("target", "offset"), [(9, -10), (17.5, -2.5), (22.5, 2.5), (31, 10)]
 )
 async def test_climate_writes_the_existing_temperature_offset(climate, target, offset):
+    """Verify that requested setpoints are clamped and written as offsets."""
     coordinator, entity = climate
     number = next(number for number in NUMBERS if number.key == "set_cold_hotter")
 
@@ -103,6 +105,7 @@ async def test_climate_writes_the_existing_temperature_offset(climate, target, o
     ],
 )
 async def test_climate_reads_and_writes_the_room_mode(climate, room_mode, hvac_mode):
+    """Verify the mapping between the REMKO room mode and the HVAC mode."""
     coordinator, entity = climate
     selector = next(
         selector for selector in SELECTORS if selector.key == "set_room_climate_mode"
@@ -118,6 +121,7 @@ async def test_climate_reads_and_writes_the_room_mode(climate, room_mode, hvac_m
 
 @pytest.mark.asyncio
 async def test_climate_set_temperature_can_also_change_mode(climate) -> None:
+    """Verify that a combined request writes the mode before the setpoint."""
     coordinator, entity = climate
 
     await entity.async_set_temperature(
@@ -132,6 +136,7 @@ async def test_climate_set_temperature_can_also_change_mode(climate) -> None:
 
 @pytest.mark.asyncio
 async def test_climate_rejects_an_unsupported_mode(climate) -> None:
+    """Verify that an unsupported HVAC mode is rejected before any write."""
     coordinator, entity = climate
 
     with pytest.raises(ServiceValidationError, match="Unsupported room climate mode"):

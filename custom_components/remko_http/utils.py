@@ -1,4 +1,4 @@
-from __future__ import annotations
+"""Encode, decode, and format values for the REMKO heat pump."""
 
 from datetime import datetime
 from ipaddress import IPv6Address, ip_address
@@ -8,6 +8,7 @@ from .remko_enums import DeviceValue, RemkoDataType
 
 
 def decode(value: str, data_type: RemkoDataType) -> int:
+    """Decode a hexadecimal register response as a big-endian integer."""
     raw = bytes.fromhex(value)
 
     if len(raw) != data_type.response_size:
@@ -23,6 +24,7 @@ def decode(value: str, data_type: RemkoDataType) -> int:
 
 
 def encode(value: int, data_type: RemkoDataType) -> str:
+    """Encode an integer as uppercase, big-endian hexadecimal for a register."""
     try:
         raw = value.to_bytes(
             length=data_type.response_size,
@@ -36,6 +38,7 @@ def encode(value: int, data_type: RemkoDataType) -> str:
 
 
 def format_decoded_data(data: dict[str, DeviceValue]) -> str:
+    """Format decoded and raw register values for logging, sorted by key."""
     lines = ["Decoded data:"]
 
     for key, value in sorted(data.items()):
@@ -46,6 +49,7 @@ def format_decoded_data(data: dict[str, DeviceValue]) -> str:
 
 
 def format_log_value(value: Any) -> str:
+    """Render a value for logging using compact formatting for floats."""
     if isinstance(value, float):
         return f"{value:g}"
     return str(value)
@@ -62,6 +66,7 @@ def parse_datetime(raw: Any) -> datetime | None:
 
 
 def round_number(value: float) -> float:
+    """Round a number to the nearest half unit."""
     return round(value * 2) / 2
 
 
@@ -81,6 +86,7 @@ def temperature_hysterese(
     *,
     above: bool = False,
 ) -> bool:
+    """Use the previous state and a deadband to check a temperature threshold."""
     if actual is None or target is None:
         raise ValueError("Missing temperature")
 

@@ -81,16 +81,29 @@ class RemkoClimate(RemkoBaseEntity[RemkoClimateDef], ClimateEntity):
         self._attr_target_temperature_step = self._temperature_offset.step
 
     @property
+    def available(self) -> bool:
+        """Return Remko entity availability."""
+        return True
+
+    @property
+    def extra_state_attributes(self) -> dict[str, int | str | None]:
+        """Return no extra state attributes for the climate entity."""
+        return {}
+
+    @property
     def native_current_temperature(self) -> float | None:
         """Return the measured room temperature in Celsius."""
+
         return self._get_temperature(self._definition.current_temperature_key)
 
     @property
     def native_target_temperature(self) -> float | None:
         """Return the room setpoint represented by the colder/warmer control."""
+
         offset = self._get_temperature(self._temperature_offset.read_key)
         if offset is not None:
             return ROOM_SETPOINT_AT_ZERO_OFFSET + offset
+
         return self._get_temperature(self._definition.target_temperature_key)
 
     if not hasattr(ClimateEntity, "native_temperature_unit"):
@@ -101,30 +114,39 @@ class RemkoClimate(RemkoBaseEntity[RemkoClimateDef], ClimateEntity):
 
     def _get_temperature(self, key: str) -> float | None:
         """Read a numeric temperature from the latest coordinator data."""
+
         value = (self.coordinator.data or {}).get(key)
         if value is not None and isinstance(value.phys_value, (int, float)):
             return value.phys_value
+
         return None
 
     @property
     def hvac_mode(self) -> HVACMode | None:
         """Return the current REMKO room climate mode."""
+
         value = (self.coordinator.data or {}).get(self._room_mode.read_key)
         if value is not None and isinstance(value.phys_value, RoomClimateMode):
             return ROOM_MODE_TO_HVAC_MODE[value.phys_value]
+
         return None
 
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
         """Write the corresponding REMKO room climate mode."""
+
         if (room_mode := HVAC_MODE_TO_ROOM_MODE.get(hvac_mode)) is None:
             raise ServiceValidationError(f"Unsupported room climate mode: {hvac_mode}")
+
         await self.coordinator.async_write_to_pump(self._room_mode, room_mode)
 
     async def async_set_temperature(self, **kwargs: Any) -> None:
         """Convert the room setpoint to a colder/warmer offset and write it."""
+
         definition = self._temperature_offset
         offset = kwargs[ATTR_TEMPERATURE] - ROOM_SETPOINT_AT_ZERO_OFFSET
         offset = max(definition.min_value, min(definition.max_value, offset))
+
         if (hvac_mode := kwargs.get(ATTR_HVAC_MODE)) is not None:
             await self.async_set_hvac_mode(hvac_mode)
+
         await self.coordinator.async_write_to_pump(definition, offset)

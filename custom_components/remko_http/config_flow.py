@@ -1,11 +1,10 @@
 """Config flow for Remko HTTP integration."""
 
-from __future__ import annotations
-
 from ipaddress import ip_address
 from typing import Any
 
 import voluptuous as vol
+
 from homeassistant import config_entries
 from homeassistant.data_entry_flow import FlowResult
 
@@ -33,6 +32,7 @@ class RemkoHeatPumpConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
+        """Validate the heat pump address and create a single config entry."""
         errors: dict[str, str] = {}
 
         if self._async_current_entries():
@@ -67,6 +67,7 @@ class RemkoHeatPumpConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     @staticmethod
     def async_get_options_flow(config_entry):
+        """Return the options flow for the existing config entry."""
         return RemkoHeatPumpOptionsFlow(config_entry)
 
 
@@ -74,11 +75,13 @@ class RemkoHeatPumpOptionsFlow(config_entries.OptionsFlow):
     """Handle options (reconfiguration after setup)."""
 
     def __init__(self, config_entry: config_entries.ConfigEntry) -> None:
+        """Remember the config entry to update when options are submitted."""
         self._config_entry = config_entry
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
+        """Show the options form or save validated settings to the config entry."""
         errors: dict[str, str] = {}
         if user_input is not None:
             host = user_input[CONF_HOST]

@@ -20,9 +20,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: 2024.1.0
-            python-version: "3.11"
-            homeassistant: homeassistant==2024.1.0
+          - name: 2024.4.0
+            python-version: "3.12"
+            homeassistant: homeassistant==2024.4.0
+            # The bundled ACME client uses APIs removed in josepy 2.
+            josepy: "josepy<2"
           - name: latest stable
             python-version: "3.14"
             homeassistant: homeassistant
@@ -40,17 +42,21 @@ jobs:
           cache: pip
 
       - name: Install dependencies
-        run: >-
-          python -m pip install --upgrade
-          "${{ matrix.homeassistant }}"
-          pytest
-          pytest-asyncio
+        env:
+          HOME_ASSISTANT_REQUIREMENT: ${{ matrix.homeassistant }}
+          JOSEPY_REQUIREMENT: ${{ matrix.josepy }}
+        run: |
+          dependencies=("$HOME_ASSISTANT_REQUIREMENT" pytest pytest-asyncio)
+          if [[ -n "$JOSEPY_REQUIREMENT" ]]; then
+            dependencies+=("$JOSEPY_REQUIREMENT")
+          fi
+          python -m pip install --upgrade "${dependencies[@]}"
 
       - name: Show tested versions
         run: python -m pip list
 
-      - name: Run unit tests
-        run: python -m pytest
-
       - name: Check imports against Home Assistant
         run: python -m scripts.check_home_assistant_imports
+
+      - name: Run unit tests
+        run: python -m pytest

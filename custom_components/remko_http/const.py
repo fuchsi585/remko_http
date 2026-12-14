@@ -1,13 +1,8 @@
 """Constants for Remko Heatpump integration."""
 
-from __future__ import annotations
-
 from typing import Final
 
-from homeassistant.components.sensor import (
-    SensorDeviceClass,
-    SensorStateClass,
-)
+from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
 from homeassistant.const import (
     EntityCategory,
     UnitOfElectricCurrent,
@@ -78,7 +73,7 @@ BUTTONS: tuple[RemkoButtonDef, ...] = (
         key="action_heat_warm_water",
         read_key="action_heat_warm_water",
         icon="mdi:heat-wave",
-        http_req=5693,
+        register_id=5693,
         option=SwitchState,
         data_type=RemkoDataType.UINT8,
         reset_delay=1,
@@ -101,7 +96,7 @@ SELECTORS: tuple[RemkoSelectDef, ...] = (
         key="set_room_climate_mode",
         read_key="room_climate_mode",
         icon="mdi:home",
-        http_req=1088,
+        register_id=1088,
         option=RoomClimateMode,
         disabled_by_default=True,
     ),
@@ -115,10 +110,10 @@ NUMBERS: tuple[RemkoNumberDef, ...] = (
         device_class=SensorDeviceClass.TEMPERATURE,
         unit=UnitOfTemperature.KELVIN,
         icon="mdi:home-thermometer",
-        min_value=-5,
-        max_value=5,
+        min_value=-10,
+        max_value=10,
         step=0.5,
-        http_req=1946,
+        register_id=1946,
         data_type=RemkoDataType.INT16,
         scale_type=ScaleType.TEMPERATURE,
         disabled_by_default=True,
@@ -132,7 +127,7 @@ NUMBERS: tuple[RemkoNumberDef, ...] = (
         min_value=35,
         max_value=80,
         step=0.5,
-        http_req=1082,
+        register_id=1082,
         data_type=RemkoDataType.INT16,
         scale_type=ScaleType.TEMPERATURE,
         disabled_by_default=True,
@@ -140,27 +135,27 @@ NUMBERS: tuple[RemkoNumberDef, ...] = (
 )
 
 
-def _temperature_sensor(key: str, http_req: int) -> RemkoSensorDef:
+def _temperature_sensor(key: str, register_id: int) -> RemkoSensorDef:
     return RemkoSensorDef(
         key=key,
         unit=UnitOfTemperature.CELSIUS,
         device_class=SensorDeviceClass.TEMPERATURE,
         state_class=SensorStateClass.MEASUREMENT,
         icon="mdi:thermometer",
-        http_req=http_req,
+        register_id=register_id,
         data_type=RemkoDataType.INT16,
         scale_type=ScaleType.TEMPERATURE,
     )
 
 
 def _switch_sensor(
-    key: str, http_req: int, icon: str = "mdi:toggle-switch"
+    key: str, register_id: int, icon: str = "mdi:toggle-switch"
 ) -> RemkoSensorDef:
     return RemkoSensorDef(
         key=key,
         device_class=SensorDeviceClass.ENUM,
         icon=icon,
-        http_req=http_req,
+        register_id=register_id,
         option=SwitchState,
         data_type=RemkoDataType.INT8,
     )
@@ -168,7 +163,7 @@ def _switch_sensor(
 
 def _measurement_sensor(
     key: str,
-    http_req: int,
+    register_id: int,
     unit: str | None = None,
     *,
     data_type: RemkoDataType = RemkoDataType.UINT16,
@@ -181,7 +176,7 @@ def _measurement_sensor(
         unit=unit,
         state_class=SensorStateClass.MEASUREMENT,
         icon=icon,
-        http_req=http_req,
+        register_id=register_id,
         data_type=data_type,
         scale_type=scale_type,
         display_precision=display_precision,
@@ -196,7 +191,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         device_class=SensorDeviceClass.TEMPERATURE,
         state_class=SensorStateClass.MEASUREMENT,
         icon="mdi:thermometer",
-        http_req=1946,
+        register_id=1946,
         data_type=RemkoDataType.INT16,
         scale_type=ScaleType.TEMPERATURE,
     ),
@@ -204,7 +199,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         key="room_climate_mode",
         device_class=SensorDeviceClass.ENUM,
         icon="mdi:state-machine",
-        http_req=1088,
+        register_id=1088,
         option=RoomClimateMode,
         data_type=RemkoDataType.UINT8,
     ),
@@ -212,7 +207,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         key="operating_status",
         device_class=SensorDeviceClass.ENUM,
         icon="mdi:state-machine",
-        http_req=5001,
+        register_id=5001,
         option=OperatingState,
         data_type=RemkoDataType.INT8,
     ),
@@ -223,7 +218,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         device_class=SensorDeviceClass.TEMPERATURE,
         state_class=SensorStateClass.MEASUREMENT,
         icon="mdi:thermometer-water",
-        http_req=1082,
+        register_id=1082,
         data_type=RemkoDataType.INT16,
         scale_type=ScaleType.TEMPERATURE,
         disabled_by_default=True,
@@ -235,7 +230,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         device_class=SensorDeviceClass.TEMPERATURE,
         state_class=SensorStateClass.MEASUREMENT,
         icon="mdi:thermometer-water",
-        http_req=5039,
+        register_id=5039,
         data_type=RemkoDataType.INT16,
         scale_type=ScaleType.TEMPERATURE,
     ),
@@ -244,7 +239,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         device_class=SensorDeviceClass.ENUM,
         icon="mdi:water-boiler",
         # entity_category=EntityCategory.DIAGNOSTIC,
-        http_req=5064,
+        register_id=5064,
         option=HotWaterReqState,
         data_type=RemkoDataType.INT8,
     ),
@@ -260,7 +255,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         key="hot_water_hygiene_function",
         device_class=SensorDeviceClass.ENUM,
         icon="mdi:water-check",
-        http_req=5803,
+        register_id=5803,
         option=HotWaterReqState,
         data_type=RemkoDataType.INT8,
     ),
@@ -268,7 +263,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         key="hot_water_circulation_demand",
         device_class=SensorDeviceClass.ENUM,
         icon="mdi:pump",
-        http_req=5133,
+        register_id=5133,
         option=CirculationDemandState,
         data_type=RemkoDataType.INT8,
     ),
@@ -279,7 +274,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         device_class=SensorDeviceClass.TEMPERATURE,
         state_class=SensorStateClass.MEASUREMENT,
         icon="mdi:thermometer-water",
-        http_req=5027,
+        register_id=5027,
         data_type=RemkoDataType.INT16,
         scale_type=ScaleType.TEMPERATURE,
     ),
@@ -287,7 +282,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         key="circulation_pump_state",
         device_class=SensorDeviceClass.ENUM,
         icon="mdi:pump",
-        http_req=5151,
+        register_id=5151,
         option=SwitchState,
         data_type=RemkoDataType.INT8,
     ),
@@ -296,7 +291,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         key="hydraulics_demand",
         device_class=SensorDeviceClass.ENUM,
         icon="mdi:hvac",
-        http_req=5040,
+        register_id=5040,
         option=RoomClimateMode,
         data_type=RemkoDataType.UINT8,
     ),
@@ -306,7 +301,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         device_class=SensorDeviceClass.TEMPERATURE,
         state_class=SensorStateClass.MEASUREMENT,
         icon="mdi:thermometer-water",
-        http_req=5085,
+        register_id=5085,
         data_type=RemkoDataType.INT16,
         scale_type=ScaleType.TEMPERATURE,
     ),
@@ -316,7 +311,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         device_class=SensorDeviceClass.TEMPERATURE,
         state_class=SensorStateClass.MEASUREMENT,
         icon="mdi:thermometer-water",
-        http_req=5190,
+        register_id=5190,
         data_type=RemkoDataType.INT16,
         scale_type=ScaleType.TEMPERATURE,
     ),
@@ -325,7 +320,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         unit=UnitOfPower.WATT,
         device_class=SensorDeviceClass.POWER,
         state_class=SensorStateClass.MEASUREMENT,
-        http_req=5232,
+        register_id=5232,
         scale_type=ScaleType.POWER,
         display_precision=0,
     ),
@@ -335,7 +330,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         device_class=SensorDeviceClass.TEMPERATURE,
         state_class=SensorStateClass.MEASUREMENT,
         icon="mdi:thermometer-water",
-        http_req=5741,
+        register_id=5741,
         data_type=RemkoDataType.INT16,
         scale_type=ScaleType.TEMPERATURE,
     ),
@@ -345,8 +340,8 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         device_class=SensorDeviceClass.TEMPERATURE,
         state_class=SensorStateClass.MEASUREMENT,
         icon="mdi:thermometer-water",
-        http_req=5476,
-        http_req_by_model={
+        register_id=5476,
+        register_id_by_model={
             ModelType.HTS_130: 5581,
             ModelType.WKF_70_F: 5581,
         },
@@ -386,7 +381,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         unit=UnitOfEnergy.KILO_WATT_HOUR,
         device_class=SensorDeviceClass.ENERGY,
         state_class=SensorStateClass.TOTAL_INCREASING,
-        http_req=5374,
+        register_id=5374,
         data_type=RemkoDataType.UINT32,
         display_precision=0,
     ),
@@ -395,7 +390,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         unit=UnitOfEnergy.KILO_WATT_HOUR,
         device_class=SensorDeviceClass.ENERGY,
         state_class=SensorStateClass.TOTAL_INCREASING,
-        http_req=5010,
+        register_id=5010,
         data_type=RemkoDataType.UINT32,
         display_precision=0,
     ),
@@ -406,7 +401,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         device_class=SensorDeviceClass.TEMPERATURE,
         state_class=SensorStateClass.MEASUREMENT,
         icon="mdi:thermometer",
-        http_req=5032,
+        register_id=5032,
         data_type=RemkoDataType.INT16,
         scale_type=ScaleType.TEMPERATURE,
     ),
@@ -417,7 +412,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         device_class=SensorDeviceClass.TEMPERATURE,
         state_class=SensorStateClass.MEASUREMENT,
         icon="mdi:thermometer",
-        http_req=5055,
+        register_id=5055,
         data_type=RemkoDataType.INT16,
         scale_type=ScaleType.TEMPERATURE,
     ),
@@ -427,7 +422,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         device_class=SensorDeviceClass.TEMPERATURE,
         state_class=SensorStateClass.MEASUREMENT,
         icon="mdi:thermometer",
-        http_req=5075,
+        register_id=5075,
         data_type=RemkoDataType.INT16,
         scale_type=ScaleType.TEMPERATURE,
     ),
@@ -437,7 +432,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         device_class=SensorDeviceClass.TEMPERATURE,
         state_class=SensorStateClass.MEASUREMENT,
         icon="mdi:thermometer",
-        http_req=5050,
+        register_id=5050,
         data_type=RemkoDataType.INT16,
         scale_type=ScaleType.TEMPERATURE,
     ),
@@ -447,7 +442,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         device_class=SensorDeviceClass.HUMIDITY,
         state_class=SensorStateClass.MEASUREMENT,
         icon="mdi:cloud-percent",
-        http_req=5066,
+        register_id=5066,
         display_precision=0,
     ),
     RemkoSensorDef(
@@ -455,7 +450,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         unit=UNIT_PERCENTAGE,
         state_class=SensorStateClass.MEASUREMENT,
         icon="mdi:pump",
-        http_req=5576,  # 5043 - abs in rpm?
+        register_id=5576,  # 5043 - abs in rpm?
         display_precision=0,
     ),
     # Ungemischter Heizkreis
@@ -463,7 +458,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         key="heating_circuit_unmixed_operating_mode",
         device_class=SensorDeviceClass.ENUM,
         icon="mdi:hvac",
-        http_req=5069,
+        register_id=5069,
         option=RoomClimateMode,
         data_type=RemkoDataType.UINT8,
     ),
@@ -474,7 +469,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         key="heating_circuit_unmixed_status",
         device_class=SensorDeviceClass.ENUM,
         icon="mdi:state-machine",
-        http_req=5710,
+        register_id=5710,
         option=HeatingCircuitStatus,
         data_type=RemkoDataType.UINT8,
     ),
@@ -484,7 +479,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         key="heat_pump_status",
         device_class=SensorDeviceClass.ENUM,
         icon="mdi:heat-pump",
-        http_req=5049,
+        register_id=5049,
         option=HeatPumpStatus,
         data_type=RemkoDataType.UINT8,
     ),
@@ -492,7 +487,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         key="heat_pump_sub_status",
         device_class=SensorDeviceClass.ENUM,
         icon="mdi:state-machine",
-        http_req=5473,
+        register_id=5473,
         option=HeatPumpSubStatus,
         data_type=RemkoDataType.UINT8,
     ),
@@ -500,7 +495,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         key="heat_pump_mode",
         device_class=SensorDeviceClass.ENUM,
         icon="mdi:hvac",
-        http_req=5006,
+        register_id=5006,
         option=HeatPumpMode,
         data_type=RemkoDataType.INT8,
     ),
@@ -519,7 +514,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         key="heat_pump_lock_signal",
         device_class=SensorDeviceClass.ENUM,
         icon="mdi:lock-alert",
-        http_req=5174,
+        register_id=5174,
         option=HeatPumpLockSignal,
         data_type=RemkoDataType.INT8,
     ),
@@ -534,7 +529,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         icon="mdi:current-ac",
         entity_category=EntityCategory.DIAGNOSTIC,
         display_precision=1,
-        http_req=5138,
+        register_id=5138,
         data_type=RemkoDataType.INT16,
         scale_type=ScaleType.TENTH,
     ),
@@ -546,7 +541,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         icon="mdi:sine-wave",
         entity_category=EntityCategory.DIAGNOSTIC,
         display_precision=2,
-        http_req=5796,
+        register_id=5796,
         data_type=RemkoDataType.UINT16,
         scale_type=ScaleType.HUNDREDTH,
         disabled_by_default=True,
@@ -555,7 +550,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         key="fan_state",
         device_class=SensorDeviceClass.ENUM,
         icon="mdi:fan",
-        http_req=5135,
+        register_id=5135,
         option=SwitchState,
         data_type=RemkoDataType.INT8,
     ),
@@ -572,7 +567,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         icon="mdi:transmission-tower",
         display_precision=0,
-        http_req=5320,
+        register_id=5320,
         scale_type=ScaleType.POWER,
     ),
     RemkoSensorDef(
@@ -583,7 +578,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         icon="mdi:transmission-tower",
         entity_category=EntityCategory.DIAGNOSTIC,
         display_precision=2,
-        http_req=5579,
+        register_id=5579,
         data_type=RemkoDataType.UINT32,
         scale_type=ScaleType.HUNDREDTH,
         disabled_by_default=True,
@@ -595,7 +590,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         icon="mdi:fire",
         display_precision=0,
-        http_req=5321,
+        register_id=5321,
         scale_type=ScaleType.POWER,
     ),
     RemkoSensorDef(
@@ -603,7 +598,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         icon="mdi:counter",
         display_precision=0,
-        http_req=5822,
+        register_id=5822,
     ),
     _measurement_sensor(
         "heat_pump_runtime_minutes",
@@ -618,7 +613,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         state_class=SensorStateClass.TOTAL_INCREASING,
         icon="mdi:timer-outline",
         display_precision=0,
-        http_req=5824,
+        register_id=5824,
     ),
     _switch_sensor("heat_pump_four_way_valve", 5136, "mdi:valve"),
     # Elektrische Energie nach Zeitraum
@@ -629,7 +624,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         state_class=SensorStateClass.TOTAL_INCREASING,
         icon="mdi:lightning-bolt",
         display_precision=0,
-        http_req=5388,
+        register_id=5388,
         data_type=RemkoDataType.UINT32,
     ),
     RemkoSensorDef(
@@ -639,7 +634,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         state_class=SensorStateClass.TOTAL_INCREASING,
         icon="mdi:lightning-bolt",
         display_precision=0,
-        http_req=5293,
+        register_id=5293,
         data_type=RemkoDataType.UINT32,
     ),
     RemkoSensorDef(
@@ -649,7 +644,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         state_class=SensorStateClass.TOTAL_INCREASING,
         icon="mdi:lightning-bolt",
         display_precision=0,
-        http_req=5294,
+        register_id=5294,
         data_type=RemkoDataType.UINT32,
     ),
     RemkoSensorDef(
@@ -659,7 +654,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         state_class=SensorStateClass.TOTAL_INCREASING,
         icon="mdi:lightning-bolt",
         display_precision=0,
-        http_req=5295,
+        register_id=5295,
         data_type=RemkoDataType.UINT32,
     ),
     RemkoSensorDef(
@@ -669,7 +664,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         state_class=SensorStateClass.TOTAL_INCREASING,
         icon="mdi:lightning-bolt",
         display_precision=0,
-        http_req=5296,
+        register_id=5296,
         data_type=RemkoDataType.UINT32,
     ),
     RemkoSensorDef(
@@ -680,7 +675,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         icon="mdi:lightning-bolt",
         entity_category=EntityCategory.DIAGNOSTIC,
         display_precision=4,
-        http_req=5389,
+        register_id=5389,
         data_type=RemkoDataType.UINT32,
         scale_type=ScaleType.TEN_THOUSANDTH,
     ),
@@ -691,7 +686,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         icon="mdi:lightning-bolt",
         entity_category=EntityCategory.DIAGNOSTIC,
         display_precision=4,
-        http_req=5332,
+        register_id=5332,
         data_type=RemkoDataType.UINT32,
         scale_type=ScaleType.TEN_THOUSANDTH,
         disabled_by_default=True,
@@ -703,7 +698,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         icon="mdi:lightning-bolt",
         entity_category=EntityCategory.DIAGNOSTIC,
         display_precision=4,
-        http_req=5685,
+        register_id=5685,
         data_type=RemkoDataType.UINT32,
         scale_type=ScaleType.TEN_THOUSANDTH,
         disabled_by_default=True,
@@ -715,7 +710,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         icon="mdi:lightning-bolt",
         entity_category=EntityCategory.DIAGNOSTIC,
         display_precision=4,
-        http_req=5686,
+        register_id=5686,
         data_type=RemkoDataType.UINT32,
         scale_type=ScaleType.TEN_THOUSANDTH,
         disabled_by_default=True,
@@ -725,7 +720,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         icon="mdi:counter",
         entity_category=EntityCategory.DIAGNOSTIC,
         display_precision=0,
-        http_req=5108,
+        register_id=5108,
         data_type=RemkoDataType.UINT16,
         disabled_by_default=True,
     ),
@@ -734,7 +729,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         icon="mdi:counter",
         entity_category=EntityCategory.DIAGNOSTIC,
         display_precision=0,
-        http_req=1848,
+        register_id=1848,
         data_type=RemkoDataType.INT8,
         disabled_by_default=True,
     ),
@@ -751,7 +746,7 @@ ENERGY_SENSORS: tuple[RemkoEnergySensorDef, ...] = (
         device_class=SensorDeviceClass.ENERGY,
         state_class=SensorStateClass.TOTAL_INCREASING,
         icon="mdi:transmission-tower",
-        http_req=5105,
+        register_id=5105,
         data_type=RemkoDataType.UINT32,
         integrated_power="power",
         source_key="energy_electrical_raw",
@@ -768,7 +763,7 @@ ENERGY_SENSORS_DEVICE_RAW: tuple[RemkoEnergySensorDef, ...] = (
         icon="mdi:transmission-tower",
         entity_category=EntityCategory.DIAGNOSTIC,
         display_precision=2,
-        http_req=5105,
+        register_id=5105,
         data_type=RemkoDataType.UINT32,
         disabled_by_default=True,
     ),
@@ -795,7 +790,8 @@ CLIMATE_SENSORS: tuple[RemkoClimateDef, ...] = (
 )
 
 
-def get_http_reqs(model: ModelType | str | None = None) -> list[int]:
+def get_register_ids(model: ModelType | str | None = None) -> list[int]:
+    """Return sorted, unique register IDs for polling the given model."""
     queries: set[int] = set()
 
     for definition in (
@@ -806,10 +802,10 @@ def get_http_reqs(model: ModelType | str | None = None) -> list[int]:
         *ENERGY_SENSORS,
         *ENERGY_SENSORS_DEVICE_RAW,
     ):
-        http_req = definition.resolve_http_req(model)
+        register_id = definition.resolve_register_id(model)
 
-        if http_req is not None:
-            queries.add(http_req)
+        if register_id is not None:
+            queries.add(register_id)
 
     return sorted(queries)
 

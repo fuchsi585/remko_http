@@ -51,8 +51,8 @@ views:
             heading_style: title
             icon: mdi:heat-pump-outline
           - type: grid
-            columns: 2
             square: false
+            columns: 2
             cards:
               - type: tile
                 entity: sensor.haus_warmepumpe_aktuelle_betriebsart
@@ -84,7 +84,7 @@ views:
                   - auto
                   - heat
                   - cool
-                  - "off"
+                  - 'off'
       - type: vertical-stack
         cards:
           - type: heading

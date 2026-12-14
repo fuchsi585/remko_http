@@ -1,4 +1,4 @@
-from __future__ import annotations
+"""Integrate REMKO heat pumps with Home Assistant over HTTP."""
 
 import logging
 
