@@ -2,23 +2,36 @@
   "config": {
     "step": {
       "user": {
-        "title": "Pompe à chaleur Remko",
-        "description": "Saisissez les paramètres de connexion de votre pompe à chaleur Remko.",
+        "title": "Configurer votre pompe à chaleur REMKO",
+        "description": "Saisissez l’adresse IP locale et choisissez à quelle fréquence Home Assistant doit interroger la pompe à chaleur.",
         "data": {
           "host": "Adresse IP",
           "scan_interval": "Intervalle d’interrogation (secondes)"
         },
         "data_description": {
           "host": "Adresse IP locale de la pompe à chaleur",
-          "scan_interval": "Fréquence de lecture des valeurs de la pompe à chaleur."
+          "scan_interval": "De 10 à 60 secondes. La valeur par défaut est de 20 secondes."
+        }
+      },
+      "reconfigure": {
+        "title": "Modifier l’adresse IP de la pompe à chaleur",
+        "description": "L’adresse configurée est **{host}**.\n\nSaisissez la nouvelle adresse. Home Assistant vérifie la connexion avant d’enregistrer la modification.",
+        "data": {
+          "host": "Nouvelle adresse IP"
+        },
+        "data_description": {
+          "host": "Adresse IPv4 ou IPv6 locale de la pompe à chaleur."
         }
       }
     },
     "error": {
-      "invalid_host": "Saisissez une adresse IP valide."
+      "invalid_host": "Saisissez une adresse IP valide.",
+      "invalid_connection": "Aucune pompe à chaleur REMKO ne répond à cette adresse IP. Veuillez vérifier l'adresse IP."
     },
     "abort": {
-      "single_instance_allowed": "Une seule pompe à chaleur REMKO peut être configurée."
+      "single_instance_allowed": "Une seule pompe à chaleur REMKO peut être configurée.",
+      "reconfigure_successful": "L’adresse IP a été mise à jour.",
+      "reconfigure_entry_missing": "L’entrée de configuration de la pompe à chaleur est introuvable."
     }
   },
   "device": {
@@ -29,22 +42,17 @@
   "options": {
     "step": {
       "init": {
-        "title": "Pompe à chaleur Remko – Paramètres",
-        "description": "Modifiez les paramètres de connexion et l’intervalle d’interrogation.",
+        "title": "Interrogation et diagnostic",
+        "description": "Réglez l’intervalle d’interrogation et choisissez les registres supplémentaires à inclure dans les données de diagnostic.",
         "data": {
-          "host": "Adresse IP",
           "scan_interval": "Intervalle d’interrogation (secondes)",
           "diagnostic_ids": "Identifiants de diagnostic"
         },
         "data_description": {
-          "host": "Adresse IP locale de la pompe à chaleur",
-          "scan_interval": "Fréquence de lecture des valeurs de la pompe à chaleur.",
-          "diagnostic_ids": "Saisissez les identifiants des paramètres REMKO séparés par des virgules, p. ex. 5581, 5487. Les valeurs brutes sont lues lors du téléchargement des données de diagnostic."
+          "scan_interval": "De 10 à 60 secondes. Si vous modifiez l’intervalle, Home Assistant recharge l’intégration.",
+          "diagnostic_ids": "Saisissez les identifiants des registres REMKO séparés par des virgules, par exemple 5581, 5487. Les valeurs sont lues lors du téléchargement des données de diagnostic. Laissez le champ vide pour effacer la liste."
         }
       }
-    },
-    "error": {
-      "invalid_host": "Saisissez une adresse IP valide."
     }
   },
   "entity": {

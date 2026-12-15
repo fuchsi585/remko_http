@@ -31,11 +31,11 @@ async def _async_get_return_diagnostic_ids(
 ) -> dict[str, Any]:
     result = {}
 
-    ids = _validate_diagnostic_ids(entry.data.get(CONF_DIAGNOSTIC_IDS, ""))
+    ids = _validate_diagnostic_ids(entry.options.get(CONF_DIAGNOSTIC_IDS, ""))
     if not ids:
         return result
 
-    response = await coordinator._async_real_all_raw_pump_data(ids)
+    response = await coordinator.async_real_all_raw_pump_data(ids)
 
     for id in ids:
         raw_value = (response or {}).get(id)
@@ -46,11 +46,11 @@ async def _async_get_return_diagnostic_ids(
 
 
 async def async_get_config_entry_diagnostics(
-    hass: HomeAssistant,
+    _hass: HomeAssistant,
     entry: ConfigEntry,
 ) -> dict[str, Any]:
     """Return diagnostics for a config entry."""
-    coordinator: RemkoCoordinator = hass.data.get(DOMAIN, {}).get(entry.entry_id, {})
+    coordinator: RemkoCoordinator = entry.runtime_data
 
     return async_redact_data(
         {

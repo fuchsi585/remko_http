@@ -51,14 +51,26 @@ def test_translation_keys_match_strings(language: str) -> None:
 
 
 @pytest.mark.parametrize("language", LANGUAGES)
-def test_invalid_host_error_is_translated_in_both_flows(language: str) -> None:
-    """The error code returned by both forms must have a visible message."""
-    source = _load_json(INTEGRATION_DIR / "strings.json")
-    translation = _load_json(INTEGRATION_DIR / "translations" / f"{language}.json")
+@pytest.mark.parametrize(
+    ("section", "key"),
+    [
+        ("error", "invalid_host"),
+        ("error", "invalid_connection"),
+        ("abort", "reconfigure_successful"),
+        ("abort", "reconfigure_entry_missing"),
+    ],
+)
+def test_config_flow_messages_are_translated(
+    language: str, section: str, key: str
+) -> None:
+    """Setup and reconfiguration messages must be visible in every language."""
+    source = _load_json(INTEGRATION_DIR / "strings.json")["config"]
+    translation = _load_json(INTEGRATION_DIR / "translations" / f"{language}.json")[
+        "config"
+    ]
 
-    for section in ("config", "options"):
-        assert source[section]["error"]["invalid_host"]
-        assert translation[section]["error"]["invalid_host"]
+    assert source[section][key].strip()
+    assert translation[section][key].strip()
 
 
 def test_entity_translation_keys_match_definitions() -> None:

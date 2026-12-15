@@ -51,11 +51,12 @@ def _config_entry(
     [
         ({"host": "127.0.0.1"}, {}, 20),
         ({"host": "127.0.0.1", "scan_interval": 45}, {}, 45),
+        ({"host": "127.0.0.1", "scan_interval": 45}, {"scan_interval": 35}, 35),
     ],
-    ids=["default", "entry-data"],
+    ids=["default", "legacy-data", "saved-option-overrides-legacy-data"],
 )
 def test_coordinator_uses_configured_polling_interval(
-    data: dict, options: dict, expected: int
+    data: dict[str, str | int], options: dict[str, int], expected: int
 ) -> None:
     """Options override setup data, which overrides the default interval."""
     coordinator = RemkoCoordinator(
@@ -294,7 +295,7 @@ async def test_chunked_poll_holds_lock_for_complete_request() -> None:
 
     coordinator._async_read_raw_pump_data = read_chunk
     poll_task = asyncio.create_task(
-        coordinator._async_real_all_raw_pump_data([1, 2], chunk_size=1)
+        coordinator.async_real_all_raw_pump_data([1, 2], chunk_size=1)
     )
     await first_chunk_started.wait()
     writer_task = asyncio.create_task(competing_writer())

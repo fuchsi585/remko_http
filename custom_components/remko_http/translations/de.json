@@ -2,44 +2,52 @@
   "config": {
     "step": {
       "user": {
-        "title": "Remko Wärmepumpe",
-        "description": "Gib die Verbindungsdaten deiner Remko Wärmepumpe ein.",
+        "title": "REMKO-Wärmepumpe einrichten",
+        "description": "Gib die lokale IP-Adresse ein und wähle, wie oft Home Assistant die Wärmepumpe abfragen soll.",
         "data": {
           "host": "IP-Adresse",
           "scan_interval": "Abfrageintervall (Sekunden)"
         },
         "data_description": {
           "host": "Lokale IP-Adresse der Wärmepumpe",
-          "scan_interval": "Wie oft die Werte der Wärmepumpe abgefragt werden."
+          "scan_interval": "10 bis 60 Sekunden. Der Standardwert beträgt 20 Sekunden."
+        }
+      },
+      "reconfigure": {
+        "title": "IP-Adresse der Wärmepumpe ändern",
+        "description": "Derzeit ist die Adresse **{host}** hinterlegt.\n\nGib die neue Adresse ein. Home Assistant prüft die Verbindung, bevor die Änderung gespeichert wird.",
+        "data": {
+          "host": "Neue IP-Adresse"
+        },
+        "data_description": {
+          "host": "Lokale IPv4- oder IPv6-Adresse der Wärmepumpe."
         }
       }
     },
     "error": {
-      "invalid_host": "Bitte eine gültige IP-Adresse eingeben."
+      "invalid_host": "Bitte eine gültige IP-Adresse eingeben.",
+      "invalid_connection": "Unter dieser IP-Adresse antwortet keine REMKO-Wärmepumpe. Prüfe bitte die IP-Adresse."
     },
     "abort": {
-      "single_instance_allowed": "Es kann nur eine REMKO-Wärmepumpe eingerichtet werden."
+      "single_instance_allowed": "Es kann nur eine REMKO-Wärmepumpe eingerichtet werden.",
+      "reconfigure_successful": "Die IP-Adresse wurde aktualisiert.",
+      "reconfigure_entry_missing": "Der Konfigurationseintrag der Wärmepumpe wurde nicht gefunden."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Remko Wärmepumpe – Einstellungen",
-        "description": "Verbindungs- und Abfrageeinstellungen anpassen.",
+        "title": "Abfrage und Diagnose",
+        "description": "Lege das Abfrageintervall fest und wähle, welche zusätzlichen Register im Diagnosedownload erscheinen.",
         "data": {
-          "host": "IP-Adresse",
           "scan_interval": "Abfrageintervall (Sekunden)",
           "diagnostic_ids": "Diagnose-IDs"
         },
         "data_description": {
-          "host": "Lokale IP-Adresse der Wärmepumpe",
-          "scan_interval": "Wie oft die Werte der Wärmepumpe abgefragt werden.",
-          "diagnostic_ids": "Gib REMKO-Parameter-IDs durch Kommas getrennt ein, z. B. 5581, 5487. Die Rohwerte werden beim Diagnose-Download abgefragt."
+          "scan_interval": "10 bis 60 Sekunden. Wenn du das Intervall änderst, lädt Home Assistant die Integration neu.",
+          "diagnostic_ids": "Gib REMKO-Register-IDs durch Kommas getrennt ein, z. B. 5581, 5487. Die Werte werden beim Diagnosedownload abgefragt. Lass das Feld leer, um die Liste zu löschen."
         }
       }
-    },
-    "error": {
-      "invalid_host": "Bitte eine gültige IP-Adresse eingeben."
     }
   },
   "device": {

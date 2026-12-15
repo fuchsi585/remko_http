@@ -7,7 +7,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import DOMAIN, NUMBERS
+from .const import NUMBERS
 from .coordinator import RemkoCoordinator
 from .entity import RemkoBaseEntity
 from .models import RemkoNumberDef
@@ -17,12 +17,12 @@ _LOGGER = logging.getLogger(__name__)
 
 
 async def async_setup_entry(
-    hass: HomeAssistant,
+    _hass: HomeAssistant,
     entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up Remko numbers from a config entry."""
-    coordinator: RemkoCoordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator: RemkoCoordinator = entry.runtime_data
     entities: list[RemkoNumber] = [
         RemkoNumber(coordinator, definition, entry)
         for definition in NUMBERS

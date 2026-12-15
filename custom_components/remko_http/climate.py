@@ -3,18 +3,25 @@
 from typing import Any, Final
 
 from homeassistant.components.climate import (
-    ATTR_HVAC_MODE,
     ClimateEntity,
     ClimateEntityFeature,
     HVACMode,
 )
+
+try:
+    from homeassistant.components.climate import ClimateServiceArgument
+except ImportError:
+    HVAC_MODE_ARGUMENT = "hvac_mode"
+else:
+    HVAC_MODE_ARGUMENT = ClimateServiceArgument.HVAC_MODE
+
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import CLIMATE_SENSORS, DOMAIN, NUMBERS, SELECTORS
+from .const import CLIMATE_SENSORS, NUMBERS, SELECTORS
 from .coordinator import RemkoCoordinator
 from .entity import RemkoBaseEntity
 from .models import RemkoClimateDef
@@ -34,12 +41,12 @@ HVAC_MODE_TO_ROOM_MODE: Final = {
 
 
 async def async_setup_entry(
-    hass: HomeAssistant,
+    _hass: HomeAssistant,
     entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up Remko room climate entities from a config entry."""
-    coordinator: RemkoCoordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator: RemkoCoordinator = entry.runtime_data
     entities: list[RemkoClimate] = [
         RemkoClimate(coordinator, definition, entry)
         for definition in CLIMATE_SENSORS
@@ -86,7 +93,9 @@ class RemkoClimate(RemkoBaseEntity[RemkoClimateDef], ClimateEntity):
     @property
     def available(self) -> bool:
         """Return Remko entity availability."""
-        return True
+        return (
+            self.coordinator.last_update_success and self.coordinator.data is not None
+        )
 
     @property
     def extra_state_attributes(self) -> dict[str, int | str | None]:
@@ -149,7 +158,7 @@ class RemkoClimate(RemkoBaseEntity[RemkoClimateDef], ClimateEntity):
         offset = kwargs[ATTR_TEMPERATURE] - ROOM_SETPOINT_AT_ZERO_OFFSET
         offset = max(definition.min_value, min(definition.max_value, offset))
 
-        if (hvac_mode := kwargs.get(ATTR_HVAC_MODE)) is not None:
+        if (hvac_mode := kwargs.get(HVAC_MODE_ARGUMENT)) is not None:
             await self.async_set_hvac_mode(hvac_mode)
 
         await self.coordinator.async_write_to_pump(definition, offset)

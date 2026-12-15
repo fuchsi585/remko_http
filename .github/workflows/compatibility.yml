@@ -20,9 +20,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: 2024.4.0
+          - name: 2024.6.0
             python-version: "3.12"
-            homeassistant: homeassistant==2024.4.0
+            homeassistant: homeassistant==2024.6.0
             # The bundled ACME client uses APIs removed in josepy 2.
             josepy: "josepy<2"
           - name: latest stable

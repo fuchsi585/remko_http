@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 import logging
 from typing import Any
 
-from httpx import AsyncClient, HTTPStatusError, InvalidURL, RequestError
+from httpx import AsyncClient, HTTPStatusError, InvalidURL, RequestError  # noqa: TID251
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -49,6 +49,13 @@ from .utils import (
 _LOGGER = logging.getLogger(__name__)
 
 
+def get_scan_interval(entry: ConfigEntry) -> int:
+    """Return the saved polling interval, including legacy entry data."""
+    return entry.options.get(
+        CONF_SCAN_INTERVAL, entry.data.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
+    )
+
+
 class RemkoCoordinator(DataUpdateCoordinator):
     """Fetches data from Remko via HTTP request."""
 
@@ -58,7 +65,7 @@ class RemkoCoordinator(DataUpdateCoordinator):
         entry: ConfigEntry,
     ) -> None:
         """Set up polling, the heat pump endpoint, and storage for energy data."""
-        self._polling = entry.data.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
+        self._polling = get_scan_interval(entry)
         self._firmware: str | None = None
         self._last_snapshot: CoordinatorSnapshot | None = None
         self._session: AsyncClient | None = None
@@ -162,7 +169,7 @@ class RemkoCoordinator(DataUpdateCoordinator):
             self._session = get_async_client(self.hass, verify_ssl=False)
 
         info_reqs = [register_id for _, register_id in DEVICE_INFO_KEYS.items()]
-        response = await self._async_real_all_raw_pump_data(info_reqs)
+        response = await self.async_real_all_raw_pump_data(info_reqs)
 
         if response is None:
             raise ConfigEntryNotReady("Unable to connect to REMKO")
@@ -179,7 +186,7 @@ class RemkoCoordinator(DataUpdateCoordinator):
         if self._firmware and self._firmware != "unknown":
             self._device_info["sw_version"] = self._firmware
 
-    async def _async_real_all_raw_pump_data(
+    async def async_real_all_raw_pump_data(
         self, queries: list[int], chunk_size: int = 30
     ) -> dict[int, str] | None:
         result = {}
@@ -431,7 +438,7 @@ class RemkoCoordinator(DataUpdateCoordinator):
         try:
             model = self._device_info.get("model")
             queries = get_register_ids(model)
-            raw_data = await self._async_real_all_raw_pump_data(queries)
+            raw_data = await self.async_real_all_raw_pump_data(queries)
             if raw_data is None:
                 raise UpdateFailed("Unable to retrieve data from Remko")
 

@@ -1,4 +1,4 @@
-# Home Assistant Integration für REMKO Wärmepumpen
+# Home Assistant integration for REMKO heat pumps
 
 [![GitHub Release](https://img.shields.io/github/v/release/fuchsi585/remko_http)](https://github.com/fuchsi585/remko_http/releases)
 [![HACS](https://img.shields.io/badge/HACS-Custom-orange)](https://www.hacs.xyz/)
@@ -6,264 +6,265 @@
 [![Tests](https://github.com/fuchsi585/remko_http/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/fuchsi585/remko_http/actions/workflows/tests.yml)
 [![License](https://img.shields.io/github/license/fuchsi585/remko_http)](https://github.com/fuchsi585/remko_http/blob/main/LICENSE)
 
-Home Assistant Custom Integration für REMKO Wärmepumpen mit lokaler HTTP-/CGI-Schnittstelle. Kein MQTT-Broker und keine Cloud-Verbindung erforderlich.
+Home Assistant custom integration for REMKO heat pumps using the local HTTP/CGI interface. No MQTT broker or cloud connection is required.
 
-> 🇬🇧 English: [README.en.md](README.en.md)
+> 🇩🇪 Deutsch: [README.de.md](README.de.md)
 
-## Funktionen
+## Features
 
-- Einrichtung über die Home-Assistant-Oberfläche
-- Betriebs-, Temperatur-, Leistungs- und Energiewerte als Sensoren
-- Öffnungsgrad des Expansionsventils, Kältemittel- und Registertemperatur
-- Steuerung von Warmwasser-Solltemperatur, Temperaturanpassung und Raumklimamodus
-- Einmaliges Aufheizen des Warmwassers
-- Berechnung des elektrischen Energieverbrauchs aus der gemessenen Leistung
+- Configuration through the Home Assistant UI
+- Operating, temperature, power, and energy sensors
+- Expansion valve opening, refrigerant temperature, and register temperature
+- Control of the domestic hot water target temperature, temperature offset, and room climate mode
+- One-time domestic hot water heating
+- Electrical energy calculation based on measured power consumption
 
-## Unterstützte Geräte
+## Supported devices
 
-| Gerät | Firmware | Status |
+| Device | Firmware | Status |
 |---|---|---|
-| WKF120 | 4.25 | Getestet |
-| WKF70 | 4.24 | Getestet |
-| HTS130 | 4.23 | Getestet |
+| WKF120 | 4.25 | Tested |
+| WKF70 | 4.24 | Tested |
+| HTS130 | 4.23 | Tested |
 
-Andere Modelle und Firmware-Versionen sind nicht getestet. Die verfügbaren
-Parameter und deren REMKO-IDs können je nach Modell und Firmware abweichen.
+Other models and firmware versions have not been tested. Available parameters
+and their REMKO IDs may differ by model and firmware.
 
-## Voraussetzungen
+## Requirements
 
-- Home Assistant 2024.4.0 oder neuer
-- REMKO Wärmepumpe mit erreichbarer lokaler HTTP-/CGI-Schnittstelle
-- Netzwerkverbindung zwischen Home Assistant und Wärmepumpe
-- Eine Wärmepumpe pro Home-Assistant-Instanz
+- Home Assistant 2024.6.0 or newer
+- REMKO heat pump with an accessible local HTTP/CGI interface
+- Network connectivity between Home Assistant and the heat pump
+- One heat pump per Home Assistant instance
 
-Eine feste IP-Adresse bzw. DHCP-Reservierung wird empfohlen.
+A static IP address or DHCP reservation is recommended.
 
 > [!IMPORTANT]
-> Die CGI-Schnittstelle benötigt bei unterstützten Geräten keine Anmeldung.
-> Sie sollte nur aus einem vertrauenswürdigen lokalen Netzwerk erreichbar sein
-> und nicht direkt ins Internet freigegeben werden.
+> The CGI interface does not require authentication on supported devices.
+> It should only be reachable from a trusted local network and must not be
+> exposed directly to the internet.
 
 ## Installation
 
 [![Add to Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=fuchsi585&repository=remko_http&category=integration)
 
-### Marketplace (ab Home Assistant 2026.11)
+### Marketplace (Home Assistant 2026.11 and later)
 
-1. **Einstellungen → Marketplace** öffnen und oben rechts **Aus Link hinzufügen** wählen.
-2. `https://github.com/fuchsi585/remko_http` eingeben und das Repository hinzufügen. Falls nach dem Typ gefragt wird, **Integration** auswählen. Ist GitHub noch nicht verbunden, den Anweisungen zur Verbindung folgen.
-3. **REMKO HTTP** öffnen und **Installieren** wählen.
-4. Falls Home Assistant einen Neustart verlangt, neu starten. Anschließend die Integration wie unter [Konfiguration](#konfiguration) beschrieben einrichten.
-
-
-### HACS (vor Home Assistant 2026.11)
+1. Go to **Settings → Marketplace** and select **Add from link** in the upper-right corner.
+2. Enter `https://github.com/fuchsi585/remko_http` and add the repository. If asked for a type, select **Integration**. If GitHub is not connected yet, follow the prompts to connect it.
+3. Open **REMKO HTTP** and select **Install**.
+4. Restart Home Assistant if prompted, then set up the integration as described under [Configuration](#configuration).
 
 
-Alternativ das Repository manuell hinzufügen:
+### HACS (before Home Assistant 2026.11)
 
-1. HACS in Home Assistant öffnen.
-2. Zu **Integrationen** wechseln.
-3. **⋮ → Benutzerdefinierte Repositories** öffnen.
-4. [fuchsi585/remko_http](https://github.com/fuchsi585/remko_http) als Repository vom Typ **Integration** hinzufügen.
-5. **REMKO HTTP** installieren.
-6. Home Assistant neu starten.
+Alternatively, add the repository manually:
 
-### Manuell
+1. Open HACS in Home Assistant.
+2. Go to **Integrations**.
+3. Open **⋮ → Custom repositories**.
+4. Add [fuchsi585/remko_http](https://github.com/fuchsi585/remko_http) as a repository of type **Integration**.
+5. Install **REMKO HTTP**.
+6. Restart Home Assistant.
 
-1. Die [neueste Version](https://github.com/fuchsi585/remko_http/releases) herunterladen.
-2. Den Ordner `custom_components/remko_http` nach `config/custom_components/` kopieren.
-3. Home Assistant neu starten.
+### Manual
 
-## Konfiguration
+1. Download the [latest release](https://github.com/fuchsi585/remko_http/releases).
+2. Copy the `custom_components/remko_http` folder to `config/custom_components/`.
+3. Restart Home Assistant.
 
-1. **Einstellungen → Geräte & Dienste → Integration hinzufügen** öffnen.
-2. Nach **REMKO HTTP** suchen.
-3. Die lokale IP-Adresse der Wärmepumpe und das Abfrageintervall eingeben.
+## Configuration
 
-Das Abfrageintervall beträgt standardmäßig **20 Sekunden** und kann zwischen
-10 und 60 Sekunden eingestellt werden. IP-Adresse und Abfrageintervall lassen
-sich später über die Optionen der Integration ändern.
+1. Open **Settings → Devices & services → Add integration**.
+2. Search for **REMKO HTTP**.
+3. Enter the heat pump's local IP address and the polling interval.
+
+The polling interval defaults to **20 seconds** for new entries and can be set
+between 10 and 60 seconds. Existing entries keep their saved interval when
+upgraded. To change it later, open the integration options. Saving a different
+interval reloads the integration. To change the IP address, choose
+**Reconfigure** from the integration entry’s menu.
 
 ## Dashboard
 
-Die [Lovelace-Vorlage](docs/remko_dashboard.yaml) zeigt Betriebswerte, Verläufe und
-Steuerelemente mit Home-Assistant-Bordmitteln. Zusätzliche HACS-Karten sind nicht
-erforderlich.
+The [Lovelace template](docs/remko_dashboard.yaml) displays operating data,
+history charts, and controls using built-in Home Assistant cards. No additional
+HACS cards are required.
 
-![REMKO-Dashboard](docs/images/remko-dashboard.png)
+![REMKO dashboard](docs/images/remko-dashboard.png)
 
-Den Inhalt der Vorlage in den Raw-Konfigurationseditor eines Dashboards kopieren
-und die Entitäts-IDs an die eigene Installation anpassen.
-Eine Anleitung steht in der [Dashboard-Dokumentation](docs/dashboard.md).
+Copy the template into a dashboard's raw configuration editor and adjust the
+entity IDs to match your installation.
+See the [dashboard documentation](docs/dashboard.md) for setup instructions.
 
-## Entitäten
+## Entities
 
-Die Tabellen nennen die Anzeigenamen und internen Keys der Integration.
-Die REMKO-ID bezeichnet den Parameter der HTTP-/CGI-Schnittstelle.
-Nicht jeder Wert wird von jedem Modell und jeder Firmware unterstützt.
+The tables list the integration's display names and internal keys.
+The REMKO ID identifies the parameter used by the HTTP/CGI interface.
+Not every model and firmware version supports every value.
 
-### Sensoren
+### Sensors
 
-| Anzeigename | Interner Key | REMKO-ID | Einheit / Werteart |
+| Display name | Internal key | REMKO ID | Unit / value type |
 |---|---|---:|---|
-| Aktuelle Betriebsart | `operating_status` | `5001` | Auswahlwert |
-| Außentemperatur | `out_temp` | `5032` | °C |
-| Elektr. Energie | `energy_electrical` | `5105` | kWh |
-| Elektr. Energie (Gerät) | `energy_electrical_raw` | `5105` | kWh |
-| Elektr. Energie (Jahr) | `energy_electrical_year` | `5296` | kWh |
-| Elektr. Energie (Monat) | `energy_electrical_month` | `5295` | kWh |
-| Elektr. Energie (Stunde) | `energy_electrical_hour` | `5388` | kWh |
-| Elektr. Energie (Stunde, temporär) | `energy_electrical_hour_temporary` | `5389` | kWh |
-| Elektr. Energie (Tag) | `energy_electrical_day` | `5293` | kWh |
-| Elektr. Energie (Woche) | `energy_electrical_week` | `5294` | kWh |
-| Gemischte Außentemperatur | `mixed_temp` | `5055` | °C |
-| Heizwasser Isttemperatur | `heating_actual_temp` | `5190` | °C |
-| Heizwasser Solltemperatur | `heating_req_temp` | `5085` | °C |
-| HK ungemischt: Betriebsmodus | `heating_circuit_unmixed_operating_mode` | `5069` | Auswahlwert |
-| HK ungemischt: Ist-Temperatur | `heating_circuit_unmixed_actual_temperature` | `5034` | °C |
-| HK ungemischt: Soll-Temperatur | `heating_circuit_unmixed_target_temperature` | `5033` | °C |
-| HK ungemischt: Sollwertanpassung | `heating_circuit_unmixed_setpoint_adjustment` | `5717` | °C |
-| HK ungemischt: Status | `heating_circuit_unmixed_status` | `5710` | Auswahlwert |
-| HK ungemischt: Taupunkt | `heating_circuit_unmixed_dew_point` | `5070` | °C |
-| Hydraulik: Anforderung | `hydraulics_demand` | `5040` | Auswahlwert |
-| Hydraulik: Energie Heizen | `hydraulics_heating_energy` | `5374` | kWh |
-| Hydraulik: Energie Kühlen | `hydraulics_cooling_energy` | `5010` | kWh |
-| Hydraulik: Ist-Volumenstrom | `hydraulics_actual_flow_rate` | `5582` | l/min |
-| Hydraulik: Ist-Volumenstrom (gemischt) | `hydraulics_actual_flow_rate_mixed` | `5740` | l/min |
-| Hydraulik: Leistung therm. | `hydraulics_thermal_power` | `5232` | W |
-| Hydraulik: Pumpendrehz. rel. | `hydraulics_pump_speed` | `5575` | % |
-| Hydraulik: Rücklauftemperatur (gemischt) | `mixed_return_temp` | `5476` / `5581` | °C |
-| Hydraulik: Soll-Volumenstrom | `hydraulics_target_flow_rate` | `5073` | l/min |
-| Hydraulik: Umschaltventil Kühlen | `hydraulics_cooling_diverter_valve` | `5166` | An/Aus |
-| Hydraulik: Vorlauftemperatur (gemischt) | `mixed_flow_temp` | `5741` | °C |
-| Kompressorstarts | `compressor_starts` | `5822` | – |
-| Kälter / Wärmer | `cold_hotter_state` | `1946` | K |
-| Laufzeit | `runtime_hours` | `5824` | h |
-| Leistung | `power` | `5320` | W |
-| Lüfterstatus (außen) | `fan_state` | `5135` | An/Aus |
-| Pumpendrehzahl (Heizkreis) | `pump_speed` | `5576` | % |
-| Raum Isttemperatur | `room_temp_act` | `5050` | °C |
-| Raum Solltemperatur | `room_temp_req` | `5075` | °C |
-| Raumfeuchtigkeit | `room_humidity` | `5066` | % |
-| Raumklima-Modus | `room_climate_mode` | `1088` | Auswahlwert |
-| Thermische Leistung | `power_thermal` | `5321` | W |
-| Warmwasseranforderung | `hot_water_req_state` | `5064` | Auswahlwert |
-| Wassertank Isttemperatur | `water_temp` | `5039` | °C |
-| Wassertank Solltemperatur | `water_temp_req` | `1082` | °C |
-| WP: 4-Wege Ventil | `heat_pump_four_way_valve` | `5136` | An/Aus |
-| WP: Abtaustatus | `heat_pump_defrost_status` | `5626` | An/Aus |
-| WP: Betriebszustand | `heat_pump_sub_status` | `5473` | Auswahlwert |
-| WP: Fehlerstatus | `heat_pump_error_status` | `5002` | An/Aus |
-| WP: Freigabesignal | `heat_pump_enable_signal` | `5004` | An/Aus |
-| WP: Heißgastemperatur | `heat_pump_hot_gas_temperature` | `5146` | °C |
-| WP: Kompressorstatus | `heat_pump_compressor_status` | `5625` | An/Aus |
-| WP: Kältemitteltemperatur | `heat_pump_refrigerant_temperature` | `5139` | °C |
-| WP: Laufzeit (Minuten) | `heat_pump_runtime_minutes` | `5823` | min |
-| WP: Lufttemperatur Außengerät | `heat_pump_outdoor_unit_air_temp` | `5145` | °C |
-| WP: Modus | `heat_pump_mode` | `5006` | Auswahlwert |
-| WP: Registertemperatur | `heat_pump_register_temperature` | `5200` | °C |
-| WP: Sauggastemperatur | `heat_pump_suction_gas_temp` | `5612` | °C |
-| WP: Sollwert Überhitzung | `heat_pump_superheat_target` | `5621` | K |
-| WP: Sperrsignal | `heat_pump_lock_signal` | `5174` | Auswahlwert |
-| WP: Status | `heat_pump_status` | `5049` | Auswahlwert |
-| WP: Stromaufnahme | `heat_pump_current` | `5138` | A |
-| WP: Überhitzung | `heat_pump_superheat` | `5619` | K |
-| WP: Verbleibende Sperrzeit | `heat_pump_lockout_time` | `5572` | min |
-| WP: Verdampfungsdruck | `heat_pump_evaporation_pressure` | `5613` | bar |
-| WP: Verdampfungstemperatur | `heat_pump_evaporation_temp` | `5627` | °C |
-| WP: Verdichterfrequenz | `heat_pump_compressor_frequency` | `5205` | Hz |
-| WP: Verdichtersperre | `heat_pump_compressor_lock` | `5005` | An/Aus |
-| WP: Verflüssigungsdruck | `heat_pump_condensation_pressure` | `5614` | bar |
-| WP: Verflüssigungstemperatur | `heat_pump_condensation_temp` | `5611` | °C |
-| WP: Öffnungsgrad Expansionsventil | `heat_pump_expansion_valve_opening` | `5615` | % |
-| WW: Anforderung Zirkulation | `hot_water_circulation_demand` | `5133` | Auswahlwert |
-| WW: Energie | `hot_water_energy` | `5376` | kWh |
-| WW: Hygienefunktion | `hot_water_hygiene_function` | `5803` | Auswahlwert |
-| WW: Speicher Soll-Temp. | `hot_water_target_temperature` | `5038` | °C |
-| WW: Umschaltventil | `hot_water_diverter_valve` | `5162` | An/Aus |
-| WW: Zirk. Soll-Temp. | `hot_water_circulation_target_temperature` | `5041` | °C |
-| WW: Zirkulationspumpe | `circulation_pump_state` | `5151` | An/Aus |
-| WW: Zirkulationstemperatur | `circulation_temp` | `5027` | °C |
-| Zusatz-Wärmeerzeuger: Netzspannung | `auxiliary_heat_generator_mains_voltage` | `5796` | V |
+| Auxiliary heat generator: Mains voltage | `auxiliary_heat_generator_mains_voltage` | `5796` | V |
+| Calculated energy | `energy_electrical` | `5105` | kWh |
+| Compressor starts | `compressor_starts` | `5822` | – |
+| Current operating mode | `operating_status` | `5001` | Enumerated |
+| DHW: Circulation demand | `hot_water_circulation_demand` | `5133` | Enumerated |
+| DHW: Circulation pump | `circulation_pump_state` | `5151` | On/off |
+| DHW: Circulation target temp. | `hot_water_circulation_target_temperature` | `5041` | °C |
+| DHW: Circulation temperature | `circulation_temp` | `5027` | °C |
+| DHW: Heating energy | `hot_water_energy` | `5376` | kWh |
+| DHW: hygiene function | `hot_water_hygiene_function` | `5803` | Enumerated |
+| DHW: Switch valve | `hot_water_diverter_valve` | `5162` | On/off |
+| DHW: Tank target temp. | `hot_water_target_temperature` | `5038` | °C |
+| Electrical energy (day) | `energy_electrical_day` | `5293` | kWh |
+| Electrical energy (Device) | `energy_electrical_raw` | `5105` | kWh |
+| Electrical energy (hour) | `energy_electrical_hour` | `5388` | kWh |
+| Electrical energy (hour, temporary) | `energy_electrical_hour_temporary` | `5389` | kWh |
+| Electrical energy (month) | `energy_electrical_month` | `5295` | kWh |
+| Electrical energy (week) | `energy_electrical_week` | `5294` | kWh |
+| Electrical energy (year) | `energy_electrical_year` | `5296` | kWh |
+| Fan state (outdoor) | `fan_state` | `5135` | On/off |
+| Heating water target temperature | `heating_req_temp` | `5085` | °C |
+| Heating water temperature | `heating_actual_temp` | `5190` | °C |
+| Hot water request | `hot_water_req_state` | `5064` | Enumerated |
+| Hot water target temperature | `water_temp_req` | `1082` | °C |
+| Hot water temperature | `water_temp` | `5039` | °C |
+| HP: 4-way valve | `heat_pump_four_way_valve` | `5136` | On/off |
+| HP: Blocking signal | `heat_pump_lock_signal` | `5174` | Enumerated |
+| HP: Compressor cut-off | `heat_pump_compressor_lock` | `5005` | On/off |
+| HP: Compressor frequency | `heat_pump_compressor_frequency` | `5205` | Hz |
+| HP: Compressor status | `heat_pump_compressor_status` | `5625` | On/off |
+| HP: Condensing pressure | `heat_pump_condensation_pressure` | `5614` | bar |
+| HP: Condensing temperature | `heat_pump_condensation_temp` | `5611` | °C |
+| HP: Current draw | `heat_pump_current` | `5138` | A |
+| HP: Defrost status | `heat_pump_defrost_status` | `5626` | On/off |
+| HP: Discharge pipe temp. | `heat_pump_hot_gas_temperature` | `5146` | °C |
+| HP: Error status | `heat_pump_error_status` | `5002` | On/off |
+| HP: Evaporating pressure | `heat_pump_evaporation_pressure` | `5613` | bar |
+| HP: Evaporating temperature | `heat_pump_evaporation_temp` | `5627` | °C |
+| HP: Mode | `heat_pump_mode` | `5006` | Enumerated |
+| HP: Opening expansion valve | `heat_pump_expansion_valve_opening` | `5615` | % |
+| HP: Operating state | `heat_pump_sub_status` | `5473` | Enumerated |
+| HP: Outdoor unit air temperature | `heat_pump_outdoor_unit_air_temp` | `5145` | °C |
+| HP: Refrigerant temperature | `heat_pump_refrigerant_temperature` | `5139` | °C |
+| HP: Register temperature | `heat_pump_register_temperature` | `5200` | °C |
+| HP: Release signal | `heat_pump_enable_signal` | `5004` | On/off |
+| HP: Remaining blocking time | `heat_pump_lockout_time` | `5572` | min |
+| HP: Runtime (minutes) | `heat_pump_runtime_minutes` | `5823` | min |
+| HP: Status | `heat_pump_status` | `5049` | Enumerated |
+| HP: Suction gas temperature | `heat_pump_suction_gas_temp` | `5612` | °C |
+| HP: Superheat | `heat_pump_superheat` | `5619` | K |
+| HP: Superheat setpoint | `heat_pump_superheat_target` | `5621` | K |
+| Hydraulics: Actual flow rate | `hydraulics_actual_flow_rate` | `5582` | l/min |
+| Hydraulics: Cooling energy | `hydraulics_cooling_energy` | `5010` | kWh |
+| Hydraulics: Heating energy | `hydraulics_heating_energy` | `5374` | kWh |
+| Hydraulics: Mixed actual flow rate | `hydraulics_actual_flow_rate_mixed` | `5740` | l/min |
+| Hydraulics: Mixed flow temperature | `mixed_flow_temp` | `5741` | °C |
+| Hydraulics: Mixed return temperature | `mixed_return_temp` | `5476` / `5581` | °C |
+| Hydraulics: Pump speed rel. | `hydraulics_pump_speed` | `5575` | % |
+| Hydraulics: Requirement | `hydraulics_demand` | `5040` | Enumerated |
+| Hydraulics: Switch valve cooling | `hydraulics_cooling_diverter_valve` | `5166` | On/off |
+| Hydraulics: Target volume flow | `hydraulics_target_flow_rate` | `5073` | l/min |
+| Hydraulics: Thermal output | `hydraulics_thermal_power` | `5232` | W |
+| Mixed outdoor temperature | `mixed_temp` | `5055` | °C |
+| Outdoor temperature | `out_temp` | `5032` | °C |
+| Power | `power` | `5320` | W |
+| Pump speed (heating circuit) | `pump_speed` | `5576` | % |
+| Room climate mode | `room_climate_mode` | `1088` | Enumerated |
+| Room humidity | `room_humidity` | `5066` | % |
+| Room target temperature | `room_temp_req` | `5075` | °C |
+| Room temperature | `room_temp_act` | `5050` | °C |
+| Runtime | `runtime_hours` | `5824` | h |
+| Thermal power | `power_thermal` | `5321` | W |
+| Unmixed HC: Actual temperature | `heating_circuit_unmixed_actual_temperature` | `5034` | °C |
+| Unmixed HC: Dew point | `heating_circuit_unmixed_dew_point` | `5070` | °C |
+| Unmixed HC: Operating mode | `heating_circuit_unmixed_operating_mode` | `5069` | Enumerated |
+| Unmixed HC: Setpoint adjustment | `heating_circuit_unmixed_setpoint_adjustment` | `5717` | °C |
+| Unmixed HC: Status | `heating_circuit_unmixed_status` | `5710` | Enumerated |
+| Unmixed HC: Target temperature | `heating_circuit_unmixed_target_temperature` | `5033` | °C |
+| Warmer / cooler | `cold_hotter_state` | `1946` | K |
 
-- Für `mixed_return_temp` wird bei der WKF 70 (F) und HTS 130 ID `5581` verwendet, sonst `5476`.
-- Die Sensoren mit den IDs `5611`, `5612`, `5613`, `5614`, `5619`, `5621` und
-  `5627` sind in der Integration aktuell nur für die **HTS 130** verfügbar.
-- Der Wassertank-Sollwertsensor und der direkte Gerätezähler `energy_electrical_raw`
-  sind standardmäßig deaktiviert und können bei Bedarf aktiviert werden.
-- Stromaufnahme, Netzspannung und der temporäre Stundenenergiewert sind als
-  Diagnosewerte markiert. Der temporäre Stundenwert hat vier Nachkommastellen.
+- For `mixed_return_temp`, the **WKF 70 (F)** and **HTS 130** uses ID `5581`; other models use `5476`.
+- The integration currently provides sensors `5611`, `5612`, `5613`, `5614`,
+  `5619`, `5621`, and `5627` only for the **HTS 130**.
+- The hot water target temperature sensor and the direct device counter
+  `energy_electrical_raw` are disabled by default and can be enabled as needed.
+- Current draw, mains voltage, and the temporary hourly energy value are marked
+  as diagnostic. The temporary hourly value has four decimal places.
 
-### Steuerung
+### Controls
 
-| Anzeigename | Interner Key | REMKO-ID | Funktion |
+| Display name | Internal key | REMKO ID | Function |
 |---|---|---:|---|
-| Raumklima | `room_temp` | `1946`, `1088` | `climate`-Entität zum Anzeigen der Isttemperatur und Einstellen der Solltemperatur (10 bis 30 °C) und des Betriebsmodus |
-| Warmwasser | `hot_water` | `1082` | `water_heater`-Entität zum Anzeigen der Wassertemperatur und Einstellen der Solltemperatur (35 bis 80 °C) |
-| 1 x WW aufheizen | `action_heat_warm_water` | `5693` | Einmaliges Aufheizen starten |
-| Kälter / Wärmer | `set_cold_hotter` | `1946` | Temperaturanpassung von −10 bis +10 K in Schritten von 0,5 K |
-| Raumklima-Modus | `set_room_climate_mode` | `1088` | Auto, Heizen, Standby oder Kühlen |
-| Wassertank Solltemperatur | `set_water_temp_req` | `1082` | Sollwert von 35 bis 80 °C in Schritten von 0,5 K |
+| Room climate | `room_temp` | `1946`, `1088` | `climate` entity showing the current room temperature and controlling the target temperature (10 to 30 °C) and operating mode |
+| Hot water | `hot_water` | `1082` | `water_heater` entity showing the current water temperature and controlling the target temperature (35 to 80 °C) |
+| 1 x DHW heating | `action_heat_warm_water` | `5693` | Start one-time domestic hot water heating |
+| Warmer / cooler | `set_cold_hotter` | `1946` | Temperature offset from −10 to +10 K in 0.5 K steps |
+| Room climate mode | `set_room_climate_mode` | `1088` | Auto, heating, standby, or cooling |
+| Hot water target temperature | `set_water_temp_req` | `1082` | Target from 35 to 80 °C in 0.5 K steps |
 
-Der Button zum einmaligen Aufheizen ist nur bei gültigen Daten und
-Warmwasseranforderung **Standby** verfügbar. Die Temperaturfreigabe verwendet
-eine Hysterese von 0,5 °C: Bei Erreichen der Solltemperatur wird gesperrt,
-erneut freigegeben wird erst 0,5 °C darunter. Beim Start genügt eine Temperatur
-unterhalb des Sollwerts. Eine aktive Warmwasseranforderung setzt die Freigabe
-ebenfalls zurück. `Unbekannt` ist bei einem noch nicht gedrückten Button normal;
-`Nicht verfügbar` kennzeichnet eine Sperre oder fehlende Daten.
+The one-time heating button requires valid data and a domestic hot water request
+state of **Standby**. Temperature availability uses a 0.5 °C hysteresis band:
+reaching the target disables the button; it becomes available again once the
+temperature falls 0.5 °C below the target. On startup, any temperature below
+the target is sufficient. An active hot water request also resets availability.
+`Unknown` is normal for a button that has not been pressed; `Unavailable`
+indicates a blocked action or missing data.
 
-### Berechnung der elektrischen Energie
+### Electrical energy calculation
 
-**Elektr. Energie** (`energy_electrical`) wird aus der elektrischen Leistung
-(`5320`) berechnet. Der Gerätezähler `5105` dient als Start- und Referenzwert.
-Zwischen zwei erfolgreichen Abfragen gilt die Trapezregel:
+**Calculated energy** (`energy_electrical`) is derived from electrical power
+(`5320`). The device counter `5105` provides the initial and reference values.
+The trapezoidal rule is applied between successful updates:
 
 ```text
-zusätzliche Energie [kWh]
-  = (vorherige Leistung [W] + aktuelle Leistung [W]) / 2
-    × Zeitdifferenz [h] / 1000
+additional energy [kWh]
+  = (previous power [W] + current power [W]) / 2
+    × time difference [h] / 1000
 ```
 
-Bei fehlenden Leistungswerten bleibt der Zähler erhalten. Datenlücken über dem
-Vierfachen des Abfrageintervalls werden im laufenden Betrieb nicht nachgetragen.
+If power readings are missing, the counter is retained. Gaps exceeding four
+times the polling interval are not filled during normal operation.
 
-Die Zählerstände werden beim ersten gültigen Abruf, danach alle drei
-Abfrageintervalle und beim regulären Beenden gespeichert. Beim Standardintervall
-sind das alle 60 Sekunden. Nach einem Neustart wird eine plausible Differenz des
-Gerätezählers seit der Speicherung einmalig ergänzt. Wegen dessen
-1-kWh-Auflösung kann nach einem unerwarteten Neustart ungespeicherter Verbrauch
-fehlen. Der direkte Gerätezähler ist separat als **Elektr. Energie (Gerät)**
-verfügbar.
+Counter readings are saved on the first valid update, then every three polling
+intervals and on normal shutdown. At the default interval, this is every
+60 seconds. After a restart, a plausible change in the device counter since
+the last save is added once. Because the device counter advances in 1 kWh
+steps, unsaved consumption may be lost after an unexpected restart.
+The direct device counter is available separately as **Electrical energy
+(Device)**.
 
-## Fehlerbehebung
+## Troubleshooting
 
-- **Keine Verbindung:** Stromversorgung, konfigurierte IP-Adresse, Erreichbarkeit
-  der lokalen Weboberfläche sowie Firewall- und VLAN-Regeln prüfen.
-- **Fehlende oder nicht verfügbare Werte:** Modell und Firmware mit den
-  unterstützten Geräten abgleichen und die Home-Assistant-Protokolle prüfen.
-  Einzelne Parameter können modellabhängig sein.
-- **Warmwasserbutton nicht verfügbar:** Warmwasseranforderung, Ist- und
-  Solltemperatur sowie die oben beschriebene Hysterese prüfen.
+- **No connection:** Check power, the configured IP address, access to the local
+  web interface, and firewall or VLAN rules.
+- **Missing or unavailable values:** Compare the model and firmware with the
+  supported devices and check the Home Assistant logs. Individual parameters
+  may depend on the model.
+- **Hot water button unavailable:** Check the hot water request state, actual
+  and target temperatures, and the hysteresis described above.
 
-Bei einem [Issue](https://github.com/fuchsi585/remko_http/issues) Modell,
-Firmware-Version und relevante Protokollmeldungen angeben.
+When opening an [issue](https://github.com/fuchsi585/remko_http/issues), include
+the model, firmware version, and relevant log messages.
 
-## Mitwirken
+## Contributing
 
-[Diskussionen](https://github.com/fuchsi585/remko_http/discussions) und
-[Pull Requests](https://github.com/fuchsi585/remko_http/pulls) sind willkommen.
+[Discussions](https://github.com/fuchsi585/remko_http/discussions) and
+[pull requests](https://github.com/fuchsi585/remko_http/pulls) are welcome.
 
-## Danksagung
+## Acknowledgements
 
-Vielen Dank an **Altrec**, **jovana** und die Home-Assistant-Community für
-Vorarbeit und Erfahrungsaustausch.
+Thanks to **Altrec**, **jovana**, and the Home Assistant community for their
+groundwork and shared experience.
 
-## Haftungsausschluss
+## Disclaimer
 
-Dieses Projekt ist nicht offiziell mit REMKO verbunden und wird nicht von REMKO
-unterstützt. Die Verwendung erfolgt auf eigene Verantwortung.
+This project is not affiliated with or officially supported by REMKO.
+Use this integration at your own risk.
 
-## Lizenz und Autor
+## License and author
 
-[MIT License](LICENSE) · Entwickelt von [fuchsi585](https://github.com/fuchsi585).
+[MIT License](LICENSE) · Developed by [fuchsi585](https://github.com/fuchsi585).

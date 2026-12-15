@@ -1,15 +1,11 @@
 """Integrate REMKO heat pumps with Home Assistant over HTTP."""
 
-import logging
-
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 
-from .const import DOMAIN
+from .const import CONF_DIAGNOSTIC_IDS, CONF_SCAN_INTERVAL
 from .coordinator import RemkoCoordinator
-
-_LOGGER = logging.getLogger(__name__)
 
 PLATFORMS: list[Platform] = [
     Platform.BUTTON,
@@ -20,8 +16,10 @@ PLATFORMS: list[Platform] = [
     Platform.WATER_HEATER,
 ]
 
+type RemkoConfigEntry = ConfigEntry[RemkoCoordinator]
 
-async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+
+async def async_setup_entry(hass: HomeAssistant, entry: RemkoConfigEntry) -> bool:
     """Set up Remko from a config entry."""
 
     coordinator = RemkoCoordinator(hass, entry)
@@ -29,28 +27,34 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await coordinator.async_load_storage()
     await coordinator.async_config_entry_first_refresh()
 
-    hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
+    entry.runtime_data = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
-    # Reload integration when config entry data changes
-    entry.async_on_unload(entry.add_update_listener(_async_reload_entry))
-
     return True
 
 
-async def _async_reload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    _LOGGER.debug("Config entry updated — reloading Remko HTTP")
-    await hass.config_entries.async_reload(entry.entry_id)
-
-
-async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def async_unload_entry(hass: HomeAssistant, entry: RemkoConfigEntry) -> bool:
     """Unload a config entry."""
-    unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
-
-    if not unload_ok:
+    if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
         return False
 
-    coordinator: RemkoCoordinator = hass.data[DOMAIN].pop(entry.entry_id)
-    await coordinator.async_client_shutdown()
+    await entry.runtime_data.async_client_shutdown()
 
     return True
+
+
+async def async_migrate_entry(hass: HomeAssistant, entry: RemkoConfigEntry) -> bool:
+    """Move legacy settings into config entry options."""
+    if entry.version == 1:
+        data = dict(entry.data)
+        options = dict(entry.options)
+
+        for key in (CONF_SCAN_INTERVAL, CONF_DIAGNOSTIC_IDS):
+            if key in data:
+                options.setdefault(key, data.pop(key))
+
+        hass.config_entries.async_update_entry(
+            entry, data=data, options=options, version=2
+        )
+
+    return entry.version == 2

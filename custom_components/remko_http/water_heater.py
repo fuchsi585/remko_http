@@ -9,7 +9,7 @@ from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import DOMAIN, HOT_WATER_SENSORS, NUMBERS
+from .const import HOT_WATER_SENSORS, NUMBERS
 from .coordinator import RemkoCoordinator
 from .entity import RemkoBaseEntity
 from .models import RemkoHotWaterDef
@@ -17,12 +17,12 @@ from .remko_enums import HotWaterReqState
 
 
 async def async_setup_entry(
-    hass: HomeAssistant,
+    _hass: HomeAssistant,
     entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up Remko water heater from a config entry."""
-    coordinator: RemkoCoordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator: RemkoCoordinator = entry.runtime_data
     entities: list[RemkoWaterHeater] = [
         RemkoWaterHeater(coordinator, definition, entry)
         for definition in HOT_WATER_SENSORS
@@ -58,7 +58,9 @@ class RemkoWaterHeater(RemkoBaseEntity[RemkoHotWaterDef], WaterHeaterEntity):
     @property
     def available(self) -> bool:
         """Return Remko entity availability."""
-        return True
+        return (
+            self.coordinator.last_update_success and self.coordinator.data is not None
+        )
 
     @property
     def extra_state_attributes(self) -> dict[str, int | str | None]:
