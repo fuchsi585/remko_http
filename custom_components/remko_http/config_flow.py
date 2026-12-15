@@ -13,15 +13,14 @@ from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers.httpx_client import get_async_client
 from homeassistant.helpers.selector import TextSelector
 
+from .api import RemkoResponseError, async_read_device_info
 from .const import (
     CONF_DIAGNOSTIC_IDS,
     CONF_HOST,
     CONF_SCAN_INTERVAL,
     DEFAULT_SCAN_INTERVAL,
-    DEVICE_INFO_KEYS,
     DOMAIN,
     HTTP_REQ_SERIAL_NUMBER,
-    HTTP_TIMEOUT,
 )
 from .coordinator import get_scan_interval
 from .utils import normalize_serial_number, normalize_url_host
@@ -34,6 +33,14 @@ def _entry_title(host: str) -> str:
     return f"Remko ({host})"
 
 
+def _same_ip_address(host: str, current_host: str) -> bool:
+    """Compare addresses using the same normalization as the connection probe."""
+    try:
+        return normalize_url_host(host) == normalize_url_host(current_host)
+    except ValueError:
+        return False
+
+
 async def _async_probe_host(
     hass: HomeAssistant, host: str
 ) -> tuple[str | None, str | None]:
@@ -43,36 +50,15 @@ async def _async_probe_host(
     except ValueError:
         return "invalid_host", None
 
-    registers = list(DEVICE_INFO_KEYS.values())
     client = get_async_client(hass, verify_ssl=False)
-
     try:
-        resp = await client.post(
-            f"http://{url_host}/cgi-bin/webapi.cgi",
-            json={"SMT_ID": "0" * 16, "query_list": registers},
-            timeout=HTTP_TIMEOUT,
+        registers, _ = await async_read_device_info(
+            client, f"http://{url_host}/cgi-bin/webapi.cgi"
         )
-        resp.raise_for_status()
-    except (HTTPError, InvalidURL):
+    except (HTTPError, InvalidURL, RemkoResponseError):
         return "invalid_connection", None
 
-    try:
-        data = resp.json()
-    except ValueError:
-        return "invalid_connection", None
-
-    values = data.get("values") if isinstance(data, dict) else None
-    if not isinstance(values, dict):
-        return "invalid_connection", None
-
-    for register in registers:
-        value = values.get(str(register))
-        if isinstance(value, str) and value.strip():
-            return None, normalize_serial_number(
-                values.get(str(HTTP_REQ_SERIAL_NUMBER))
-            )
-
-    return "invalid_connection", None
+    return None, normalize_serial_number(registers.get(HTTP_REQ_SERIAL_NUMBER))
 
 
 class RemkoHeatPumpConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -94,6 +80,7 @@ class RemkoHeatPumpConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             if error is None:
                 if serial_number is not None:
                     await self.async_set_unique_id(serial_number)
+
                 return self.async_create_entry(
                     title=_entry_title(host),
                     data={CONF_HOST: host},
@@ -133,10 +120,14 @@ class RemkoHeatPumpConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             host = user_input[CONF_HOST]
+            if _same_ip_address(host, current_host):
+                return self.async_abort(reason="reconfigure_unchanged")
+
             error, serial_number = await _async_probe_host(self.hass, host)
             if (
                 error is None
                 and entry.unique_id is not None
+                and serial_number is not None
                 and serial_number != entry.unique_id
             ):
                 error = "serial_number_mismatch"
@@ -144,12 +135,17 @@ class RemkoHeatPumpConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 title = entry.title
                 if title == _entry_title(current_host):
                     title = _entry_title(host)
+                reason = (
+                    "reconfigure_serial_number_missing"
+                    if serial_number is None
+                    else "reconfigure_successful"
+                )
                 return self.async_update_reload_and_abort(
                     entry,
                     data={**entry.data, CONF_HOST: host},
                     title=title,
-                    unique_id=serial_number,
-                    reason="reconfigure_successful",
+                    unique_id=serial_number or entry.unique_id,
+                    reason=reason,
                 )
             errors["base"] = error
 

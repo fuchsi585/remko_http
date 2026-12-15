@@ -27,11 +27,13 @@
     "error": {
       "invalid_host": "Saisissez une adresse IP valide.",
       "invalid_connection": "Aucune pompe à chaleur REMKO ne répond à cette adresse IP. Veuillez vérifier l'adresse IP.",
-      "serial_number_mismatch": "Impossible de vérifier le numéro de série. Saisissez l’adresse IP de la pompe à chaleur configurée."
+      "serial_number_mismatch": "Le numéro de série reçu diffère du numéro enregistré. Saisissez l’adresse IP de la pompe à chaleur configurée."
     },
     "abort": {
       "single_instance_allowed": "Une seule pompe à chaleur REMKO peut être configurée.",
       "reconfigure_successful": "L’adresse IP a été mise à jour.",
+      "reconfigure_serial_number_missing": "L’adresse IP a été mise à jour. La pompe à chaleur n’a pas fourni de numéro de série.",
+      "reconfigure_unchanged": "Aucune modification nécessaire. Cette adresse IP est déjà configurée.",
       "reconfigure_entry_missing": "L’entrée de configuration de la pompe à chaleur est introuvable."
     }
   },

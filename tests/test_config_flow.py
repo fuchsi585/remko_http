@@ -110,6 +110,27 @@ async def test_config_flow_remembers_device_serial(
 
 
 @pytest.mark.asyncio
+async def test_config_flow_falls_back_to_model_only(
+    config_flow: RemkoHeatPumpConfigFlow, cgi_post: AsyncMock
+) -> None:
+    """Allow setup if the combined query fails but the model is readable."""
+    rejected = MagicMock()
+    rejected.raise_for_status.side_effect = HTTPStatusError("Unsupported register")
+    cgi_post.side_effect = [rejected, cgi_post.return_value]
+
+    await config_flow.async_step_user({"host": "192.168.1.50", "scan_interval": 20})
+
+    assert [
+        request.kwargs["json"]["query_list"] for request in cgi_post.await_args_list
+    ] == [
+        [5198, 5700],
+        [5198],
+    ]
+    config_flow.async_create_entry.assert_called_once()
+    config_flow.async_set_unique_id.assert_not_awaited()
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("interval", [9, 61], ids=["below-minimum", "above-maximum"])
 async def test_config_flow_rejects_interval_out_of_range(
     config_flow: RemkoHeatPumpConfigFlow, interval: int
@@ -217,23 +238,28 @@ async def test_config_flow_requires_device_data(
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    ("title", "unique_id", "expected_title"),
+    ("title", "unique_id", "reported_serial", "expected_title"),
     [
-        ("Remko (192.168.1.50)", "serial-123", "Remko (192.168.1.51)"),
-        ("Heat pump", "serial-123", "Heat pump"),
-        ("Remko (192.168.1.50)", None, "Remko (192.168.1.51)"),
+        ("Remko (192.168.1.50)", "serial-123", "serial-123", "Remko (192.168.1.51)"),
+        ("Heat pump", "serial-123", "serial-123", "Heat pump"),
+        ("Remko (192.168.1.50)", None, "serial-123", "Remko (192.168.1.51)"),
+        ("Remko (192.168.1.50)", None, None, "Remko (192.168.1.51)"),
     ],
-    ids=["automatic-title", "custom-title", "legacy-entry-without-serial"],
+    ids=["automatic-title", "custom-title", "learn-serial", "serial-never-reported"],
 )
 async def test_reconfigure_changes_host_without_changing_options(
     config_flow: RemkoHeatPumpConfigFlow,
     cgi_post: AsyncMock,
     title: str,
     unique_id: str | None,
+    reported_serial: str | None,
     expected_title: str,
 ) -> None:
     """Keep options and custom titles while moving the existing heat pump."""
-    cgi_post.return_value.json.return_value = {"values": {"5700": "serial-123"}}
+    values = {"5198": "01"}
+    if reported_serial is not None:
+        values["5700"] = reported_serial
+    cgi_post.return_value.json.return_value = {"values": values}
     entry = SimpleNamespace(
         data={"host": "192.168.1.50", "custom": "keep"},
         options={"scan_interval": 45, "diagnostic_ids": "5581"},
@@ -251,25 +277,49 @@ async def test_reconfigure_changes_host_without_changing_options(
     assert result == {
         "data": {"host": "192.168.1.51", "custom": "keep"},
         "title": expected_title,
-        "unique_id": "serial-123",
-        "reason": "reconfigure_successful",
+        "unique_id": reported_serial,
+        "reason": (
+            "reconfigure_serial_number_missing"
+            if reported_serial is None
+            else "reconfigure_successful"
+        ),
     }
     config_flow.async_update_reload_and_abort.assert_called_once_with(entry, **result)
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    "values",
-    [{"5700": "serial-456"}, {"5198": "01"}, {"5198": "01", "5700": " "}],
-    ids=["different-serial", "missing-serial", "blank-serial"],
+    ("current_host", "submitted_host"),
+    [
+        pytest.param("192.168.1.50", "192.168.1.50", id="same-ipv4"),
+        pytest.param("2001:0db8:0:0:0:0:0:1", "2001:db8::1", id="equivalent-ipv6"),
+    ],
 )
-async def test_reconfigure_requires_matching_known_serial(
+async def test_reconfigure_skips_probe_for_unchanged_address(
     config_flow: RemkoHeatPumpConfigFlow,
     cgi_post: AsyncMock,
-    values: dict[str, str],
+    current_host: str,
+    submitted_host: str,
 ) -> None:
-    """An endpoint must report the saved serial even when the entry is offline."""
-    cgi_post.return_value.json.return_value = {"values": values}
+    """Finish without accessing the heat pump or reloading the entry."""
+    entry = SimpleNamespace(data={"host": current_host}, unique_id="serial-123")
+    config_flow.context = {"entry_id": "remko"}
+    config_flow.hass.config_entries.async_get_entry.return_value = entry
+
+    result = await config_flow.async_step_reconfigure({"host": submitted_host})
+
+    assert result == {"reason": "reconfigure_unchanged"}
+    cgi_post.assert_not_called()
+    config_flow.async_update_reload_and_abort.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_reconfigure_rejects_a_different_serial_number(
+    config_flow: RemkoHeatPumpConfigFlow,
+    cgi_post: AsyncMock,
+) -> None:
+    """A different reported serial identifies another heat pump."""
+    cgi_post.return_value.json.return_value = {"values": {"5700": "serial-456"}}
     entry = SimpleNamespace(data={"host": "192.168.1.50"}, unique_id="serial-123")
     config_flow.context = {"entry_id": "remko"}
     config_flow.hass.config_entries.async_get_entry.return_value = entry
@@ -279,6 +329,38 @@ async def test_reconfigure_requires_matching_known_serial(
     assert result["errors"] == {"base": "serial_number_mismatch"}
     assert result["data_schema"]({}) == {"host": "192.168.1.50"}
     config_flow.async_update_reload_and_abort.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "values",
+    [{"5198": "09"}, {"5198": "09", "5700": " "}, {"5198": "09", "5700": None}],
+    ids=["missing-serial", "blank-serial", "unreadable-serial"],
+)
+async def test_reconfigure_allows_missing_serial_and_keeps_saved_identity(
+    config_flow: RemkoHeatPumpConfigFlow,
+    cgi_post: AsyncMock,
+    values: dict[str, str | None],
+) -> None:
+    """Changing the address can succeed using the model response alone."""
+    cgi_post.return_value.json.return_value = {"values": values}
+    entry = SimpleNamespace(
+        data={"host": "192.168.1.50"},
+        title="Remko (192.168.1.50)",
+        unique_id="serial-123",
+    )
+    config_flow.context = {"entry_id": "remko"}
+    config_flow.hass.config_entries.async_get_entry.return_value = entry
+
+    result = await config_flow.async_step_reconfigure({"host": "192.168.1.51"})
+
+    assert result == {
+        "data": {"host": "192.168.1.51"},
+        "title": "Remko (192.168.1.51)",
+        "unique_id": "serial-123",
+        "reason": "reconfigure_serial_number_missing",
+    }
+    config_flow.async_update_reload_and_abort.assert_called_once_with(entry, **result)
 
 
 @pytest.mark.asyncio

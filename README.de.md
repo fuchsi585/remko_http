@@ -85,8 +85,14 @@ Es lässt sich auf 10 bis 60 Sekunden einstellen. Bestehende Einträge behalten
 beim Update ihr aktives Intervall. Du kannst es später in den Optionen
 ändern. Beim Speichern eines neuen Intervalls wird die Integration neu
 geladen. Die IP-Adresse änderst du über **Neu konfigurieren** im Menü des
-Integrationseintrags. Sobald die Integration die Seriennummer der Wärmepumpe
-kennt, muss die neue Adresse dieselbe Seriennummer melden.
+Integrationseintrags. Wenn du die bisherige IP-Adresse bestätigst, schließt
+sich der Dialog sofort. Einrichtung und IP-Wechsel sind ohne Seriennummer
+möglich, wenn die Wärmepumpe verwertbare Gerätedaten liefert. Bei einer
+unbrauchbaren Antwort auf die kombinierte Abfrage wird das Modell separat
+abgefragt. Ein Verbindungsfehler beendet die Abfrage nach dem ersten Versuch.
+Bei einem erfolgreichen IP-Wechsel weist der Dialog auf eine fehlende Seriennummer hin.
+Eine bereits gespeicherte Seriennummer bleibt erhalten. Meldet die neue Adresse
+eine andere Seriennummer, wird der IP-Wechsel abgelehnt.
 
 ## Dashboard
 

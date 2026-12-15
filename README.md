@@ -83,8 +83,14 @@ The polling interval defaults to **20 seconds** for new entries and can be set
 between 10 and 60 seconds. Existing entries keep their active interval when
 upgraded. To change it later, open the integration options. Saving a different
 interval reloads the integration. To change the IP address, choose
-**Reconfigure** from the integration entry’s menu. Once the integration knows
-the heat pump’s serial number, the new address must report the same serial number.
+**Reconfigure** from the integration entry’s menu. Submitting the current IP
+address closes the dialog immediately. Setup and IP changes can proceed without
+a serial number if the heat pump responds with usable device data. If the
+combined query returns an unusable reply, the integration queries the model
+separately. A connection error ends the query after the first attempt. When an
+IP change succeeds without a serial number, the dialog reports that the serial
+number was unavailable. A previously saved serial number is kept, and a new
+address that reports a different serial number is rejected.
 
 ## Dashboard
 

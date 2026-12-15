@@ -68,7 +68,7 @@ MAX_DIFF_TIME_ENERGY_FACTOR: Final = 4  # scan_intervall * MAX_DIFF_TIME_ENERGY_
 STORAGE_VERSION: Final = 1
 STORAGE_KEYS: tuple[str, ...] = ("energy_electrical", "energy_electrical_raw")
 
-DEVICE_INFO_KEYS: dict[str, int | str] = {
+DEVICE_INFO_KEYS: dict[str, int] = {
     "model": 5198,
     "serial_number": HTTP_REQ_SERIAL_NUMBER,
 }

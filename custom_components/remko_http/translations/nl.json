@@ -27,11 +27,13 @@
     "error": {
       "invalid_host": "Voer een geldig IP-adres in.",
       "invalid_connection": "Op dit IP-adres reageert geen REMKO-warmtepomp. Controleer het IP-adres.",
-      "serial_number_mismatch": "Het serienummer kon niet worden gecontroleerd. Voer het IP-adres van de ingestelde warmtepomp in."
+      "serial_number_mismatch": "Het ontvangen serienummer wijkt af van het opgeslagen serienummer. Voer het IP-adres van de ingestelde warmtepomp in."
     },
     "abort": {
       "single_instance_allowed": "Er kan slechts één REMKO-warmtepomp worden ingesteld.",
       "reconfigure_successful": "Het IP-adres is bijgewerkt.",
+      "reconfigure_serial_number_missing": "Het IP-adres is bijgewerkt. De warmtepomp heeft geen serienummer doorgegeven.",
+      "reconfigure_unchanged": "Geen wijziging nodig. Dit IP-adres is al ingesteld.",
       "reconfigure_entry_missing": "De configuratie van de warmtepomp is niet gevonden."
     }
   },

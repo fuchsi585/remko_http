@@ -27,11 +27,13 @@
     "error": {
       "invalid_host": "Bitte eine gültige IP-Adresse eingeben.",
       "invalid_connection": "Unter dieser IP-Adresse antwortet keine REMKO-Wärmepumpe. Prüfe bitte die IP-Adresse.",
-      "serial_number_mismatch": "Die Seriennummer konnte nicht bestätigt werden. Gib die IP-Adresse der eingerichteten Wärmepumpe ein."
+      "serial_number_mismatch": "Die gemeldete Seriennummer weicht von der gespeicherten Seriennummer ab. Gib die IP-Adresse der eingerichteten Wärmepumpe ein."
     },
     "abort": {
       "single_instance_allowed": "Es kann nur eine REMKO-Wärmepumpe eingerichtet werden.",
       "reconfigure_successful": "Die IP-Adresse wurde aktualisiert.",
+      "reconfigure_serial_number_missing": "Die IP-Adresse wurde aktualisiert. Die Wärmepumpe hat keine Seriennummer gemeldet.",
+      "reconfigure_unchanged": "Keine Änderung erforderlich. Diese IP-Adresse ist bereits hinterlegt.",
       "reconfigure_entry_missing": "Der Konfigurationseintrag der Wärmepumpe wurde nicht gefunden."
     }
   },

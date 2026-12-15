@@ -27,11 +27,13 @@
     "error": {
       "invalid_host": "Enter a valid IP address.",
       "invalid_connection": "No REMKO heat pump is responding at this IP address. Please check the IP address.",
-      "serial_number_mismatch": "Could not verify the serial number. Enter the IP address of the configured heat pump."
+      "serial_number_mismatch": "The serial number reported at this IP address differs from the saved serial number. Enter the IP address of the configured heat pump."
     },
     "abort": {
       "single_instance_allowed": "Only one REMKO heat pump can be set up.",
       "reconfigure_successful": "The IP address was updated.",
+      "reconfigure_serial_number_missing": "The IP address was updated. The heat pump did not report a serial number.",
+      "reconfigure_unchanged": "No change needed. This IP address is already configured.",
       "reconfigure_entry_missing": "The heat pump configuration entry could not be found."
     }
   },
