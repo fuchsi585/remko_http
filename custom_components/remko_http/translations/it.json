@@ -2,23 +2,39 @@
   "config": {
     "step": {
       "user": {
-        "title": "Pompa di calore Remko",
-        "description": "Inserisci i dati di connessione della pompa di calore Remko.",
+        "title": "Configura la pompa di calore REMKO",
+        "description": "Inserisci l’indirizzo IP locale e scegli con quale frequenza Home Assistant deve interrogare la pompa di calore.",
         "data": {
           "host": "Indirizzo IP",
           "scan_interval": "Intervallo di interrogazione (secondi)"
         },
         "data_description": {
           "host": "Indirizzo IP locale della pompa di calore",
-          "scan_interval": "Frequenza di lettura dei valori della pompa di calore."
+          "scan_interval": "Da 10 a 60 secondi. Il valore predefinito è 20 secondi."
+        }
+      },
+      "reconfigure": {
+        "title": "Modifica l’indirizzo IP della pompa di calore",
+        "description": "L’indirizzo configurato è **{host}**.\n\nInserisci il nuovo indirizzo. Home Assistant verifica la connessione prima di salvare la modifica.",
+        "data": {
+          "host": "Nuovo indirizzo IP"
+        },
+        "data_description": {
+          "host": "Indirizzo IPv4 o IPv6 locale della pompa di calore."
         }
       }
     },
     "error": {
-      "invalid_host": "Inserisci un indirizzo IP valido."
+      "invalid_host": "Inserisci un indirizzo IP valido.",
+      "invalid_connection": "Nessuna pompa di calore REMKO risponde a questo indirizzo IP. Controlla l'indirizzo IP.",
+      "serial_number_mismatch": "Il numero di serie ricevuto è diverso da quello salvato. Inserisci l’indirizzo IP della pompa di calore configurata."
     },
     "abort": {
-      "single_instance_allowed": "È possibile configurare una sola pompa di calore REMKO."
+      "single_instance_allowed": "È possibile configurare una sola pompa di calore REMKO.",
+      "reconfigure_successful": "L’indirizzo IP è stato aggiornato.",
+      "reconfigure_serial_number_missing": "L’indirizzo IP è stato aggiornato. La pompa di calore non ha comunicato il numero di serie.",
+      "reconfigure_unchanged": "Nessuna modifica necessaria. Questo indirizzo IP è già configurato.",
+      "reconfigure_entry_missing": "Impossibile trovare la voce di configurazione della pompa di calore."
     }
   },
   "device": {
@@ -29,22 +45,17 @@
   "options": {
     "step": {
       "init": {
-        "title": "Pompa di calore Remko – Impostazioni",
-        "description": "Modifica le impostazioni di connessione e l’intervallo di interrogazione.",
+        "title": "Interrogazione e diagnostica",
+        "description": "Imposta l’intervallo di interrogazione e scegli quali registri aggiuntivi includere nei dati diagnostici scaricati.",
         "data": {
-          "host": "Indirizzo IP",
           "scan_interval": "Intervallo di interrogazione (secondi)",
           "diagnostic_ids": "ID di diagnostica"
         },
         "data_description": {
-          "host": "Indirizzo IP locale della pompa di calore",
-          "scan_interval": "Frequenza di lettura dei valori della pompa di calore.",
-          "diagnostic_ids": "Inserisci gli ID dei parametri REMKO separati da virgole, ad es. 5581, 5487. I valori grezzi vengono letti quando scarichi i dati diagnostici."
+          "scan_interval": "Da 10 a 60 secondi. Se modifichi l’intervallo, Home Assistant ricarica l’integrazione.",
+          "diagnostic_ids": "Inserisci gli ID dei registri REMKO separati da virgole, ad esempio 5581, 5487. I valori vengono letti quando scarichi i dati diagnostici. Lascia il campo vuoto per cancellare l’elenco."
         }
       }
-    },
-    "error": {
-      "invalid_host": "Inserisci un indirizzo IP valido."
     }
   },
   "entity": {

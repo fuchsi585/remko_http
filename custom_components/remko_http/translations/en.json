@@ -2,23 +2,39 @@
   "config": {
     "step": {
       "user": {
-        "title": "Remko Heat Pump",
-        "description": "Enter the connection details for your Remko heat pump.",
+        "title": "Set up your REMKO heat pump",
+        "description": "Enter the local IP address and choose how often Home Assistant should poll the heat pump.",
         "data": {
           "host": "IP address",
           "scan_interval": "Polling interval (seconds)"
         },
         "data_description": {
           "host": "Local IP address of the heat pump",
-          "scan_interval": "How often the heat pump values are queried."
+          "scan_interval": "10 to 60 seconds. The default is 20 seconds."
+        }
+      },
+      "reconfigure": {
+        "title": "Change the heat pump’s IP address",
+        "description": "The configured address is **{host}**.\n\nEnter the new address. Home Assistant checks the connection before saving the change.",
+        "data": {
+          "host": "New IP address"
+        },
+        "data_description": {
+          "host": "The heat pump’s local IPv4 or IPv6 address."
         }
       }
     },
     "error": {
-      "invalid_host": "Enter a valid IP address."
+      "invalid_host": "Enter a valid IP address.",
+      "invalid_connection": "No REMKO heat pump is responding at this IP address. Please check the IP address.",
+      "serial_number_mismatch": "The serial number reported at this IP address differs from the saved serial number. Enter the IP address of the configured heat pump."
     },
     "abort": {
-      "single_instance_allowed": "Only one REMKO heat pump can be set up."
+      "single_instance_allowed": "Only one REMKO heat pump can be set up.",
+      "reconfigure_successful": "The IP address was updated.",
+      "reconfigure_serial_number_missing": "The IP address was updated. The heat pump did not report a serial number.",
+      "reconfigure_unchanged": "No change needed. This IP address is already configured.",
+      "reconfigure_entry_missing": "The heat pump configuration entry could not be found."
     }
   },
   "device": {
@@ -29,22 +45,17 @@
   "options": {
     "step": {
       "init": {
-        "title": "Remko Heat Pump – Settings",
-        "description": "Adjust the connection and polling settings.",
+        "title": "Polling and diagnostics",
+        "description": "Set the polling interval and choose which extra registers to include in the diagnostics download.",
         "data": {
-          "host": "IP address",
           "scan_interval": "Polling interval (seconds)",
           "diagnostic_ids": "Diagnostic IDs"
         },
         "data_description": {
-          "host": "Local IP address of the heat pump",
-          "scan_interval": "How often the heat pump values are queried.",
-          "diagnostic_ids": "Enter comma-separated REMKO parameter IDs, e.g. 5581, 5487. The raw values are read when you download diagnostics."
+          "scan_interval": "10 to 60 seconds. Changing the interval reloads the integration.",
+          "diagnostic_ids": "Enter comma-separated REMKO register IDs, e.g. 5581, 5487. The values are read when you download diagnostics. Leave the field blank to clear the list."
         }
       }
-    },
-    "error": {
-      "invalid_host": "Enter a valid IP address."
     }
   },
   "entity": {

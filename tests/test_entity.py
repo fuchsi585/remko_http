@@ -9,7 +9,6 @@ import pytest
 from custom_components.remko_http.button import RemkoButtonEntity
 from custom_components.remko_http.const import (
     BUTTONS,
-    DOMAIN,
     ENERGY_SENSORS,
     HOT_WATER_SENSORS,
     NUMBERS,
@@ -72,11 +71,12 @@ async def test_water_heater_exposes_temperatures_at_setup() -> None:
             ),
         }
     )
-    entry = SimpleNamespace(entry_id="remko", data={"host": "192.168.1.50"})
-    hass = SimpleNamespace(data={DOMAIN: {entry.entry_id: coordinator}})
+    entry = SimpleNamespace(
+        entry_id="remko", data={"host": "192.168.1.50"}, runtime_data=coordinator
+    )
     entities = []
 
-    await async_setup_entry(hass, entry, entities.extend)
+    await async_setup_entry(SimpleNamespace(), entry, entities.extend)
 
     (entity,) = entities
     assert entity.native_temperature_unit == UnitOfTemperature.CELSIUS

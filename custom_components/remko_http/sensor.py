@@ -5,7 +5,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import DOMAIN, ENERGY_SENSORS, ENERGY_SENSORS_DEVICE_RAW, SENSORS
+from .const import ENERGY_SENSORS, ENERGY_SENSORS_DEVICE_RAW, SENSORS
 from .coordinator import RemkoCoordinator
 from .entity import RemkoBaseEntity
 from .models import RemkoSensorBaseDef
@@ -13,14 +13,12 @@ from .remko_enums import DeviceValue
 
 
 async def async_setup_entry(
-    hass: HomeAssistant,
+    _hass: HomeAssistant,
     entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up Remko sensors from a config entry."""
-    coordinator: RemkoCoordinator = hass.data[DOMAIN][entry.entry_id]
-    entities: list[SensorEntity] = []
-
+    coordinator: RemkoCoordinator = entry.runtime_data
     entities: list[SensorEntity] = [
         RemkoSensor(coordinator, definition, entry)
         for definition in (*SENSORS, *ENERGY_SENSORS, *ENERGY_SENSORS_DEVICE_RAW)

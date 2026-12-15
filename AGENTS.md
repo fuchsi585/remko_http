@@ -1,0 +1,90 @@
+# AGENTS.md
+
+Read `README.md` or `README.de.md` for supported devices, setup, and documented
+behavior. Integration code lives in `custom_components/remko_http/`.
+
+## Code changes
+
+- Change code only when the user explicitly asks you to apply a change.
+- When the user reports a problem, investigate it and show the proposed fix in
+  chat. Explain why it addresses the problem, then wait for the user to ask you
+  to apply it before editing any code.
+
+## Registers and model support
+
+- Check `SMT_Werteuebersicht.xlsx` and available device diagnostics for the
+  relevant model and firmware before adding or reassigning a register. Verify
+  the register ID, data type, signedness, scale, and unit. A mapping for one
+  model does not establish support on another.
+- Keep definitions in `const.py` and reuse the types in `models.py`, the enums
+  in `remko_enums.py`, and the codecs in `utils.py`. Use `register_id` for the
+  protocol ID and `key` for the entity. Definitions sharing a register ID must
+  use consistent decoding.
+- Use `supported_models` to limit entity setup and `register_id_by_model` when
+  the same sensor uses different IDs. Polling, decoding, and entity attributes
+  must resolve the same ID.
+
+## Device access and diagnostics
+
+- Contact a physical heat pump or send writes only when asked. Use mocked HTTP
+  responses and redacted diagnostic downloads for development. State in the PR
+  when a write change was tested only with mocks.
+- Send entity writes through `RemkoCoordinator.async_write_to_pump`. Keep the
+  write and its readback under the same lock, and publish the value after
+  verifying the readback.
+- Keep diagnostic register reads on demand and preserve redaction of the host
+  and device identifiers, including the serial number in register `5700`.
+- For energy changes, check `tests/test_coordinator.py` and the electrical
+  energy section of the README. Preserve the accumulated value through missing
+  readings and verify recovery from the saved snapshot and device counter after
+  a restart.
+
+## Entities and documentation
+
+- Update `strings.json` and all files in `translations/` together. Keep the
+  climate mode labels in sync with the corresponding select. Update both
+  READMEs when entities or behavior change, and check `docs/remko_dashboard.yaml`
+  when a change affects the example dashboard.
+
+## Code conventions
+
+- Keep `try` blocks small. Catch expected exceptions as close as possible to the
+  operation that can raise them.
+- Rely on Home Assistant's existing validation for action inputs. Add checks
+  when data bypasses that validation or when later transformations can make
+  previously valid data invalid.
+- Put constants used by multiple modules in `const.py`. Keep constants used by
+  a single module in that module.
+- Write short comments that explain why.
+
+## Checks and tests
+
+- Run `python -m pip install -r requirements_test.txt` in the project virtual
+  environment to set up the checks. Run `python -m pytest` and
+  `prek run --all-files` from the repository root. Prek runs Ruff linting and
+  formatting using the repository configuration.
+- Unit tests use Home Assistant stubs. For Home Assistant API changes, follow
+  `.github/workflows/compatibility.yml` and run
+  `python -m scripts.check_home_assistant_imports` with Home Assistant installed.
+  The matrix covers Home Assistant 2024.6.0 with Python 3.12 and latest stable
+  with Python 3.14. The regular test workflow uses Python 3.14.
+- Keep the consistency checks for register decoding, entity keys, and
+  translations. Fix the underlying mismatch when one fails.
+- Use concrete types for parameters in new or modified tests where possible.
+  Use `@pytest.mark.usefixtures` when a fixture is needed for setup and the test
+  does not use its return value.
+- Parametrize tests when several cases exercise the same behavior. Give the
+  cases descriptive IDs so failures are easy to identify.
+
+## Git and pull requests
+
+- Use imperative commit subjects. Once a PR is open, coordinate with reviewers
+  before amending, squashing, or rebasing commits already pushed to its branch.
+- Follow `.github/pull_request_template.md`, including its `manifest.json`
+  version checklist for code changes. Retain every section and checklist item,
+  including unchecked items.
+- Limit dependency bump PRs to changes required by the bump.
+- Mark breaking changes in the PR. Describe which existing installations are
+  affected and any steps users need to take when upgrading.
+- A release tag must match the manifest version and point to a commit in the
+  history of `main`.

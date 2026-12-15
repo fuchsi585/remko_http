@@ -33,19 +33,19 @@ async def test_model_specific_return_temperature(
     expected_temperature: float,
 ) -> None:
     """Polling, decoding and entity attributes must agree on the selected ID."""
-    entry = SimpleNamespace(entry_id="remko", data={"host": "127.0.0.1"})
+    entry = SimpleNamespace(entry_id="remko", data={"host": "127.0.0.1"}, options={})
     coordinator = RemkoCoordinator(MagicMock(), entry)
     if model is not None:
         coordinator._device_info["model"] = model
     coordinator._unsub_storage = MagicMock()
     # Distinct values catch decoding the default ID despite requesting the override.
-    coordinator._async_real_all_raw_pump_data = AsyncMock(
+    coordinator.async_real_all_raw_pump_data = AsyncMock(
         return_value={5476: "00FB", 5581: "00E2", 5039: "00FA"}
     )
 
     values = await coordinator._async_update_data()
 
-    queries = coordinator._async_real_all_raw_pump_data.await_args.args[0]
+    queries = coordinator.async_real_all_raw_pump_data.await_args.args[0]
     expected_queries = (set(get_register_ids()) - {5476}) | {expected_id}
     assert set(queries) == expected_queries
     assert len(queries) == len(set(queries))
@@ -74,7 +74,7 @@ def test_superheat_is_exposed_as_a_temperature_difference(
     register_id: int, raw_value: str, expected_value: float
 ) -> None:
     """Decode signed tenths and expose the result as a Kelvin interval."""
-    entry = SimpleNamespace(entry_id="remko", data={"host": "127.0.0.1"})
+    entry = SimpleNamespace(entry_id="remko", data={"host": "127.0.0.1"}, options={})
     coordinator = RemkoCoordinator(MagicMock(), entry)
     coordinator.data = coordinator._decode_device_values(
         {register_id: raw_value}, ModelType.HTS_130

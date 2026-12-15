@@ -2,23 +2,39 @@
   "config": {
     "step": {
       "user": {
-        "title": "Remko-warmtepomp",
-        "description": "Voer de verbindingsgegevens van je Remko-warmtepomp in.",
+        "title": "REMKO-warmtepomp instellen",
+        "description": "Voer het lokale IP-adres in en kies hoe vaak Home Assistant de warmtepomp moet uitlezen.",
         "data": {
           "host": "IP-adres",
           "scan_interval": "Uitleesinterval (seconden)"
         },
         "data_description": {
           "host": "Lokaal IP-adres van de warmtepomp",
-          "scan_interval": "Hoe vaak de waarden van de warmtepomp worden uitgelezen."
+          "scan_interval": "10 tot 60 seconden. De standaardwaarde is 20 seconden."
+        }
+      },
+      "reconfigure": {
+        "title": "IP-adres van de warmtepomp wijzigen",
+        "description": "Het ingestelde adres is **{host}**.\n\nVoer het nieuwe adres in. Home Assistant controleert de verbinding voordat de wijziging wordt opgeslagen.",
+        "data": {
+          "host": "Nieuw IP-adres"
+        },
+        "data_description": {
+          "host": "Het lokale IPv4- of IPv6-adres van de warmtepomp."
         }
       }
     },
     "error": {
-      "invalid_host": "Voer een geldig IP-adres in."
+      "invalid_host": "Voer een geldig IP-adres in.",
+      "invalid_connection": "Op dit IP-adres reageert geen REMKO-warmtepomp. Controleer het IP-adres.",
+      "serial_number_mismatch": "Het ontvangen serienummer wijkt af van het opgeslagen serienummer. Voer het IP-adres van de ingestelde warmtepomp in."
     },
     "abort": {
-      "single_instance_allowed": "Er kan slechts één REMKO-warmtepomp worden ingesteld."
+      "single_instance_allowed": "Er kan slechts één REMKO-warmtepomp worden ingesteld.",
+      "reconfigure_successful": "Het IP-adres is bijgewerkt.",
+      "reconfigure_serial_number_missing": "Het IP-adres is bijgewerkt. De warmtepomp heeft geen serienummer doorgegeven.",
+      "reconfigure_unchanged": "Geen wijziging nodig. Dit IP-adres is al ingesteld.",
+      "reconfigure_entry_missing": "De configuratie van de warmtepomp is niet gevonden."
     }
   },
   "device": {
@@ -29,22 +45,17 @@
   "options": {
     "step": {
       "init": {
-        "title": "Remko-warmtepomp – Instellingen",
-        "description": "Pas de verbindingsinstellingen en het uitleesinterval aan.",
+        "title": "Uitlezen en diagnose",
+        "description": "Stel het uitleesinterval in en kies welke extra registers in de gedownloade diagnosegegevens worden opgenomen.",
         "data": {
-          "host": "IP-adres",
           "scan_interval": "Uitleesinterval (seconden)",
           "diagnostic_ids": "Diagnose-ID’s"
         },
         "data_description": {
-          "host": "Lokaal IP-adres van de warmtepomp",
-          "scan_interval": "Hoe vaak de waarden van de warmtepomp worden uitgelezen.",
-          "diagnostic_ids": "Voer de ID’s van REMKO-parameters in, gescheiden door komma’s, bijv. 5581, 5487. De ruwe waarden worden uitgelezen wanneer je de diagnosegegevens downloadt."
+          "scan_interval": "10 tot 60 seconden. Als je het interval wijzigt, laadt Home Assistant de integratie opnieuw.",
+          "diagnostic_ids": "Voer de ID’s van REMKO-registers in, gescheiden door komma’s, bijvoorbeeld 5581, 5487. De waarden worden uitgelezen wanneer je de diagnosegegevens downloadt. Laat het veld leeg om de lijst te wissen."
         }
       }
-    },
-    "error": {
-      "invalid_host": "Voer een geldig IP-adres in."
     }
   },
   "entity": {

@@ -83,7 +83,7 @@ class RemkoBaseEntity[DefinitionT: RemkoBaseDef](CoordinatorEntity[RemkoCoordina
         """Return Remko entity availability."""
         # Nur verfügbar, wenn die letzte Abfrage erfolgreich war
         # und für diese Entität ein gültiger Messwert vorliegt.
-        if not super().available or self.coordinator.data is None:
+        if not self.coordinator.last_update_success or self.coordinator.data is None:
             return False
 
         value = self.coordinator.data.get(self._read_key)

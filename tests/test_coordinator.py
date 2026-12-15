@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
+from httpx import HTTPStatusError, RequestError
 import pytest
 
 from custom_components.remko_http.const import NUMBERS
@@ -51,11 +52,12 @@ def _config_entry(
     [
         ({"host": "127.0.0.1"}, {}, 20),
         ({"host": "127.0.0.1", "scan_interval": 45}, {}, 45),
+        ({"host": "127.0.0.1", "scan_interval": 45}, {"scan_interval": 35}, 35),
     ],
-    ids=["default", "entry-data"],
+    ids=["default", "legacy-data", "saved-option-overrides-legacy-data"],
 )
 def test_coordinator_uses_configured_polling_interval(
-    data: dict, options: dict, expected: int
+    data: dict[str, str | int], options: dict[str, int], expected: int
 ) -> None:
     """Options override setup data, which overrides the default interval."""
     coordinator = RemkoCoordinator(
@@ -84,25 +86,62 @@ def test_coordinator_normalizes_url_from_host(
 
 @pytest.mark.asyncio
 async def test_setup_client_requests_retry_when_device_is_unreachable() -> None:
-    """An unreachable device asks Home Assistant to retry setup later."""
+    """An unreachable device asks Home Assistant to retry after one request."""
     coordinator = _coordinator()
-    coordinator._session = MagicMock()
-    coordinator._async_read_raw_pump_data = AsyncMock(return_value=None)
+    post = AsyncMock(side_effect=RequestError("Timed out"))
+    coordinator._session = MagicMock(post=post)
 
     with pytest.raises(ConfigEntryNotReady, match="Unable to connect"):
         await coordinator.async_setup_client()
 
+    post.assert_awaited_once()
+
 
 @pytest.mark.asyncio
 async def test_setup_client_uses_serial_number_from_device() -> None:
-    """A successful setup stores the serial number returned by REMKO."""
+    """A successful setup stores the serial number and firmware from REMKO."""
     coordinator = _coordinator()
-    coordinator._session = MagicMock()
-    coordinator._async_read_raw_pump_data = AsyncMock(return_value={5700: "serial-123"})
+    response = MagicMock()
+    response.json.return_value = {
+        "SMT_VERSION": "4.25",
+        "values": {"5700": "serial-123"},
+    }
+    coordinator._session = MagicMock(post=AsyncMock(return_value=response))
 
     await coordinator.async_setup_client()
 
     assert coordinator.serial_number == "serial-123"
+    assert coordinator.device_info["sw_version"] == "4.25"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "combined_query_failed", [False, True], ids=["model-reported", "model-retry"]
+)
+async def test_setup_client_accepts_missing_serial_number(
+    combined_query_failed: bool,
+) -> None:
+    """A missing or unreadable serial number does not prevent startup."""
+    model_response = MagicMock()
+    model_response.json.return_value = {"values": {"5198": "09"}}
+    responses = [model_response]
+    expected_queries = [[5198, 5700]]
+    if combined_query_failed:
+        unusable_response = MagicMock()
+        unusable_response.json.return_value = []
+        responses.insert(0, unusable_response)
+        expected_queries.append([5198])
+    coordinator = _coordinator()
+    post = AsyncMock(side_effect=responses)
+    coordinator._session = MagicMock(post=post)
+
+    await coordinator.async_setup_client()
+
+    assert coordinator.device_info["model"] is ModelType.WKF_120_C
+    assert coordinator.serial_number is None
+    assert [
+        request.kwargs["json"]["query_list"] for request in post.await_args_list
+    ] == expected_queries
 
 
 def test_decode_device_values() -> None:
@@ -231,8 +270,6 @@ async def test_async_read_raw_pump_data_without_queries() -> None:
 @pytest.mark.asyncio
 async def test_async_read_raw_pump_data_http_error() -> None:
     """Test HTTP errors are converted to a None result."""
-    from custom_components.remko_http.coordinator import HTTPStatusError
-
     coordinator = _coordinator()
     response = MagicMock()
     response.raise_for_status.side_effect = HTTPStatusError("boom")
@@ -294,7 +331,7 @@ async def test_chunked_poll_holds_lock_for_complete_request() -> None:
 
     coordinator._async_read_raw_pump_data = read_chunk
     poll_task = asyncio.create_task(
-        coordinator._async_real_all_raw_pump_data([1, 2], chunk_size=1)
+        coordinator.async_real_all_raw_pump_data([1, 2], chunk_size=1)
     )
     await first_chunk_started.wait()
     writer_task = asyncio.create_task(competing_writer())

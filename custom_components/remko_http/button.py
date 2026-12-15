@@ -8,7 +8,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import BUTTONS, DOMAIN
+from .const import BUTTONS
 from .coordinator import RemkoCoordinator
 from .entity import RemkoBaseEntity
 from .models import RemkoButtonDef
@@ -18,12 +18,12 @@ _LOGGER = logging.getLogger(__name__)
 
 
 async def async_setup_entry(
-    hass: HomeAssistant,
+    _hass: HomeAssistant,
     entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up Remko buttons from a config entry."""
-    coordinator: RemkoCoordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator: RemkoCoordinator = entry.runtime_data
     entities: list[RemkoButtonEntity] = [
         RemkoButtonEntity(coordinator, definition, entry)
         for definition in BUTTONS

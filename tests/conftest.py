@@ -5,6 +5,8 @@ from enum import StrEnum
 import sys
 import types
 
+import voluptuous as vol
+
 # ---------------------------------------------------------------------------
 # Home Assistant stubs
 # ---------------------------------------------------------------------------
@@ -265,6 +267,19 @@ def get_async_client(*args, **kwargs):
 
 homeassistant_httpx_client.get_async_client = get_async_client
 
+homeassistant_selector = types.ModuleType("homeassistant.helpers.selector")
+
+
+class TextSelector:
+    """Validate the string expected by Home Assistant's text selector."""
+
+    def __call__(self, value: str) -> str:
+        """Validate a text field."""
+        return vol.Schema(str)(value)
+
+
+homeassistant_selector.TextSelector = TextSelector
+
 homeassistant_event = types.ModuleType("homeassistant.helpers.event")
 
 
@@ -408,11 +423,15 @@ class AsyncClient:
     """Minimal httpx AsyncClient placeholder."""
 
 
-class HTTPStatusError(Exception):
+class HTTPError(Exception):
+    """Minimal httpx HTTPError stub."""
+
+
+class HTTPStatusError(HTTPError):
     """Minimal httpx HTTPStatusError stub."""
 
 
-class RequestError(Exception):
+class RequestError(HTTPError):
     """Minimal httpx RequestError stub."""
 
 
@@ -421,6 +440,7 @@ class InvalidURL(Exception):
 
 
 httpx.AsyncClient = AsyncClient
+httpx.HTTPError = HTTPError
 httpx.HTTPStatusError = HTTPStatusError
 httpx.RequestError = RequestError
 httpx.InvalidURL = InvalidURL
@@ -444,6 +464,7 @@ sys.modules["homeassistant.helpers.update_coordinator"] = (
     homeassistant_update_coordinator
 )
 sys.modules["homeassistant.helpers.httpx_client"] = homeassistant_httpx_client
+sys.modules["homeassistant.helpers.selector"] = homeassistant_selector
 sys.modules["homeassistant.helpers.event"] = homeassistant_event
 sys.modules["homeassistant.helpers.storage"] = homeassistant_storage
 sys.modules["homeassistant.helpers.device_registry"] = homeassistant_device_registry

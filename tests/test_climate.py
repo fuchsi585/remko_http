@@ -7,7 +7,7 @@ import pytest
 import pytest_asyncio
 
 from custom_components.remko_http.climate import RemkoClimate, async_setup_entry
-from custom_components.remko_http.const import DOMAIN, NUMBERS, SELECTORS
+from custom_components.remko_http.const import NUMBERS, SELECTORS
 from custom_components.remko_http.remko_enums import DeviceValue, RoomClimateMode
 from homeassistant.components.climate import (
     ATTR_HVAC_MODE,
@@ -31,11 +31,12 @@ async def climate() -> tuple[SimpleNamespace, RemkoClimate]:
         last_update_success=True,
         async_write_to_pump=AsyncMock(),
     )
-    entry = SimpleNamespace(entry_id="remko", data={"host": "192.168.1.50"})
-    hass = SimpleNamespace(data={DOMAIN: {entry.entry_id: coordinator}})
+    entry = SimpleNamespace(
+        entry_id="remko", data={"host": "192.168.1.50"}, runtime_data=coordinator
+    )
     entities = []
 
-    await async_setup_entry(hass, entry, entities.extend)
+    await async_setup_entry(SimpleNamespace(), entry, entities.extend)
 
     (entity,) = entities
     return coordinator, entity
@@ -70,7 +71,7 @@ async def test_climate_displays_room_temperatures_and_controls(climate) -> None:
     assert entity.native_target_temperature == 22.0
 
     coordinator.last_update_success = False
-    assert entity.available
+    assert not entity.available
 
     coordinator.last_update_success = True
     coordinator.data = {}

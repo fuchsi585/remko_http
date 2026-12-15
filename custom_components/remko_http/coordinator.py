@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 import logging
 from typing import Any
 
-from httpx import AsyncClient, HTTPStatusError, InvalidURL, RequestError
+from httpx import AsyncClient, HTTPError, HTTPStatusError, InvalidURL, RequestError  # noqa: TID251
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -18,6 +18,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
+from .api import RemkoResponseError, async_read_device_info, async_read_registers
 from .const import (
     BUTTONS,
     CONF_HOST,
@@ -41,12 +42,20 @@ from .utils import (
     decode,
     encode,
     format_decoded_data,
+    normalize_serial_number,
     normalize_url_host,
     parse_datetime,
     round_number,
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def get_scan_interval(entry: ConfigEntry) -> int:
+    """Return the saved polling interval, including legacy entry data."""
+    return entry.options.get(
+        CONF_SCAN_INTERVAL, entry.data.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
+    )
 
 
 class RemkoCoordinator(DataUpdateCoordinator):
@@ -58,7 +67,7 @@ class RemkoCoordinator(DataUpdateCoordinator):
         entry: ConfigEntry,
     ) -> None:
         """Set up polling, the heat pump endpoint, and storage for energy data."""
-        self._polling = entry.data.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
+        self._polling = get_scan_interval(entry)
         self._firmware: str | None = None
         self._last_snapshot: CoordinatorSnapshot | None = None
         self._session: AsyncClient | None = None
@@ -89,7 +98,7 @@ class RemkoCoordinator(DataUpdateCoordinator):
     @property
     def serial_number(self) -> str | None:
         """Return the serial number reported by the heat pump."""
-        return self._device_info.get("serial_number")
+        return normalize_serial_number(self._device_info.get("serial_number"))
 
     async def async_load_storage(self) -> None:
         """Seed the state from disk so the first poll is validated."""
@@ -156,16 +165,21 @@ class RemkoCoordinator(DataUpdateCoordinator):
 
         await super().async_shutdown()
 
-    async def async_setup_client(self):
+    async def async_setup_client(self) -> None:
         """Get the HTTP client and read the heat pump's device metadata."""
         if self._session is None:
             self._session = get_async_client(self.hass, verify_ssl=False)
 
-        info_reqs = [register_id for _, register_id in DEVICE_INFO_KEYS.items()]
-        response = await self._async_real_all_raw_pump_data(info_reqs)
+        try:
+            async with self._lock:
+                response, firmware = await async_read_device_info(
+                    self._session, self._url
+                )
+        except (HTTPError, InvalidURL, RemkoResponseError) as err:
+            raise ConfigEntryNotReady("Unable to connect to REMKO") from err
 
-        if response is None:
-            raise ConfigEntryNotReady("Unable to connect to REMKO")
+        if self._firmware is None:
+            self._firmware = firmware
 
         self._device_info = {}
         for name, register_id in DEVICE_INFO_KEYS.items():
@@ -179,7 +193,7 @@ class RemkoCoordinator(DataUpdateCoordinator):
         if self._firmware and self._firmware != "unknown":
             self._device_info["sw_version"] = self._firmware
 
-    async def _async_real_all_raw_pump_data(
+    async def async_real_all_raw_pump_data(
         self, queries: list[int], chunk_size: int = 30
     ) -> dict[int, str] | None:
         result = {}
@@ -202,40 +216,20 @@ class RemkoCoordinator(DataUpdateCoordinator):
             _LOGGER.warning("HttpClient not initialized or queries is empty!")
             return None
 
-        result: dict[str, str] = {}
-        payload = {
-            "SMT_ID": "0" * 16,
-            "query_list": list(queries),
-        }
         try:
-            resp = await self._session.post(
-                self._url, json=payload, timeout=HTTP_TIMEOUT
+            result, firmware = await async_read_registers(
+                self._session, self._url, queries
             )
-            resp.raise_for_status()
-            data = resp.json()
-            values = data.get("values")
-            if not isinstance(values, dict):
-                _LOGGER.error("Invalid REMKO response: missing or invalid 'values'")
-                return None
-
-            result = {
-                query_id: value
-                for query_id in queries
-                if (value := values.get(str(query_id))) is not None
-            }
-
-            if not result:
-                _LOGGER.error("REMKO response contains no requested values")
-                return None
-
-            if self._firmware is None:
-                self._firmware = data.get("SMT_VERSION", "unknown")
-
-        except (HTTPStatusError, InvalidURL, RequestError, ValueError) as err:
-            _LOGGER.error(f"Remko-Client error: {repr(err)}")
+        except RemkoResponseError as err:
+            _LOGGER.error("%s", err)
+            return None
+        except (HTTPError, InvalidURL) as err:
+            _LOGGER.error("Remko-Client error: %r", err)
             return None
 
-        return dict(result)
+        if self._firmware is None:
+            self._firmware = firmware
+        return result
 
     async def _async_write_raw_pump_data(
         self, remko_id: int, values: dict
@@ -431,7 +425,7 @@ class RemkoCoordinator(DataUpdateCoordinator):
         try:
             model = self._device_info.get("model")
             queries = get_register_ids(model)
-            raw_data = await self._async_real_all_raw_pump_data(queries)
+            raw_data = await self.async_real_all_raw_pump_data(queries)
             if raw_data is None:
                 raise UpdateFailed("Unable to retrieve data from Remko")
 

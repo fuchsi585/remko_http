@@ -2,23 +2,39 @@
   "config": {
     "step": {
       "user": {
-        "title": "Tepelné čerpadlo Remko",
-        "description": "Zadejte údaje pro připojení k tepelnému čerpadlu Remko.",
+        "title": "Nastavení tepelného čerpadla REMKO",
+        "description": "Zadejte místní IP adresu a zvolte, jak často má Home Assistant načítat údaje z tepelného čerpadla.",
         "data": {
           "host": "IP adresa",
           "scan_interval": "Interval dotazování (sekundy)"
         },
         "data_description": {
           "host": "Místní IP adresa tepelného čerpadla",
-          "scan_interval": "Jak často se načítají hodnoty z tepelného čerpadla."
+          "scan_interval": "10 až 60 sekund. Výchozí hodnota je 20 sekund."
+        }
+      },
+      "reconfigure": {
+        "title": "Změnit IP adresu tepelného čerpadla",
+        "description": "Aktuálně je nastavena adresa **{host}**.\n\nZadejte novou adresu. Home Assistant před uložením změny ověří připojení.",
+        "data": {
+          "host": "Nová IP adresa"
+        },
+        "data_description": {
+          "host": "Místní adresa IPv4 nebo IPv6 tepelného čerpadla."
         }
       }
     },
     "error": {
-      "invalid_host": "Zadejte platnou IP adresu."
+      "invalid_host": "Zadejte platnou IP adresu.",
+      "invalid_connection": "Na této IP adrese neodpovídá žádné tepelné čerpadlo REMKO. Zkontrolujte prosím IP adresu.",
+      "serial_number_mismatch": "Nahlášené sériové číslo se liší od uloženého. Zadejte IP adresu nakonfigurovaného tepelného čerpadla."
     },
     "abort": {
-      "single_instance_allowed": "Lze nastavit pouze jedno tepelné čerpadlo REMKO."
+      "single_instance_allowed": "Lze nastavit pouze jedno tepelné čerpadlo REMKO.",
+      "reconfigure_successful": "IP adresa byla aktualizována.",
+      "reconfigure_serial_number_missing": "IP adresa byla aktualizována. Tepelné čerpadlo nenahlásilo sériové číslo.",
+      "reconfigure_unchanged": "Změna není nutná. Tato IP adresa je již nastavena.",
+      "reconfigure_entry_missing": "Konfigurační záznam tepelného čerpadla nebyl nalezen."
     }
   },
   "device": {
@@ -29,22 +45,17 @@
   "options": {
     "step": {
       "init": {
-        "title": "Tepelné čerpadlo Remko – Nastavení",
-        "description": "Upravte nastavení připojení a interval dotazování.",
+        "title": "Interval dotazování a diagnostika",
+        "description": "Nastavte interval dotazování a vyberte další registry, které mají být zahrnuty do stažené diagnostiky.",
         "data": {
-          "host": "IP adresa",
           "scan_interval": "Interval dotazování (sekundy)",
           "diagnostic_ids": "Diagnostická ID"
         },
         "data_description": {
-          "host": "Místní IP adresa tepelného čerpadla",
-          "scan_interval": "Jak často se načítají hodnoty z tepelného čerpadla.",
-          "diagnostic_ids": "Zadejte ID parametrů REMKO oddělená čárkami, např. 5581, 5487. Nezpracované hodnoty se načtou při stažení diagnostiky."
+          "scan_interval": "10 až 60 sekund. Po změně intervalu Home Assistant integraci znovu načte.",
+          "diagnostic_ids": "Zadejte ID registrů REMKO oddělená čárkami, např. 5581, 5487. Hodnoty se načtou při stažení diagnostiky. Chcete-li seznam vymazat, ponechte pole prázdné."
         }
       }
-    },
-    "error": {
-      "invalid_host": "Zadejte platnou IP adresu."
     }
   },
   "entity": {
