@@ -41,6 +41,7 @@ from .utils import (
     decode,
     encode,
     format_decoded_data,
+    normalize_serial_number,
     normalize_url_host,
     parse_datetime,
     round_number,
@@ -96,7 +97,7 @@ class RemkoCoordinator(DataUpdateCoordinator):
     @property
     def serial_number(self) -> str | None:
         """Return the serial number reported by the heat pump."""
-        return self._device_info.get("serial_number")
+        return normalize_serial_number(self._device_info.get("serial_number"))
 
     async def async_load_storage(self) -> None:
         """Seed the state from disk so the first poll is validated."""

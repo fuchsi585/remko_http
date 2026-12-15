@@ -27,6 +27,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: RemkoConfigEntry) -> boo
     await coordinator.async_load_storage()
     await coordinator.async_config_entry_first_refresh()
 
+    if entry.unique_id is None and (serial_number := coordinator.serial_number):
+        hass.config_entries.async_update_entry(entry, unique_id=serial_number)
+
     entry.runtime_data = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
@@ -49,9 +52,11 @@ async def async_migrate_entry(hass: HomeAssistant, entry: RemkoConfigEntry) -> b
         data = dict(entry.data)
         options = dict(entry.options)
 
-        for key in (CONF_SCAN_INTERVAL, CONF_DIAGNOSTIC_IDS):
-            if key in data:
-                options.setdefault(key, data.pop(key))
+        # The previous coordinator used the interval from entry data.
+        if CONF_SCAN_INTERVAL in data:
+            options[CONF_SCAN_INTERVAL] = data.pop(CONF_SCAN_INTERVAL)
+        if CONF_DIAGNOSTIC_IDS in data:
+            options.setdefault(CONF_DIAGNOSTIC_IDS, data.pop(CONF_DIAGNOSTIC_IDS))
 
         hass.config_entries.async_update_entry(
             entry, data=data, options=options, version=2

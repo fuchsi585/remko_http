@@ -26,7 +26,8 @@
     },
     "error": {
       "invalid_host": "Zadejte platnou IP adresu.",
-      "invalid_connection": "Na této IP adrese neodpovídá žádné tepelné čerpadlo REMKO. Zkontrolujte prosím IP adresu."
+      "invalid_connection": "Na této IP adrese neodpovídá žádné tepelné čerpadlo REMKO. Zkontrolujte prosím IP adresu.",
+      "serial_number_mismatch": "Sériové číslo se nepodařilo ověřit. Zadejte IP adresu nakonfigurovaného tepelného čerpadla."
     },
     "abort": {
       "single_instance_allowed": "Lze nastavit pouze jedno tepelné čerpadlo REMKO.",

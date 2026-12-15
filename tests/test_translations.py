@@ -56,6 +56,7 @@ def test_translation_keys_match_strings(language: str) -> None:
     [
         ("error", "invalid_host"),
         ("error", "invalid_connection"),
+        ("error", "serial_number_mismatch"),
         ("abort", "reconfigure_successful"),
         ("abort", "reconfigure_entry_missing"),
     ],

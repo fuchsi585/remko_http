@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Read `README.md` or `README.en.md` for supported devices, setup, and documented
+Read `README.md` or `README.de.md` for supported devices, setup, and documented
 behavior. Integration code lives in `custom_components/remko_http/`.
 
 ## Code changes

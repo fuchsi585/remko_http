@@ -82,10 +82,11 @@ Alternativ das Repository manuell hinzufügen:
 
 Für neue Einträge beträgt das Abfrageintervall standardmäßig **20 Sekunden**.
 Es lässt sich auf 10 bis 60 Sekunden einstellen. Bestehende Einträge behalten
-beim Update ihr gespeichertes Intervall. Du kannst es später in den Optionen
+beim Update ihr aktives Intervall. Du kannst es später in den Optionen
 ändern. Beim Speichern eines neuen Intervalls wird die Integration neu
 geladen. Die IP-Adresse änderst du über **Neu konfigurieren** im Menü des
-Integrationseintrags.
+Integrationseintrags. Sobald die Integration die Seriennummer der Wärmepumpe
+kennt, muss die neue Adresse dieselbe Seriennummer melden.
 
 ## Dashboard
 

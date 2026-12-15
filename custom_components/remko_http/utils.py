@@ -78,6 +78,11 @@ def normalize_url_host(host: str) -> str:
     return address.compressed
 
 
+def normalize_serial_number(value: object) -> str | None:
+    """Return a nonempty serial number from the device response."""
+    return (value.strip() or None) if isinstance(value, str) else None
+
+
 def temperature_hysterese(
     actual: float | None,
     target: float | None,

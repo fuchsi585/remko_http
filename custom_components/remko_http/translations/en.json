@@ -26,7 +26,8 @@
     },
     "error": {
       "invalid_host": "Enter a valid IP address.",
-      "invalid_connection": "No REMKO heat pump is responding at this IP address. Please check the IP address."
+      "invalid_connection": "No REMKO heat pump is responding at this IP address. Please check the IP address.",
+      "serial_number_mismatch": "Could not verify the serial number. Enter the IP address of the configured heat pump."
     },
     "abort": {
       "single_instance_allowed": "Only one REMKO heat pump can be set up.",

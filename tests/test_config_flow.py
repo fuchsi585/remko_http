@@ -33,6 +33,7 @@ def config_flow(
     flow._async_current_entries = MagicMock(return_value=[])
     flow.async_show_form = MagicMock(side_effect=lambda **kwargs: kwargs)
     flow.async_create_entry = MagicMock(side_effect=lambda **kwargs: kwargs)
+    flow.async_set_unique_id = AsyncMock()
     flow.async_abort = MagicMock(side_effect=lambda **kwargs: kwargs)
     flow.async_update_reload_and_abort = MagicMock(
         side_effect=lambda *args, **kwargs: kwargs
@@ -87,11 +88,25 @@ async def test_config_flow_stores_interval_in_options(
         "data": {"host": host},
         "options": {"scan_interval": expected},
     }
+    config_flow.async_set_unique_id.assert_not_awaited()
     cgi_post.assert_awaited_once_with(
         f"http://{url_host}/cgi-bin/webapi.cgi",
         json={"SMT_ID": "0" * 16, "query_list": [5198, 5700]},
         timeout=HTTP_TIMEOUT,
     )
+
+
+@pytest.mark.asyncio
+async def test_config_flow_remembers_device_serial(
+    config_flow: RemkoHeatPumpConfigFlow, cgi_post: AsyncMock
+) -> None:
+    """Store the serial number for later address changes."""
+    cgi_post.return_value.json.return_value = {"values": {"5700": "  serial-123  "}}
+
+    await config_flow.async_step_user({"host": "192.168.1.50", "scan_interval": 20})
+
+    config_flow.async_set_unique_id.assert_awaited_once_with("serial-123")
+    config_flow.async_create_entry.assert_called_once()
 
 
 @pytest.mark.asyncio
@@ -201,13 +216,29 @@ async def test_config_flow_requires_device_data(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("title", "unique_id", "expected_title"),
+    [
+        ("Remko (192.168.1.50)", "serial-123", "Remko (192.168.1.51)"),
+        ("Heat pump", "serial-123", "Heat pump"),
+        ("Remko (192.168.1.50)", None, "Remko (192.168.1.51)"),
+    ],
+    ids=["automatic-title", "custom-title", "legacy-entry-without-serial"],
+)
 async def test_reconfigure_changes_host_without_changing_options(
     config_flow: RemkoHeatPumpConfigFlow,
+    cgi_post: AsyncMock,
+    title: str,
+    unique_id: str | None,
+    expected_title: str,
 ) -> None:
-    """A new IP address leaves the existing polling settings in place."""
+    """Keep options and custom titles while moving the existing heat pump."""
+    cgi_post.return_value.json.return_value = {"values": {"5700": "serial-123"}}
     entry = SimpleNamespace(
         data={"host": "192.168.1.50", "custom": "keep"},
         options={"scan_interval": 45, "diagnostic_ids": "5581"},
+        title=title,
+        unique_id=unique_id,
     )
     config_flow.context = {"entry_id": "remko"}
     config_flow.hass.config_entries.async_get_entry.return_value = entry
@@ -219,9 +250,35 @@ async def test_reconfigure_changes_host_without_changing_options(
 
     assert result == {
         "data": {"host": "192.168.1.51", "custom": "keep"},
+        "title": expected_title,
+        "unique_id": "serial-123",
         "reason": "reconfigure_successful",
     }
     config_flow.async_update_reload_and_abort.assert_called_once_with(entry, **result)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "values",
+    [{"5700": "serial-456"}, {"5198": "01"}, {"5198": "01", "5700": " "}],
+    ids=["different-serial", "missing-serial", "blank-serial"],
+)
+async def test_reconfigure_requires_matching_known_serial(
+    config_flow: RemkoHeatPumpConfigFlow,
+    cgi_post: AsyncMock,
+    values: dict[str, str],
+) -> None:
+    """An endpoint must report the saved serial even when the entry is offline."""
+    cgi_post.return_value.json.return_value = {"values": values}
+    entry = SimpleNamespace(data={"host": "192.168.1.50"}, unique_id="serial-123")
+    config_flow.context = {"entry_id": "remko"}
+    config_flow.hass.config_entries.async_get_entry.return_value = entry
+
+    result = await config_flow.async_step_reconfigure({"host": "192.168.1.51"})
+
+    assert result["errors"] == {"base": "serial_number_mismatch"}
+    assert result["data_schema"]({}) == {"host": "192.168.1.50"}
+    config_flow.async_update_reload_and_abort.assert_not_called()
 
 
 @pytest.mark.asyncio

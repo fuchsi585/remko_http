@@ -20,20 +20,28 @@ from .const import (
     DEFAULT_SCAN_INTERVAL,
     DEVICE_INFO_KEYS,
     DOMAIN,
+    HTTP_REQ_SERIAL_NUMBER,
     HTTP_TIMEOUT,
 )
 from .coordinator import get_scan_interval
-from .utils import normalize_url_host
+from .utils import normalize_serial_number, normalize_url_host
 
 _SCAN_INTERVAL_VALIDATOR = vol.All(int, vol.Range(min=10, max=60))
 
 
-async def _async_validate_host(hass: HomeAssistant, host: str) -> str | None:
-    """Return a config flow error if the REMKO endpoint cannot be read."""
+def _entry_title(host: str) -> str:
+    """Return the automatic title for the configured address."""
+    return f"Remko ({host})"
+
+
+async def _async_probe_host(
+    hass: HomeAssistant, host: str
+) -> tuple[str | None, str | None]:
+    """Return a flow error and the serial number reported by the endpoint."""
     try:
         url_host = normalize_url_host(host)
     except ValueError:
-        return "invalid_host"
+        return "invalid_host", None
 
     registers = list(DEVICE_INFO_KEYS.values())
     client = get_async_client(hass, verify_ssl=False)
@@ -46,23 +54,25 @@ async def _async_validate_host(hass: HomeAssistant, host: str) -> str | None:
         )
         resp.raise_for_status()
     except (HTTPError, InvalidURL):
-        return "invalid_connection"
+        return "invalid_connection", None
 
     try:
         data = resp.json()
     except ValueError:
-        return "invalid_connection"
+        return "invalid_connection", None
 
     values = data.get("values") if isinstance(data, dict) else None
     if not isinstance(values, dict):
-        return "invalid_connection"
+        return "invalid_connection", None
 
     for register in registers:
         value = values.get(str(register))
         if isinstance(value, str) and value.strip():
-            return None
+            return None, normalize_serial_number(
+                values.get(str(HTTP_REQ_SERIAL_NUMBER))
+            )
 
-    return "invalid_connection"
+    return "invalid_connection", None
 
 
 class RemkoHeatPumpConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -80,9 +90,12 @@ class RemkoHeatPumpConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             host = user_input[CONF_HOST]
-            if (error := await _async_validate_host(self.hass, host)) is None:
+            error, serial_number = await _async_probe_host(self.hass, host)
+            if error is None:
+                if serial_number is not None:
+                    await self.async_set_unique_id(serial_number)
                 return self.async_create_entry(
-                    title=f"Remko ({host})",
+                    title=_entry_title(host),
                     data={CONF_HOST: host},
                     options={CONF_SCAN_INTERVAL: user_input[CONF_SCAN_INTERVAL]},
                 )
@@ -120,10 +133,22 @@ class RemkoHeatPumpConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             host = user_input[CONF_HOST]
-            if (error := await _async_validate_host(self.hass, host)) is None:
+            error, serial_number = await _async_probe_host(self.hass, host)
+            if (
+                error is None
+                and entry.unique_id is not None
+                and serial_number != entry.unique_id
+            ):
+                error = "serial_number_mismatch"
+            if error is None:
+                title = entry.title
+                if title == _entry_title(current_host):
+                    title = _entry_title(host)
                 return self.async_update_reload_and_abort(
                     entry,
                     data={**entry.data, CONF_HOST: host},
+                    title=title,
+                    unique_id=serial_number,
                     reason="reconfigure_successful",
                 )
             errors["base"] = error

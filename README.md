@@ -80,10 +80,11 @@ Alternatively, add the repository manually:
 3. Enter the heat pump's local IP address and the polling interval.
 
 The polling interval defaults to **20 seconds** for new entries and can be set
-between 10 and 60 seconds. Existing entries keep their saved interval when
+between 10 and 60 seconds. Existing entries keep their active interval when
 upgraded. To change it later, open the integration options. Saving a different
 interval reloads the integration. To change the IP address, choose
-**Reconfigure** from the integration entry’s menu.
+**Reconfigure** from the integration entry’s menu. Once the integration knows
+the heat pump’s serial number, the new address must report the same serial number.
 
 ## Dashboard
 

@@ -32,12 +32,25 @@ def coordinator_factory(monkeypatch: pytest.MonkeyPatch) -> Mock:
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("saved_id", "device_serial", "persist_serial"),
+    [
+        (None, "serial-123", True),
+        ("serial-123", "serial-123", False),
+        (None, None, False),
+    ],
+    ids=["learn-legacy-serial", "keep-known-serial", "serial-not-reported"],
+)
 async def test_setup_entry_initializes_coordinator_before_forwarding_platforms(
     coordinator_factory: Mock,
+    saved_id: str | None,
+    device_serial: str | None,
+    persist_serial: bool,
 ) -> None:
     """Make the initialized coordinator available when platform setup starts."""
-    entry = SimpleNamespace(entry_id="remko")
+    entry = SimpleNamespace(entry_id="remko", unique_id=saved_id)
     coordinator = coordinator_factory.return_value
+    coordinator.serial_number = device_serial
 
     async def forward(entry_to_forward: SimpleNamespace, platforms: list[str]) -> None:
         assert entry_to_forward.runtime_data is coordinator
@@ -51,7 +64,8 @@ async def test_setup_entry_initializes_coordinator_before_forwarding_platforms(
         coordinator.async_config_entry_first_refresh.assert_awaited_once()
 
     config_entries = SimpleNamespace(
-        async_forward_entry_setups=AsyncMock(side_effect=forward)
+        async_forward_entry_setups=AsyncMock(side_effect=forward),
+        async_update_entry=Mock(),
     )
     hass = SimpleNamespace(config_entries=config_entries)
 
@@ -61,6 +75,12 @@ async def test_setup_entry_initializes_coordinator_before_forwarding_platforms(
     config_entries.async_forward_entry_setups.assert_awaited_once_with(
         entry, EXPECTED_PLATFORMS
     )
+    if persist_serial:
+        config_entries.async_update_entry.assert_called_once_with(
+            entry, unique_id=device_serial
+        )
+    else:
+        config_entries.async_update_entry.assert_not_called()
 
 
 @pytest.mark.asyncio
@@ -134,12 +154,18 @@ async def test_unload_entry_only_shuts_down_after_platforms_unload(
         (
             {"scan_interval": 45, "diagnostic_ids": "5581"},
             {"scan_interval": 30, "diagnostic_ids": "", "custom": "keep"},
-            {"scan_interval": 30, "diagnostic_ids": "", "custom": "keep"},
-            30,
+            {"scan_interval": 45, "diagnostic_ids": "", "custom": "keep"},
+            45,
         ),
+        ({}, {"scan_interval": 30}, {"scan_interval": 30}, 30),
         ({}, {}, {}, 20),
     ],
-    ids=["move-settings", "preserve-existing-options", "use-default"],
+    ids=[
+        "move-settings",
+        "prefer-active-interval",
+        "interval-in-options-only",
+        "use-default",
+    ],
 )
 async def test_migration_preserves_polling_and_diagnostics(
     legacy_settings: dict[str, str | int],

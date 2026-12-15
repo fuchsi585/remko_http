@@ -26,7 +26,8 @@
     },
     "error": {
       "invalid_host": "Inserisci un indirizzo IP valido.",
-      "invalid_connection": "Nessuna pompa di calore REMKO risponde a questo indirizzo IP. Controlla l'indirizzo IP."
+      "invalid_connection": "Nessuna pompa di calore REMKO risponde a questo indirizzo IP. Controlla l'indirizzo IP.",
+      "serial_number_mismatch": "Non è stato possibile verificare il numero di serie. Inserisci l’indirizzo IP della pompa di calore configurata."
     },
     "abort": {
       "single_instance_allowed": "È possibile configurare una sola pompa di calore REMKO.",

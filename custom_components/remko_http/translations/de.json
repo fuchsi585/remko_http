@@ -26,7 +26,8 @@
     },
     "error": {
       "invalid_host": "Bitte eine gültige IP-Adresse eingeben.",
-      "invalid_connection": "Unter dieser IP-Adresse antwortet keine REMKO-Wärmepumpe. Prüfe bitte die IP-Adresse."
+      "invalid_connection": "Unter dieser IP-Adresse antwortet keine REMKO-Wärmepumpe. Prüfe bitte die IP-Adresse.",
+      "serial_number_mismatch": "Die Seriennummer konnte nicht bestätigt werden. Gib die IP-Adresse der eingerichteten Wärmepumpe ein."
     },
     "abort": {
       "single_instance_allowed": "Es kann nur eine REMKO-Wärmepumpe eingerichtet werden.",
