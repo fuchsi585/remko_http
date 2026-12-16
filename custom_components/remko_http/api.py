@@ -2,7 +2,7 @@
 
 from httpx import AsyncClient, HTTPStatusError  # noqa: TID251
 
-from .const import DEVICE_INFO_KEYS, HTTP_TIMEOUT
+from .const import DEVICE_INFO_KEYS, HTTP_SMT_ID, HTTP_TIMEOUT
 
 
 class RemkoResponseError(Exception):
@@ -15,7 +15,7 @@ async def async_read_registers(
     """Read the requested registers and the reported firmware version."""
     response = await client.post(
         url,
-        json={"SMT_ID": "0" * 16, "query_list": list(register_ids)},
+        json={"SMT_ID": HTTP_SMT_ID, "query_list": list(register_ids)},
         timeout=HTTP_TIMEOUT,
     )
     response.raise_for_status()
@@ -34,9 +34,6 @@ async def async_read_registers(
         for register_id in register_ids
         if (value := values.get(str(register_id))) is not None
     }
-    if not registers:
-        raise RemkoResponseError("REMKO response contains no requested values")
-
     return registers, data.get("SMT_VERSION", "unknown")
 
 

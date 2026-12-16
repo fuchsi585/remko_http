@@ -62,6 +62,7 @@ DOMAIN: Final = "remko_http"
 DEFAULT_SCAN_INTERVAL: Final = 20  # seconds
 SLEEP_TIME_AFTER_SET_REQ: Final = 0.4
 
+HTTP_SMT_ID: Final = "0" * 16
 HTTP_REQ_SERIAL_NUMBER: Final = 5700
 HTTP_TIMEOUT: Final = 15
 MAX_DIFF_TIME_ENERGY_FACTOR: Final = 4  # scan_intervall * MAX_DIFF_TIME_ENERGY_FACTOR

@@ -7,8 +7,12 @@ from httpx import HTTPStatusError, RequestError
 import pytest
 import voluptuous as vol
 
+from custom_components.remko_http import PLATFORMS, async_setup_entry
 from custom_components.remko_http.config_flow import RemkoHeatPumpConfigFlow
 from custom_components.remko_http.const import HTTP_TIMEOUT
+from custom_components.remko_http.coordinator import RemkoCoordinator
+from custom_components.remko_http.remko_enums import ModelType
+from custom_components.remko_http.sensor import async_setup_entry as setup_sensors
 
 
 @pytest.fixture
@@ -128,6 +132,146 @@ async def test_config_flow_falls_back_to_model_only(
     ]
     config_flow.async_create_entry.assert_called_once()
     config_flow.async_set_unique_id.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("combined_values", "model_only_values", "expected_model", "expected_serial"),
+    [
+        pytest.param({"5198": "AB"}, None, "Status N/A: AB", None, id="combined-reply"),
+        pytest.param(
+            {}, {"5198": "AB"}, "Status N/A: AB", None, id="model-only-fallback"
+        ),
+        pytest.param(
+            {"5198": ""},
+            {"5198": "AB"},
+            "Status N/A: AB",
+            None,
+            id="blank-model-uses-fallback",
+        ),
+        pytest.param(
+            {"5198": ""}, {"5198": ""}, None, None, id="blank-model-in-both-replies"
+        ),
+        pytest.param(
+            {"5198": None}, {"5198": None}, None, None, id="null-model-in-both-replies"
+        ),
+        pytest.param({}, {}, None, None, id="both-metadata-replies-empty"),
+        pytest.param(
+            {"5198": "", "5700": "serial-123"},
+            None,
+            ModelType.NO_NAME,
+            "serial-123",
+            id="blank-model-with-serial",
+        ),
+        pytest.param(
+            {"5700": "serial-123"},
+            None,
+            ModelType.NO_NAME,
+            "serial-123",
+            id="missing-model-register-with-serial",
+        ),
+        pytest.param(
+            {"5198": None, "5700": "serial-123"},
+            None,
+            ModelType.NO_NAME,
+            "serial-123",
+            id="null-model-with-serial",
+        ),
+    ],
+)
+async def test_initial_setup_with_missing_or_unknown_device_metadata(
+    config_flow: RemkoHeatPumpConfigFlow,
+    cgi_post: AsyncMock,
+    monkeypatch: pytest.MonkeyPatch,
+    combined_values: dict[str, str | None],
+    model_only_values: dict[str, str | None] | None,
+    expected_model: str | None,
+    expected_serial: str | None,
+) -> None:
+    """Set up standard sensors when either device identifier is usable."""
+
+    async def reply(
+        _url: str, *, json: dict[str, str | list[int]], timeout: int
+    ) -> MagicMock:
+        assert timeout == HTTP_TIMEOUT
+        registers = json["query_list"]
+        assert isinstance(registers, list)
+        if registers == [5198, 5700]:
+            values = combined_values
+        elif registers == [5198]:
+            assert model_only_values is not None, "Unexpected separate model query"
+            values = model_only_values
+        else:
+            values = {
+                str(register): raw
+                for register, raw in {5039: "00FA", 5476: "00E1"}.items()
+                if register in registers
+            }
+
+        response = MagicMock()
+        response.json.return_value = {"SMT_VERSION": "4.23", "values": values}
+        return response
+
+    async def first_refresh(coordinator: RemkoCoordinator) -> None:
+        # The Home Assistant stub leaves the initial refresh to the test.
+        coordinator.data = await coordinator._async_update_data()
+
+    cgi_post.side_effect = reply
+    monkeypatch.setattr(
+        "custom_components.remko_http.coordinator.get_async_client",
+        lambda *args, **kwargs: SimpleNamespace(post=cgi_post),
+    )
+    monkeypatch.setattr(
+        RemkoCoordinator,
+        "async_config_entry_first_refresh",
+        first_refresh,
+        raising=False,
+    )
+    hass = config_flow.hass
+    hass.config_entries.async_forward_entry_setups = AsyncMock()
+
+    result = await config_flow.async_step_user(
+        {"host": "127.0.0.1", "scan_interval": 20}
+    )
+    metadata_queries = (
+        [[5198, 5700], [5198]] if model_only_values is not None else [[5198, 5700]]
+    )
+    assert [
+        request.kwargs["json"]["query_list"] for request in cgi_post.await_args_list
+    ] == metadata_queries
+    if expected_serial is None:
+        config_flow.async_set_unique_id.assert_not_awaited()
+    else:
+        config_flow.async_set_unique_id.assert_awaited_once_with(expected_serial)
+
+    if expected_model is None:
+        assert result["errors"] == {"base": "invalid_connection"}
+        config_flow.async_create_entry.assert_not_called()
+        return
+
+    config_flow.async_create_entry.assert_called_once()
+    entry = SimpleNamespace(entry_id="remko", unique_id=expected_serial, **result)
+
+    assert await async_setup_entry(hass, entry)
+    hass.config_entries.async_forward_entry_setups.assert_awaited_once_with(
+        entry, PLATFORMS
+    )
+    hass.config_entries.async_update_entry.assert_not_called()
+    assert entry.runtime_data.device_info["model"] == expected_model
+    assert entry.runtime_data.serial_number == expected_serial
+    assert entry.runtime_data.data["water_temp"].phys_value == 25.0
+    assert entry.runtime_data.data["mixed_return_temp"].phys_value == 22.5
+
+    add_entities = MagicMock()
+    await setup_sensors(hass, entry, add_entities)
+    sensors = {sensor._definition.key for sensor in add_entities.call_args.args[0]}
+    assert "mixed_return_temp" in sensors
+    assert "heat_pump_suction_gas_temp" not in sensors
+
+    assert [
+        request.kwargs["json"]["query_list"]
+        for request in cgi_post.await_args_list[: 2 * len(metadata_queries)]
+    ] == metadata_queries * 2
 
 
 @pytest.mark.asyncio

@@ -28,6 +28,7 @@ from .const import (
     DOMAIN,
     ENERGY_SENSORS,
     ENERGY_SENSORS_DEVICE_RAW,
+    HTTP_SMT_ID,
     HTTP_TIMEOUT,
     MAX_DIFF_TIME_ENERGY_FACTOR,
     SENSORS,
@@ -200,17 +201,21 @@ class RemkoCoordinator(DataUpdateCoordinator):
         async with self._lock:
             for start in range(0, len(queries), chunk_size):
                 chunk = queries[start : start + chunk_size]
-                response = await self._async_read_raw_pump_data(chunk)
+                response = await self._async_read_raw_pump_data(chunk, allow_empty=True)
 
                 if response is None:
                     return None
 
-                result.update(response)
+                result.update(
+                    (register_id, value)
+                    for register_id, value in response.items()
+                    if value
+                )
 
-        return result
+        return result or None
 
     async def _async_read_raw_pump_data(
-        self, queries: list[int]
+        self, queries: list[int], *, allow_empty: bool = False
     ) -> dict[int, str] | None:
         if not queries or not self._session:
             _LOGGER.warning("HttpClient not initialized or queries is empty!")
@@ -227,7 +232,11 @@ class RemkoCoordinator(DataUpdateCoordinator):
             _LOGGER.error("Remko-Client error: %r", err)
             return None
 
-        if self._firmware is None:
+        if not result and not allow_empty:
+            _LOGGER.error("REMKO response contains no requested values")
+            return None
+
+        if result and self._firmware is None:
             self._firmware = firmware
         return result
 
@@ -240,7 +249,7 @@ class RemkoCoordinator(DataUpdateCoordinator):
             return None
 
         payload = {
-            "SMT_ID": "0" * 16,
+            "SMT_ID": HTTP_SMT_ID,
             "query_list": [remko_id],
             "values": values,
         }
@@ -473,62 +482,60 @@ class RemkoCoordinator(DataUpdateCoordinator):
 
     async def async_write_to_pump(
         self,
-        sensor_definition: RemkoWritableDef,
+        definition: RemkoWritableDef,
         phys_value: str | float,
     ) -> None:
         """Write a register, verify its readback, and publish the updated value."""
-        if sensor_definition.option:
-            raw_value = sensor_definition.option(phys_value).hex_value
+        if definition.option:
+            raw_value = definition.option(phys_value).hex_value
         else:
             raw_value = encode(
-                int(round_number(phys_value) / sensor_definition.scale_type.scale),
-                sensor_definition.data_type,
+                int(round_number(phys_value) / definition.scale_type.scale),
+                definition.data_type,
             )
-        values = {str(sensor_definition.register_id): raw_value}
+        values = {str(definition.register_id): raw_value}
 
         try:
             async with self._lock:
-                await self._async_write_raw_pump_data(
-                    sensor_definition.register_id, values
-                )
+                await self._async_write_raw_pump_data(definition.register_id, values)
                 await asyncio.sleep(SLEEP_TIME_AFTER_SET_REQ)
 
                 response = await self._async_read_raw_pump_data(
-                    [sensor_definition.register_id]
+                    [definition.register_id]
                 )
-                response_data = response.get(sensor_definition.register_id)
+                response_data = response.get(definition.register_id)
 
-            if sensor_definition.option:
+            if definition.option:
                 response_value = DeviceValue(
-                    key=sensor_definition.read_key,
-                    phys_value=sensor_definition.option.from_hex(response_data),
+                    key=definition.read_key,
+                    phys_value=definition.option.from_hex(response_data),
                     raw_value=response_data,
                 )
             else:
                 response_value = DeviceValue(
-                    key=sensor_definition.read_key,
-                    phys_value=decode(response_data, sensor_definition.data_type)
-                    * sensor_definition.scale_type.scale,
+                    key=definition.read_key,
+                    phys_value=decode(response_data, definition.data_type)
+                    * definition.scale_type.scale,
                     raw_value=response_data,
                 )
 
             if raw_value != response_value.raw_value:
                 raise HomeAssistantError(
-                    f"Request for {sensor_definition.key} of ID "
-                    f"{sensor_definition.register_id} acknowledged value "
+                    f"Request for {definition.key} of ID "
+                    f"{definition.register_id} acknowledged value "
                     f"'{phys_value}' "
                     f"but read back '{response_value.phys_value}'"
                 )
             updated_data = {
                 **(self.data or {}),
-                sensor_definition.read_key: response_value,
+                definition.read_key: response_value,
             }
             self.async_set_updated_data(updated_data)
         except Exception as err:
             _LOGGER.error(
                 "Failed to write for %s of ID %s with %s: %s",
-                sensor_definition.key,
-                sensor_definition.register_id,
+                definition.key,
+                definition.register_id,
                 values,
                 err,
             )
