@@ -252,7 +252,9 @@ verfügbar.
   der lokalen Weboberfläche sowie Firewall- und VLAN-Regeln prüfen.
 - **Fehlende oder nicht verfügbare Werte:** Modell und Firmware mit den
   unterstützten Geräten abgleichen und die Home-Assistant-Protokolle prüfen.
-  Einzelne Parameter können modellabhängig sein.
+  Einzelne Parameter können modellabhängig sein. Liefert eine Registergruppe
+  keine Werte, bleiben diese Werte nicht verfügbar und die Abfrage läuft mit
+  den übrigen Gruppen weiter.
 - **Warmwasserbutton nicht verfügbar:** Warmwasseranforderung, Ist- und
   Solltemperatur sowie die oben beschriebene Hysterese prüfen.
 

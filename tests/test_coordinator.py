@@ -282,6 +282,64 @@ async def test_async_read_raw_pump_data_http_error() -> None:
 
 
 @pytest.mark.asyncio
+async def test_async_read_raw_pump_data_requires_requested_value_by_default() -> None:
+    """A readback without the requested register still fails."""
+    coordinator = _coordinator()
+    response = MagicMock()
+    response.json.return_value = {"values": {}}
+    coordinator._session = MagicMock(post=AsyncMock(return_value=response))
+
+    assert await coordinator._async_read_raw_pump_data([5320]) is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("values_by_chunk", "expected", "requested_chunks"),
+    [
+        pytest.param(
+            [{"5034": "0000"}, {}, {"5581": "00E1"}],
+            {5034: "0000", 5581: "00E1"},
+            3,
+            id="empty-middle-chunk",
+        ),
+        pytest.param(
+            [{}, {"5039": None}, {"5581": ""}],
+            None,
+            3,
+            id="all-chunks-missing-values",
+        ),
+        pytest.param(
+            [{"5034": "0000"}, None, {"5581": "00E1"}],
+            None,
+            2,
+            id="invalid-values-field",
+        ),
+    ],
+)
+async def test_chunked_poll_handles_empty_register_blocks(
+    values_by_chunk: list[dict[str, str | None] | None],
+    expected: dict[int, str] | None,
+    requested_chunks: int,
+) -> None:
+    """Keep reading after an empty response with a valid structure."""
+    coordinator = _coordinator()
+    responses = []
+    for values in values_by_chunk:
+        response = MagicMock()
+        response.json.return_value = {"values": values}
+        responses.append(response)
+    post = AsyncMock(side_effect=responses)
+    coordinator._session = MagicMock(post=post)
+
+    result = await coordinator.async_real_all_raw_pump_data(
+        [5034, 5039, 5581], chunk_size=1
+    )
+
+    assert result == expected
+    assert post.await_count == requested_chunks
+
+
+@pytest.mark.asyncio
 async def test_async_write_raw_pump_data() -> None:
     """Test successful raw data writing."""
     coordinator = _coordinator()
@@ -318,7 +376,8 @@ async def test_chunked_poll_holds_lock_for_complete_request() -> None:
     release_first_chunk = asyncio.Event()
     call_order: list[str] = []
 
-    async def read_chunk(queries: list[int]) -> dict[int, str]:
+    async def read_chunk(queries: list[int], *, allow_empty: bool) -> dict[int, str]:
+        assert allow_empty
         call_order.append(f"read-{queries[0]}")
         if queries == [1]:
             first_chunk_started.set()
