@@ -1,4 +1,24 @@
 {
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Nepodařilo se připojit k tepelnému čerpadlu REMKO."
+    },
+    "write_failed": {
+      "message": "Do registru {register_id} ({key}) se nepodařilo zapsat."
+    },
+    "readback_missing": {
+      "message": "Při zpětném čtení registru {register_id} chybí hodnota nebo je neplatná."
+    },
+    "readback_invalid": {
+      "message": "Při zpětném čtení registru {register_id} byla přijata neplatná hodnota: {value}."
+    },
+    "readback_mismatch": {
+      "message": "Pro {key} (registr {register_id}) byla požadována hodnota {requested}, ale načtena byla hodnota {actual}."
+    },
+    "unsupported_room_climate_mode": {
+      "message": "Nepodporovaný režim prostorového klimatu: {hvac_mode}."
+    }
+  },
   "config": {
     "step": {
       "user": {

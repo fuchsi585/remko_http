@@ -248,6 +248,10 @@ verfügbar.
 
 ## Fehlerbehebung
 
+Fehlermeldungen bei der Bedienung in Home Assistant erscheinen in der gewählten
+Sprache, sofern eine Übersetzung verfügbar ist. Technische Protokollmeldungen
+sind auf Englisch.
+
 - **Keine Verbindung:** Stromversorgung, konfigurierte IP-Adresse, Erreichbarkeit
   der lokalen Weboberfläche sowie Firewall- und VLAN-Regeln prüfen.
 - **Fehlende oder nicht verfügbare Werte:** Modell und Firmware mit den
@@ -255,6 +259,8 @@ verfügbar.
   Einzelne Parameter können modellabhängig sein. Liefert eine Registergruppe
   keine Werte, bleiben diese Werte nicht verfügbar und die Abfrage läuft mit
   den übrigen Gruppen weiter.
+- **Unbekannter Status:** Ungültige Statuscodes, einschließlich negativer
+  Werte für indexbasierte Statuswerte, werden als `Status N/A: <value>` dekodiert.
 - **Warmwasserbutton nicht verfügbar:** Warmwasseranforderung, Ist- und
   Solltemperatur sowie die oben beschriebene Hysterese prüfen.
 

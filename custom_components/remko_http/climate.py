@@ -21,7 +21,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import CLIMATE_SENSORS, NUMBERS, SELECTORS
+from .const import CLIMATE_SENSORS, DOMAIN, NUMBERS, SELECTORS
 from .coordinator import RemkoCoordinator
 from .entity import RemkoBaseEntity
 from .models import RemkoClimateDef
@@ -147,7 +147,11 @@ class RemkoClimate(RemkoBaseEntity[RemkoClimateDef], ClimateEntity):
         """Write the corresponding REMKO room climate mode."""
 
         if (room_mode := HVAC_MODE_TO_ROOM_MODE.get(hvac_mode)) is None:
-            raise ServiceValidationError(f"Unsupported room climate mode: {hvac_mode}")
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="unsupported_room_climate_mode",
+                translation_placeholders={"hvac_mode": str(hvac_mode)},
+            )
 
         await self.coordinator.async_write_to_pump(self._room_mode, room_mode)
 

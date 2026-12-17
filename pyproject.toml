@@ -5,6 +5,50 @@ required-version = ">=0.16.7"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
+extend-select = [
+    "ASYNC",
+    "BLE",
+    "D",
+    "G",
+    "LOG",
+    "TRY",
+    "RSE",
+    "PT",
+    "RET",
+    "PIE",
+    "PERF",
+    "DTZ003",
+    "DTZ004",
+    "DTZ011",
+    "C90",
+]
+extend-ignore = [
+    "ASYNC109",
+    "ASYNC110",
+    "ASYNC240",
+    "D202",
+    "D203",
+    "D206",
+    "D213",
+    "D300",
+    "D406",
+    "D407",
+    "D417",
+    "LOG004",
+    "TRY003",
+    "PT011",
+    "PT018",
+]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 25
+
+[tool.ruff.lint.flake8-pytest-style]
+fixture-parentheses = false
+mark-parentheses = false
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
 
 # Keep import sorting aligned with Home Assistant Core's pyproject.toml.
 [tool.ruff.lint.isort]

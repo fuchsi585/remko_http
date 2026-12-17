@@ -2,6 +2,8 @@
 
 from collections import defaultdict
 
+import pytest
+
 from custom_components.remko_http.const import (
     BUTTONS,
     CONF_HOST,
@@ -18,7 +20,14 @@ from custom_components.remko_http.const import (
     get_register_ids,
 )
 from custom_components.remko_http.remko_enums import (
+    CirculationDemandState,
+    HeatingCircuitStatus,
+    HeatPumpLockSignal,
+    HeatPumpMode,
+    HeatPumpStatus,
     HeatPumpSubStatus,
+    IndexedStrEnum,
+    ModelType,
     RemkoDataType,
     ScaleType,
 )
@@ -164,11 +173,40 @@ def test_enum_decoders_round_trip() -> None:
     enum_types = {
         definition.option for definition in ALL_DEFINITIONS if definition.option
     }
+    enum_types.add(ModelType)
 
     for enum_type in enum_types:
         for member in enum_type:
+            assert isinstance(member.value, str)
+            assert enum_type(member.value) is member
             assert member.hex_value is not None
             assert enum_type.from_hex(member.hex_value) is member
+
+        assert enum_type.from_hex("ZZ") == "Status N/A: ZZ"
+
+
+@pytest.mark.parametrize(
+    "enum_type",
+    [
+        HeatingCircuitStatus,
+        HeatPumpStatus,
+        HeatPumpSubStatus,
+        HeatPumpMode,
+        HeatPumpLockSignal,
+        CirculationDemandState,
+    ],
+    ids=lambda enum_type: enum_type.__name__,
+)
+@pytest.mark.parametrize(
+    "raw_value",
+    ["-1", "FF", "ZZ"],
+    ids=["negative-index", "out-of-range", "invalid-hex"],
+)
+def test_indexed_enum_rejects_invalid_values(
+    enum_type: type[IndexedStrEnum], raw_value: str
+) -> None:
+    """Invalid register values must not resolve to an enum member."""
+    assert enum_type.from_hex(raw_value) == f"Status N/A: {raw_value}"
 
 
 def test_heat_pump_operating_states_match_remko_protocol() -> None:

@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+from string import Formatter
 from typing import Any
 
 import pytest
@@ -86,6 +87,34 @@ def test_invalid_diagnostic_ids_error_is_translated(language: str) -> None:
 
     assert source["error"]["invalid_diagnostic_ids"].strip()
     assert translation["error"]["invalid_diagnostic_ids"].strip()
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_exception_messages_are_translated(language: str) -> None:
+    """Every exception message must have the placeholders used by the integration."""
+    expected_placeholders = {
+        "cannot_connect": set(),
+        "write_failed": {"register_id", "key"},
+        "readback_missing": {"register_id"},
+        "readback_invalid": {"register_id", "value"},
+        "readback_mismatch": {"key", "register_id", "requested", "actual"},
+        "unsupported_room_climate_mode": {"hvac_mode"},
+    }
+    source = _load_json(INTEGRATION_DIR / "strings.json")["exceptions"]
+    translation = _load_json(INTEGRATION_DIR / "translations" / f"{language}.json")[
+        "exceptions"
+    ]
+
+    assert source.keys() == translation.keys() == expected_placeholders.keys()
+    for key, placeholders in expected_placeholders.items():
+        for messages in (source, translation):
+            message = messages[key]["message"]
+            assert message.strip()
+            assert {
+                field
+                for _, field, _, _ in Formatter().parse(message)
+                if field is not None
+            } == placeholders
 
 
 def test_entity_translation_keys_match_definitions() -> None:

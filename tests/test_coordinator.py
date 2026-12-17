@@ -9,7 +9,7 @@ from unittest.mock import AsyncMock, MagicMock
 from httpx import HTTPStatusError, RequestError
 import pytest
 
-from custom_components.remko_http.const import NUMBERS
+from custom_components.remko_http.const import DOMAIN, NUMBERS
 from custom_components.remko_http.coordinator import RemkoCoordinator
 from custom_components.remko_http.remko_enums import (
     CoordinatorSnapshot,
@@ -17,7 +17,7 @@ from custom_components.remko_http.remko_enums import (
     ModelType,
     OperatingState,
 )
-from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
 from homeassistant.util import dt as dt_util
 
 
@@ -91,9 +91,13 @@ async def test_setup_client_requests_retry_when_device_is_unreachable() -> None:
     post = AsyncMock(side_effect=RequestError("Timed out"))
     coordinator._session = MagicMock(post=post)
 
-    with pytest.raises(ConfigEntryNotReady, match="Unable to connect"):
+    with pytest.raises(ConfigEntryNotReady) as error:
         await coordinator.async_setup_client()
 
+    assert error.value.translation_domain == DOMAIN
+    assert error.value.translation_key == "cannot_connect"
+    assert error.value.translation_placeholders is None
+    assert isinstance(error.value.__cause__, RequestError)
     post.assert_awaited_once()
 
 
@@ -366,6 +370,75 @@ async def test_async_write_raw_pump_data() -> None:
         },
         timeout=15,
     )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("written", "readback", "translation_key", "placeholders"),
+    [
+        pytest.param(
+            False,
+            None,
+            "write_failed",
+            {"register_id": "1082", "key": "set_water_temp_req"},
+            id="write-failed",
+        ),
+        pytest.param(
+            True,
+            None,
+            "readback_missing",
+            {"register_id": "1082"},
+            id="missing-readback",
+        ),
+        pytest.param(
+            True,
+            "ZZ",
+            "readback_invalid",
+            {"register_id": "1082", "value": "ZZ"},
+            id="invalid-readback",
+        ),
+        pytest.param(
+            True,
+            "0000",
+            "readback_mismatch",
+            {
+                "register_id": "1082",
+                "key": "set_water_temp_req",
+                "requested": "40.0",
+                "actual": "0.0",
+            },
+            id="different-readback",
+        ),
+    ],
+)
+async def test_write_failures_are_translatable(
+    monkeypatch: pytest.MonkeyPatch,
+    written: bool,
+    readback: str | None,
+    translation_key: str,
+    placeholders: dict[str, str],
+) -> None:
+    """Report localized action errors and publish only verified values."""
+    coordinator = _coordinator()
+    coordinator.data = {}
+    definition = NUMBERS[1]
+    coordinator._async_write_raw_pump_data = AsyncMock(
+        return_value={"1082": "0190"} if written else None
+    )
+    coordinator._async_read_raw_pump_data = AsyncMock(
+        return_value={1082: readback} if readback is not None else None
+    )
+    monkeypatch.setattr(
+        "custom_components.remko_http.coordinator.SLEEP_TIME_AFTER_SET_REQ", 0
+    )
+
+    with pytest.raises(HomeAssistantError) as error:
+        await coordinator.async_write_to_pump(definition, 40.0)
+
+    assert error.value.translation_domain == DOMAIN
+    assert error.value.translation_key == translation_key
+    assert error.value.translation_placeholders == placeholders
+    assert coordinator.data == {}
 
 
 @pytest.mark.asyncio

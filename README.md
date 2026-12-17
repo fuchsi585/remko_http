@@ -246,12 +246,17 @@ The direct device counter is available separately as **Electrical energy
 
 ## Troubleshooting
 
+Control errors shown in the Home Assistant interface use the selected language
+when a translation is available. Technical log messages are in English.
+
 - **No connection:** Check power, the configured IP address, access to the local
   web interface, and firewall or VLAN rules.
 - **Missing or unavailable values:** Compare the model and firmware with the
   supported devices and check the Home Assistant logs. Individual parameters
   may depend on the model. An empty register response for one group leaves
   those values unavailable and polling continues with the remaining groups.
+- **Unknown status:** Invalid status codes, including negative values for
+  indexed statuses, are decoded as `Status N/A: <value>`.
 - **Hot water button unavailable:** Check the hot water request state, actual
   and target temperatures, and the hysteresis described above.
 
