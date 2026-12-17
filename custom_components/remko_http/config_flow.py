@@ -55,7 +55,7 @@ async def _async_probe_host(
         registers, _ = await async_read_device_info(
             client, f"http://{url_host}/cgi-bin/webapi.cgi"
         )
-    except HTTPError, InvalidURL, RemkoResponseError:
+    except (HTTPError, InvalidURL, RemkoResponseError):
         return "invalid_connection", None
 
     return None, normalize_serial_number(registers.get(HTTP_REQ_SERIAL_NUMBER))
