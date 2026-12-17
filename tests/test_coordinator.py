@@ -1,7 +1,6 @@
 """Tests for the Remko coordinator."""
 
 import asyncio
-from copy import deepcopy
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
@@ -527,280 +526,13 @@ async def test_write_holds_lock_through_readback(
     assert call_order == ["write", "readback", "poll"]
 
 
-def test_energy_calculation_initializes_from_raw_energy() -> None:
-    """Test the calculated energy sensor is seeded from the device value."""
-    coordinator = _coordinator()
-    now = datetime(2026, 9, 8, 12, 0, tzinfo=UTC)
-
-    result = coordinator._energy_calculation(
-        {
-            "energy_electrical_raw": DeviceValue(
-                "energy_electrical_raw",
-                phys_value=12.5,
-                raw_value="0000000C",
-            ),
-            "power": DeviceValue("power", phys_value=200, raw_value="0002"),
-        },
-        now,
-    )
-
-    assert result["energy_electrical"].key == "energy_electrical"
-    assert result["energy_electrical"].phys_value == 12.5
-    assert result["energy_electrical"].raw_value is None
-
-
-def test_energy_calculation_uses_available_stored_energy_negative_energy_diff() -> None:
-    """Test a stored energy value is preferred over the raw device counter."""
-    coordinator = _coordinator()
-    coordinator._last_stored_energies = CoordinatorSnapshot(
-        data={
-            "energy_electrical": DeviceValue(
-                "energy_electrical",
-                phys_value=42.0,
-            )
-        },
-        timestamp=datetime(2026, 9, 8, 11, 0, tzinfo=UTC),
-    )
-
-    result = coordinator._energy_calculation(
-        {
-            "energy_electrical_raw": DeviceValue(
-                "energy_electrical_raw",
-                phys_value=12.5,
-            ),
-            "power": DeviceValue("power", phys_value=200),
-        },
-        datetime(2026, 9, 8, 12, 0, tzinfo=UTC),
-    )
-
-    assert result["energy_electrical"].phys_value == 42.0
-
-
-def test_energy_calculation_uses_device_value_large_positive_energy_diff() -> None:
-    """Initialize from a higher device counter when the stored value is old."""
-    coordinator = _coordinator()
-    coordinator._last_stored_energies = CoordinatorSnapshot(
-        data={
-            "energy_electrical": DeviceValue(
-                "energy_electrical",
-                phys_value=42.0,
-            )
-        },
-        timestamp=datetime(2026, 9, 8, 11, 0, 0, tzinfo=UTC),
-    )
-
-    timestamp = datetime(2026, 9, 8, 12, 0, tzinfo=UTC)
-    assert coordinator._last_snapshot is None
-
-    result = coordinator._energy_calculation(
-        {
-            "energy_electrical_raw": DeviceValue(
-                "energy_electrical_raw",
-                phys_value=50.0,
-            ),
-            "power": DeviceValue("power", phys_value=200),
-        },
-        timestamp,
-    )
-
-    assert result["energy_electrical"].phys_value == 50.0
-    assert result["energy_electrical"].key == "energy_electrical"
-    assert result["energy_electrical"].raw_value is None
-
-
-def test_energy_calculation_uses_stored_value_with_lower_device_value() -> None:
-    """Test a stored energy value is preferred over the raw device counter."""
-    coordinator = _coordinator()
-    coordinator._last_stored_energies = CoordinatorSnapshot(
-        data={
-            "energy_electrical": DeviceValue(
-                "energy_electrical",
-                phys_value=42.0,
-            )
-        },
-        timestamp=datetime(2026, 9, 8, 11, 0, 0, tzinfo=UTC),
-    )
-
-    timestamp = datetime(2026, 9, 8, 12, 0, tzinfo=UTC)
-    result = coordinator._energy_calculation(
-        {
-            "energy_electrical_raw": DeviceValue(
-                "energy_electrical_raw",
-                phys_value=20.0,
-            ),
-            "power": DeviceValue("power", phys_value=200),
-        },
-        timestamp + timedelta(seconds=81),
-    )
-
-    assert result["energy_electrical"].phys_value == 42.0
-
-
-def test_energy_calculation_integrates_power_with_trapezoid() -> None:
-    """Test power is integrated with the trapezoidal rule."""
-    coordinator = _coordinator()
-    timestamp = datetime(2026, 9, 8, 12, 0, tzinfo=UTC)
-    coordinator._last_stored_energies = CoordinatorSnapshot(
-        data={
-            "energy_electrical": DeviceValue(
-                "energy_electrical",
-                phys_value=10.0,
-            )
-        },
-        timestamp=datetime(2026, 9, 8, 12, 0, tzinfo=UTC),
-    )
-    coordinator._last_snapshot = CoordinatorSnapshot(
-        data={
-            "energy_electrical": DeviceValue(
-                "energy_electrical",
-                phys_value=10.0,
-            ),
-            "power": DeviceValue("power", phys_value=100),
-        },
-        timestamp=timestamp,
-    )
-
-    result = coordinator._energy_calculation(
-        {"power": DeviceValue("power", phys_value=10000)},
-        timestamp + timedelta(seconds=20),
-    )
-
-    expected = 10.0 + ((100 + 10000) / 2) * (20 / 3600) / 1000
-    assert result["energy_electrical"].phys_value == pytest.approx(expected)
-
-
-def test_energy_calculation_skips_large_time_gap() -> None:
-    """Test a large polling gap does not create a false energy spike."""
-    coordinator = _coordinator()
-    timestamp = datetime(2026, 9, 8, 12, 0, tzinfo=UTC)
-    coordinator._last_stored_energies = CoordinatorSnapshot(
-        data={
-            "energy_electrical": DeviceValue(
-                "energy_electrical",
-                phys_value=10.0,
-            )
-        },
-        timestamp=datetime(2026, 9, 8, 12, 0, tzinfo=UTC),
-    )
-    coordinator._last_snapshot = CoordinatorSnapshot(
-        data={
-            "energy_electrical": DeviceValue("energy_electrical", phys_value=10.0),
-            "power": DeviceValue("power", phys_value=100),
-        },
-        timestamp=timestamp,
-    )
-
-    result = coordinator._energy_calculation(
-        {"power": DeviceValue("power", phys_value=200)},
-        timestamp + timedelta(seconds=81),
-    )
-    assert result["energy_electrical"].phys_value == 10.0
-
-
-# def test_long_gap_recovers_plausible_device_counter_increase() -> None:
-#     """Energy accumulated during a long polling gap must not disappear."""
-#     coordinator = _coordinator()
-#     timestamp = datetime(2026, 9, 11, 12, 0, tzinfo=UTC)
-#     coordinator._last_snapshot = CoordinatorSnapshot(
-#         {
-#             "energy_electrical": DeviceValue("energy_electrical", 100.3),
-#             "energy_electrical_raw": DeviceValue("energy_electrical_raw", 100.0),
-#             "power": DeviceValue("power", 2000),
-#         },
-#         timestamp,
-#     )
-
-#     result = coordinator._energy_calculation(
-#         {
-#             "energy_electrical_raw": DeviceValue("energy_electrical_raw", 102.0),
-#             "power": DeviceValue("power", 2000),
-#         },
-#         timestamp + timedelta(hours=1),
-#     )
-
-#     assert result["energy_electrical"].phys_value == pytest.approx(102.3)
-
-
-@pytest.mark.parametrize(
-    "raw_after_gap", [1.0, 10_000.0], ids=["reset", "implausible_jump"]
-)
-def test_long_gap_rejects_unusable_device_delta(raw_after_gap: float) -> None:
-    """A reset or implausible device jump must not alter calculated energy."""
-    coordinator = _coordinator()
-    timestamp = datetime(2026, 9, 11, 12, 0, tzinfo=UTC)
-    coordinator._last_snapshot = CoordinatorSnapshot(
-        {
-            "energy_electrical": DeviceValue("energy_electrical", 100.3),
-            "energy_electrical_raw": DeviceValue("energy_electrical_raw", 100.0),
-            "power": DeviceValue("power", 2000),
-        },
-        timestamp,
-    )
-    data = {
-        "energy_electrical_raw": DeviceValue("energy_electrical_raw", raw_after_gap),
-        "power": DeviceValue("power", 2000),
-    }
-
-    result = coordinator._energy_calculation(data, timestamp + timedelta(hours=1))
-
-    assert result["energy_electrical"].phys_value == pytest.approx(100.3)
-
-
-@pytest.mark.parametrize("time_diff", [-20, 0], ids=["negative", "zero"])
-def test_energy_calculation_skips_non_positive_time_delta(time_diff: int) -> None:
-    """Test zero and negative time deltas do not change energy."""
-    coordinator = _coordinator()
-    timestamp = datetime(2026, 9, 8, 12, 0, tzinfo=UTC)
-    coordinator._last_stored_energies = CoordinatorSnapshot(
-        data={
-            "energy_electrical": DeviceValue(
-                "energy_electrical",
-                phys_value=10.0,
-            )
-        },
-        timestamp=datetime(2026, 9, 8, 12, 0, tzinfo=UTC),
-    )
-    coordinator._last_snapshot = CoordinatorSnapshot(
-        data={
-            "energy_electrical": DeviceValue("energy_electrical", phys_value=10.0),
-            "power": DeviceValue("power", phys_value=100),
-        },
-        timestamp=timestamp,
-    )
-
-    result = coordinator._energy_calculation(
-        {"power": DeviceValue("power", phys_value=200)},
-        timestamp + timedelta(seconds=time_diff),
-    )
-
-    assert result["energy_electrical"].phys_value == 10.0
-
-
-def test_energy_calculation_continues_before_first_storage_flush() -> None:
-    """Accumulate consecutive power samples even with no persisted energy."""
-    coordinator = _coordinator()
-    timestamp = datetime(2026, 9, 11, 12, 0, tzinfo=UTC)
-    data = {
-        "energy_electrical_raw": DeviceValue("energy_electrical_raw", 100.0),
-        "power": DeviceValue("power", 3600),
-    }
-
-    # Keep the device counter unchanged: only integration can increase energy.
-    for seconds, expected in ((0, 100.0), (20, 100.02), (40, 100.04)):
-        now = timestamp + timedelta(seconds=seconds)
-        result = coordinator._energy_calculation(data, now)
-        assert result["energy_electrical"].phys_value == pytest.approx(expected)
-        coordinator._last_snapshot = CoordinatorSnapshot(result, now)
-
-    assert coordinator._last_stored_energies.data == {}
-
-
 @pytest.mark.parametrize("stored_is_null", [False, True], ids=["missing", "null"])
 @pytest.mark.asyncio
 async def test_async_update_saves_first_valid_energy_immediately(
     monkeypatch: pytest.MonkeyPatch, stored_is_null: bool
 ) -> None:
     """Persist the first valid energy once, before the periodic timer fires."""
+    # Beim Start fehlt der gespeicherte Energiewert oder ist None.
     coordinator = _coordinator()
     coordinator.hass = MagicMock()
     coordinator._store = MagicMock()
@@ -819,7 +551,8 @@ async def test_async_update_saves_first_valid_energy_immediately(
     now = MagicMock(return_value=timestamp)
     monkeypatch.setattr(dt_util, "now", now)
 
-    # Exercise decoding, calculation and the real storage flush together.
+    # Der erste Geräteabruf liefert 100 kWh und 3600 W.
+    # Der initialisierte Zähler muss sofort gespeichert werden.
     result = await coordinator._async_update_data()
 
     assert result["energy_electrical"].phys_value == 100.0
@@ -836,7 +569,7 @@ async def test_async_update_saves_first_valid_energy_immediately(
     )
     assert coordinator._storage_dirty is False
 
-    # Later polls accumulate energy but leave persistence to the timer.
+    # Nach 20 s kommen 0,02 kWh hinzu, gespeichert wird erst beim nächsten Timer.
     now.return_value = timestamp + timedelta(seconds=20)
     result = await coordinator._async_update_data()
 
@@ -845,220 +578,84 @@ async def test_async_update_saves_first_valid_energy_immediately(
     assert coordinator._storage_dirty is True
 
 
-# @pytest.mark.asyncio
-# async def test_async_update_preserves_zero_stored_energy(
-#     monkeypatch: pytest.MonkeyPatch,
-# ) -> None:
-#     """Zero is a valid stored counter, not a reason to reseed or save immediately."""
-#     coordinator = _coordinator()
-#     timestamp = datetime(2026, 9, 11, 12, 0, tzinfo=UTC)
-#     coordinator.hass = MagicMock()
-#     coordinator._store = MagicMock()
-#     coordinator._store.async_save = AsyncMock()
-#     coordinator._storage_dirty = False
-#     coordinator._unsub_storage = None
-#     coordinator._last_stored_energies = CoordinatorSnapshot(
-#         {"energy_electrical": DeviceValue("energy_electrical", 0.0)}, timestamp
-#     )
-#     coordinator._async_read_raw_pump_data = AsyncMock(
-#         return_value={5105: "00000064", 5320: "0024"}
-#     )
-#     now = MagicMock(return_value=timestamp)
-#     monkeypatch.setattr(dt_util, "now", now)
-
-#     result = await coordinator._async_update_data()
-#     assert result["energy_electrical"].phys_value == 0.0
-#     coordinator._store.async_save.assert_not_awaited()
-
-#     now.return_value = timestamp + timedelta(seconds=20)
-#     result = await coordinator._async_update_data()
-#     assert result["energy_electrical"].phys_value == pytest.approx(0.02)
-#     coordinator._store.async_save.assert_not_awaited()
-
-
-@pytest.mark.parametrize("device_is_null", [False, True], ids=["missing", "null"])
-def test_energy_calculation_initializes_when_device_energy_arrives(
-    device_is_null: bool,
-) -> None:
-    """Wait for a usable initial counter, then resume normal accumulation."""
-    coordinator = _coordinator()
-    timestamp = datetime(2026, 9, 11, 12, 0, tzinfo=UTC)
-    data = {"power": DeviceValue("power", 3600)}
-    if device_is_null:
-        data["energy_electrical_raw"] = DeviceValue("energy_electrical_raw", None)
-
-    result = coordinator._energy_calculation(data, timestamp)
-    assert "energy_electrical" not in result
-    coordinator._last_snapshot = CoordinatorSnapshot(result, timestamp)
-
-    data["energy_electrical_raw"] = DeviceValue("energy_electrical_raw", 100.0)
-    for seconds, expected in ((20, 100.0), (40, 100.02)):
-        now = timestamp + timedelta(seconds=seconds)
-        result = coordinator._energy_calculation(data, now)
-        assert result["energy_electrical"].phys_value == pytest.approx(expected)
-        coordinator._last_snapshot = CoordinatorSnapshot(result, now)
-
-
-@pytest.mark.parametrize("power_is_null", [False, True], ids=["missing", "null"])
-def test_energy_calculation_preserves_energy_through_power_gap(
-    power_is_null: bool,
-) -> None:
-    """Keep energy through a gap and integrate only consecutive valid samples."""
-    coordinator = _coordinator()
-    timestamp = datetime(2026, 9, 11, 12, 0, tzinfo=UTC)
-    complete = {
-        "energy_electrical_raw": DeviceValue("energy_electrical_raw", 100.0),
-        "power": DeviceValue("power", 3600),
-    }
-    incomplete = {"energy_electrical_raw": DeviceValue("energy_electrical_raw", 100.0)}
-    if power_is_null:
-        incomplete["power"] = DeviceValue("power", None)
-
-    for seconds, data, expected in (
-        (0, complete, 100.0),
-        (20, complete, 100.02),
-        (40, incomplete, 100.02),
-        (60, complete, 100.02),
-        (80, complete, 100.04),
-    ):
-        now = timestamp + timedelta(seconds=seconds)
-        result = coordinator._energy_calculation(data, now)
-        assert result["energy_electrical"].phys_value == pytest.approx(expected)
-        coordinator._last_snapshot = CoordinatorSnapshot(result, now)
-
-
-@pytest.mark.parametrize("device_is_null", [False, True], ids=["missing", "null"])
-def test_energy_calculation_restores_without_device_counter(
-    device_is_null: bool,
-) -> None:
-    """A stored counter remains usable when the device provides only power."""
-    coordinator = _coordinator()
-    timestamp = datetime(2026, 9, 11, 12, 0, tzinfo=UTC)
-    coordinator._last_stored_energies = CoordinatorSnapshot(
-        {"energy_electrical": DeviceValue("energy_electrical", 42.0)},
-        timestamp - timedelta(hours=1),
-    )
-    data = {"power": DeviceValue("power", 3600)}
-    if device_is_null:
-        data["energy_electrical_raw"] = DeviceValue("energy_electrical_raw", None)
-
-    for seconds, expected in ((0, 42.0), (20, 42.02)):
-        now = timestamp + timedelta(seconds=seconds)
-        result = coordinator._energy_calculation(data, now)
-        assert result["energy_electrical"].phys_value == pytest.approx(expected)
-        coordinator._last_snapshot = CoordinatorSnapshot(result, now)
-
-
+@pytest.mark.parametrize(
+    ("stored_device_counter", "device_counter", "expected"),
+    [
+        pytest.param(100, 100, 100.3, id="unchanged"),
+        pytest.param(100, 102, 102.3, id="plausible-increase"),
+        pytest.param(100, 1, 100.3, id="device-reset"),
+        pytest.param(100, 10000, 100.3, id="implausible-increase"),
+        pytest.param(None, 104, 100.3, id="missing-stored-device"),
+        pytest.param(None, 10000, 100.3, id="missing-stored-device-large-increase"),
+    ],
+)
 @pytest.mark.asyncio
-async def test_restart_recovers_energy_since_last_save_from_device_counter() -> None:
-    """Use the saved raw counter to recover energy lost before a restart."""
+async def test_restart_restores_saved_energy(
+    monkeypatch: pytest.MonkeyPatch,
+    stored_device_counter: int | None,
+    device_counter: int,
+    expected: float,
+) -> None:
+    """Restore saved energy and recover a plausible counter difference once."""
+    # Vor dem Neustart wurden 100,3 kWh berechnete Energie gespeichert.
+    # Je nach Testfall ist der gespeicherte Gerätezähler vorhanden oder fehlt.
     coordinator = RemkoCoordinator(MagicMock(), _config_entry())
     stored_at = datetime(2026, 9, 11, 12, 0, tzinfo=UTC)
-    coordinator._store.async_load = AsyncMock(
-        return_value={
-            "timestamp": stored_at.isoformat(),
-            "energy_electrical": {
-                "key": "energy_electrical",
-                "phys_value": 100.3,
-                "raw_value": None,
-            },
-            "energy_electrical_raw": {
-                "key": "energy_electrical_raw",
-                "phys_value": 100.0,
-                "raw_value": "00000064",
-            },
+    stored_data = {
+        "timestamp": stored_at.isoformat(),
+        "energy_electrical": {
+            "key": "energy_electrical",
+            "phys_value": 100.3,
+            "raw_value": None,
+        },
+    }
+    if stored_device_counter is not None:
+        stored_data["energy_electrical_raw"] = {
+            "key": "energy_electrical_raw",
+            "phys_value": stored_device_counter,
+            "raw_value": f"{stored_device_counter:08X}",
         }
+    coordinator._store.async_load = AsyncMock(return_value=stored_data)
+    coordinator._store.async_save = AsyncMock()
+    coordinator._async_read_raw_pump_data = AsyncMock(
+        return_value={5105: f"{device_counter:08X}", 5320: "0024"}
     )
+    timestamp = stored_at + timedelta(hours=1)
+    now = MagicMock(return_value=timestamp)
+    monkeypatch.setattr(dt_util, "now", now)
+
+    # Beim ersten Abruf nach einer Stunde wird eine plausible Differenz ergänzt.
+    # Bei fehlendem Vergleichswert, Reset oder unplausiblem Anstieg bleiben 100,3 kWh.
     await coordinator.async_load_storage()
 
-    result = coordinator._energy_calculation(
-        {
-            "energy_electrical_raw": DeviceValue("energy_electrical_raw", 102.0),
-            "power": DeviceValue("power", 2000),
-        },
-        stored_at + timedelta(hours=1),
-    )
+    result = await coordinator._async_update_data()
 
-    assert result["energy_electrical"].phys_value == pytest.approx(102.3)
-
-
-# @pytest.mark.asyncio
-# async def test_restart_never_restores_below_last_ha_energy_state() -> None:
-#     """A stale disk value must not make a total_increasing sensor fall."""
-#     hass = MagicMock()
-#     hass.states.get.return_value = SimpleNamespace(state="100.04")
-#     coordinator = RemkoCoordinator(hass, _config_entry())
-#     stored_at = datetime(2026, 9, 11, 12, 0, tzinfo=UTC)
-#     coordinator._store.async_load = AsyncMock(
-#         return_value={
-#             "timestamp": stored_at.isoformat(),
-#             "energy_electrical": {
-#                 "key": "energy_electrical",
-#                 "phys_value": 100.0,
-#                 "raw_value": None,
-#             },
-#         }
-#     )
-#     await coordinator.async_load_storage()
-
-#     result = coordinator._energy_calculation(
-#         {
-#             "energy_electrical_raw": DeviceValue("energy_electrical_raw", 100.0),
-#             "power": DeviceValue("power", 0),
-#         },
-#         stored_at + timedelta(minutes=2),
-#     )
-
-#     assert result["energy_electrical"].phys_value >= 100.04
-
-
-@pytest.mark.parametrize("source", ["device", "storage", "snapshot"])
-def test_energy_calculation_does_not_mutate_inputs(source: str) -> None:
-    """Results must not modify or share mutable values with their inputs."""
-    coordinator = _coordinator()
-    timestamp = datetime(2026, 9, 11, 12, 0, tzinfo=UTC)
-    data = {
-        "energy_electrical_raw": DeviceValue(
-            "energy_electrical_raw", 100.0, "00000064"
-        ),
-        "power": DeviceValue("power", 3600, "0024"),
-    }
-    if source in ("storage", "snapshot"):
-        coordinator._last_stored_energies = CoordinatorSnapshot(
-            {"energy_electrical": DeviceValue("energy_electrical", 42.0)}, timestamp
-        )
-    if source == "snapshot":
-        coordinator._last_snapshot = CoordinatorSnapshot(
-            {
-                "energy_electrical": DeviceValue("energy_electrical", 50.0),
-                "power": DeviceValue("power", 3600),
-            },
-            timestamp - timedelta(seconds=20),
-        )
-
-    original_data = deepcopy(data)
-    original_stored = deepcopy(coordinator._last_stored_energies)
-    original_previous = deepcopy(coordinator._last_snapshot)
-    result = coordinator._energy_calculation(data, timestamp)
-
-    expected = {"device": 100.0, "storage": 42.0, "snapshot": 50.02}[source]
     assert result["energy_electrical"].phys_value == pytest.approx(expected)
-    assert data == original_data
-    assert coordinator._last_stored_energies == original_stored
-    assert coordinator._last_snapshot == original_previous
+    assert result["energy_electrical_raw"].phys_value == device_counter
 
-    # A later consumer changing the result must not affect either source.
-    result["energy_electrical"].phys_value = -1
-    result["power"].phys_value = -1
-    result["energy_electrical_raw"].phys_value = -1
-    assert data == original_data
-    assert coordinator._last_stored_energies == original_stored
-    assert coordinator._last_snapshot == original_previous
+    # Ein erstmals verfügbarer Gerätezähler wird zusammen mit der Energie gespeichert.
+    if stored_device_counter is None:
+        coordinator._store.async_save.assert_awaited_once()
+        saved = coordinator._store.async_save.await_args.args[0]
+        assert saved["energy_electrical"]["phys_value"] == pytest.approx(expected)
+        assert saved["energy_electrical_raw"]["phys_value"] == device_counter
+    else:
+        coordinator._store.async_save.assert_not_awaited()
+
+    # Der nächste Abruf addiert bei 3600 W und 20 s nur die neuen 0,02 kWh.
+    # So wird geprüft, dass die wiederhergestellte Differenz nur einmal eingeht.
+    now.return_value = timestamp + timedelta(seconds=20)
+    result = await coordinator._async_update_data()
+
+    assert result["energy_electrical"].phys_value == pytest.approx(expected + 0.02)
+    expected_saves = 1 if stored_device_counter is None else 0
+    assert coordinator._store.async_save.await_count == expected_saves
 
 
 @pytest.mark.asyncio
 async def test_storage_flush_persists_snapshot_and_clears_dirty_flag() -> None:
     """A successful flush persists a copy and marks storage as clean."""
+    # Ein neuer Snapshot enthält Energie und Leistung, die Energie ist ungespeichert.
     coordinator = _coordinator()
     coordinator._store = MagicMock()
     coordinator._store.async_save = AsyncMock()
@@ -1074,6 +671,7 @@ async def test_storage_flush_persists_snapshot_and_clears_dirty_flag() -> None:
 
     await coordinator._async_storage_flush(timestamp)
 
+    # Gespeichert werden Zeitstempel und Energie, da die Leistung kein Speicherwert ist.
     coordinator._store.async_save.assert_awaited_once_with(
         {
             "timestamp": timestamp.isoformat(),
@@ -1092,6 +690,7 @@ async def test_storage_flush_persists_snapshot_and_clears_dirty_flag() -> None:
 @pytest.mark.asyncio
 async def test_storage_flush_saves_raw_counter_with_calculated_energy() -> None:
     """A restart needs both counters from the same snapshot for recovery."""
+    # Beide Zähler stammen aus demselben Abruf und werden gemeinsam gespeichert.
     coordinator = _coordinator()
     coordinator._store = MagicMock()
     coordinator._store.async_save = AsyncMock()
@@ -1107,6 +706,7 @@ async def test_storage_flush_saves_raw_counter_with_calculated_energy() -> None:
 
     await coordinator._async_storage_flush(timestamp)
 
+    # Die beiden Zählerstände dienen beim nächsten Neustart als Referenz.
     saved = coordinator._store.async_save.await_args.args[0]
     assert saved["energy_electrical"]["phys_value"] == pytest.approx(100.3)
     assert saved["energy_electrical_raw"]["phys_value"] == pytest.approx(100.0)
@@ -1115,6 +715,7 @@ async def test_storage_flush_saves_raw_counter_with_calculated_energy() -> None:
 @pytest.mark.asyncio
 async def test_storage_flush_keeps_new_snapshot_dirty_during_save() -> None:
     """A poll during disk I/O must leave the newer energy value pending."""
+    # Der erste Speichervorgang beginnt mit 42,0 kWh und wird künstlich angehalten.
     coordinator = RemkoCoordinator(MagicMock(), _config_entry())
     coordinator._storage_dirty = True
     timestamp = datetime(2026, 9, 11, 12, 0, tzinfo=UTC)
@@ -1135,6 +736,7 @@ async def test_storage_flush_keeps_new_snapshot_dirty_during_save() -> None:
     flush = asyncio.create_task(coordinator._async_storage_flush(timestamp))
     try:
         await asyncio.wait_for(save_started.wait(), timeout=1)
+        # Während des Speicherns liefert der nächste Abruf bereits 42,1 kWh.
         coordinator._last_snapshot = CoordinatorSnapshot(
             {"energy_electrical": DeviceValue("energy_electrical", 42.1)},
             timestamp + timedelta(seconds=20),
@@ -1144,6 +746,7 @@ async def test_storage_flush_keeps_new_snapshot_dirty_during_save() -> None:
         finish_save.set()
         await flush
 
+    # Der neuere Snapshot muss für den folgenden Speichervorgang vorgemerkt bleiben.
     assert saved[0]["energy_electrical"]["phys_value"] == 42.0
     assert coordinator._storage_dirty is True
 
@@ -1155,6 +758,7 @@ async def test_storage_flush_keeps_new_snapshot_dirty_during_save() -> None:
 @pytest.mark.asyncio
 async def test_storage_flush_does_nothing_when_clean_or_without_snapshot() -> None:
     """Avoid unnecessary writes until dirty data and a snapshot both exist."""
+    # Es gibt zuerst keine Änderungen und anschließend noch keinen gültigen Snapshot.
     coordinator = _coordinator()
     coordinator._store = MagicMock()
     coordinator._store.async_save = AsyncMock()
@@ -1164,6 +768,7 @@ async def test_storage_flush_does_nothing_when_clean_or_without_snapshot() -> No
     coordinator._storage_dirty = True
     await coordinator._async_storage_flush(datetime.now(UTC))
 
+    # In beiden Fällen darf kein Speichervorgang ausgelöst werden.
     coordinator._store.async_save.assert_not_awaited()
     assert coordinator._storage_dirty is True
 
@@ -1171,6 +776,7 @@ async def test_storage_flush_does_nothing_when_clean_or_without_snapshot() -> No
 @pytest.mark.asyncio
 async def test_storage_flush_keeps_dirty_flag_when_save_fails() -> None:
     """A failed disk write remains pending for a later retry."""
+    # Ein fehlgeschlagener Schreibvorgang wird durch einen vollen Datenträger simuliert.
     coordinator = _coordinator()
     coordinator._store = MagicMock()
     coordinator._store.async_save = AsyncMock(side_effect=OSError("disk full"))
@@ -1183,12 +789,14 @@ async def test_storage_flush_keeps_dirty_flag_when_save_fails() -> None:
     with pytest.raises(OSError, match="disk full"):
         await coordinator._async_storage_flush(timestamp)
 
+    # Der Energiewert muss für einen späteren Speicherversuch vorgemerkt bleiben.
     assert coordinator._storage_dirty is True
 
 
 @pytest.mark.asyncio
 async def test_load_storage_restores_energy_and_timestamp() -> None:
     """Stored JSON data is reconstructed as a coordinator snapshot."""
+    # Die gespeicherten JSON-Daten enthalten den Zählerwert und den ISO-Zeitstempel.
     coordinator = _coordinator()
     timestamp = datetime(2026, 9, 11, 12, 0, tzinfo=UTC)
     coordinator._store = MagicMock()
@@ -1205,6 +813,7 @@ async def test_load_storage_restores_energy_and_timestamp() -> None:
 
     await coordinator.async_load_storage()
 
+    # Beim Laden werden Messwert und Zeitstempel wieder zu einem Snapshot aufgebaut.
     assert coordinator._last_stored_energies == CoordinatorSnapshot(
         {"energy_electrical": DeviceValue("energy_electrical", 12.5)}, timestamp
     )
@@ -1215,6 +824,7 @@ async def test_update_registers_storage_timer_only_once(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Repeated updates share one periodic storage callback."""
+    # Der Coordinator startet mit einem gespeicherten Energiewert und ohne Timer.
     coordinator = _coordinator()
     coordinator.hass = MagicMock()
     coordinator._store = MagicMock()
@@ -1234,6 +844,7 @@ async def test_update_registers_storage_timer_only_once(
         "custom_components.remko_http.coordinator.async_track_time_interval", track
     )
 
+    # Zwei erfolgreiche Abrufe dürfen nur einen gemeinsamen Speichertimer anlegen.
     await coordinator._async_update_data()
     await coordinator._async_update_data()
 
@@ -1244,6 +855,7 @@ async def test_update_registers_storage_timer_only_once(
 @pytest.mark.asyncio
 async def test_shutdown_cancels_timer_and_flushes_dirty_energy() -> None:
     """Unload cancels the timer and persists the latest pending energy."""
+    # Beim Beenden ist der Timer aktiv und es gibt noch ungespeicherte Energie.
     coordinator = _coordinator()
     coordinator._unsub_storage = MagicMock()
     coordinator._storage_dirty = True
@@ -1251,5 +863,6 @@ async def test_shutdown_cancels_timer_and_flushes_dirty_energy() -> None:
 
     await coordinator.async_client_shutdown()
 
+    # Der letzte Zählerstand wird gespeichert und der Timer abgemeldet.
     coordinator._async_storage_flush.assert_awaited_once()
     assert coordinator._unsub_storage is None

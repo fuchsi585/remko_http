@@ -239,8 +239,10 @@ times the polling interval are not filled during normal operation.
 Counter readings are saved on the first valid update, then every three polling
 intervals and on normal shutdown. At the default interval, this is every
 60 seconds. After a restart, a plausible change in the device counter since
-the last save is added once. Because the device counter advances in 1 kWh
-steps, unsaved consumption may be lost after an unexpected restart.
+the last save is added once if both the saved and current device counters are
+available. If either counter is missing, the stored calculated energy is
+retained. Because the device counter advances in 1 kWh steps and may be
+missing, unsaved consumption may be lost after an unexpected restart.
 The direct device counter is available separately as **Electrical energy
 (Device)**.
 

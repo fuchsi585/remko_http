@@ -86,5 +86,7 @@ behavior. Integration code lives in `custom_components/remko_http/`.
 - Limit dependency bump PRs to changes required by the bump.
 - Mark breaking changes in the PR. Describe which existing installations are
   affected and any steps users need to take when upgrading.
-- A release tag must match the manifest version and point to a commit in the
-  history of `main`.
+- A release tag must point to a commit in the history of `main`. For beta tags,
+  the numeric version must match the manifest version (e.g. `1.8.0-beta.4`
+  uses manifest version `1.8.0`). Other release tags must match the manifest
+  version.
