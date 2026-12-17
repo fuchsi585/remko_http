@@ -141,8 +141,23 @@ homeassistant_exceptions = types.ModuleType("homeassistant.exceptions")
 class HomeAssistantError(Exception):
     """Minimal HomeAssistantError stub."""
 
+    def __init__(
+        self,
+        *args: object,
+        translation_domain: str | None = None,
+        translation_key: str | None = None,
+        translation_placeholders: dict[str, str] | None = None,
+    ) -> None:
+        """Store translation metadata supplied by the integration."""
+        if not args and translation_domain and translation_key:
+            args = (translation_key,)
+        super().__init__(*args)
+        self.translation_domain = translation_domain
+        self.translation_key = translation_key
+        self.translation_placeholders = translation_placeholders
 
-class ConfigEntryNotReady(Exception):
+
+class ConfigEntryNotReady(HomeAssistantError):
     """Minimal ConfigEntryNotReady stub."""
 
 
@@ -268,9 +283,8 @@ homeassistant_update_coordinator.CoordinatorEntity = CoordinatorEntity
 homeassistant_httpx_client = types.ModuleType("homeassistant.helpers.httpx_client")
 
 
-def get_async_client(*args, **kwargs):
-    """Return a minimal HTTP client stub."""
-    return None
+def get_async_client(*args: object, **kwargs: object) -> None:
+    """Return None until a test supplies an HTTP client."""
 
 
 homeassistant_httpx_client.get_async_client = get_async_client

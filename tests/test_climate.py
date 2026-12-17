@@ -7,7 +7,7 @@ import pytest
 import pytest_asyncio
 
 from custom_components.remko_http.climate import RemkoClimate, async_setup_entry
-from custom_components.remko_http.const import NUMBERS, SELECTORS
+from custom_components.remko_http.const import DOMAIN, NUMBERS, SELECTORS
 from custom_components.remko_http.remko_enums import DeviceValue, RoomClimateMode
 from homeassistant.components.climate import (
     ATTR_HVAC_MODE,
@@ -136,11 +136,16 @@ async def test_climate_set_temperature_can_also_change_mode(climate) -> None:
 
 
 @pytest.mark.asyncio
-async def test_climate_rejects_an_unsupported_mode(climate) -> None:
+async def test_climate_rejects_an_unsupported_mode(
+    climate: tuple[SimpleNamespace, RemkoClimate],
+) -> None:
     """Verify that an unsupported HVAC mode is rejected before any write."""
     coordinator, entity = climate
 
-    with pytest.raises(ServiceValidationError, match="Unsupported room climate mode"):
+    with pytest.raises(ServiceValidationError) as error:
         await entity.async_set_hvac_mode(HVACMode.DRY)
 
+    assert error.value.translation_domain == DOMAIN
+    assert error.value.translation_key == "unsupported_room_climate_mode"
+    assert error.value.translation_placeholders == {"hvac_mode": "dry"}
     coordinator.async_write_to_pump.assert_not_awaited()

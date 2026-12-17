@@ -107,6 +107,7 @@ def temperature_hysterese(
 
 
 def parse_diagnostic_ids(register_ids_as_str: str) -> tuple[int, ...]:
+    """Parse comma-separated register IDs, skipping invalid entries."""
     result: list = []
     register_ids = register_ids_as_str.split(",")
 

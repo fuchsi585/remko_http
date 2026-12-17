@@ -1,4 +1,24 @@
 {
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Impossible de se connecter à la pompe à chaleur REMKO."
+    },
+    "write_failed": {
+      "message": "Impossible d'écrire dans le registre {register_id} ({key})."
+    },
+    "readback_missing": {
+      "message": "Valeur de relecture manquante ou non valide pour le registre {register_id}."
+    },
+    "readback_invalid": {
+      "message": "Valeur de relecture non valide pour le registre {register_id} : {value}."
+    },
+    "readback_mismatch": {
+      "message": "Pour {key} (registre {register_id}), la valeur {requested} a été demandée, mais la relecture a renvoyé {actual}."
+    },
+    "unsupported_room_climate_mode": {
+      "message": "Mode de régulation ambiante non pris en charge : {hvac_mode}."
+    }
+  },
   "config": {
     "step": {
       "user": {

@@ -25,49 +25,47 @@ class CoordinatorSnapshot:
     timestamp: datetime | None
 
 
-class ModelType(StrEnum):
-    """Identify the heat pump model reported by the controller."""
+class MappedStrEnum(StrEnum):
+    """Represent enum values with explicit register codes."""
 
-    CODING_ERROR = "error"
-    HTS_130 = "HTS 130"
-    WKF_70_F = "WKF 70 (F)"
-    WKF_85_A = "WKF 85 (A)"
-    WKF_180_C = "WKF 180 (C)"
-    WKF_120_C = "WKF 120 (C)"
-    WKF_180_F = "WKF 180 (F)"
-    WKF_120_F = "WKF 120 (F)"
-    WKF_120_DUO = "WKF 120 Duo"
-    WKF_180_DUO = "WKF 180 Duo"
-    NO_NAME = "Unknown Model"
+    _hex_value: str
+
+    def __new__(cls, value: str, hex_value: str) -> Self:
+        """Create a string enum member with its register code."""
+        member = str.__new__(cls, value)
+        member._value_ = value
+        member._hex_value = hex_value
+        return member
 
     @property
-    def hex_value(self) -> str | None:
-        """Return the hexadecimal register code for this model."""
-        try:
-            return {
-                ModelType.CODING_ERROR: "00",
-                ModelType.WKF_70_F: "06",
-                ModelType.WKF_85_A: "07",
-                ModelType.WKF_180_C: "08",
-                ModelType.WKF_120_C: "09",
-                ModelType.WKF_180_F: "0A",
-                ModelType.WKF_120_F: "0B",
-                ModelType.HTS_130: "11",
-                ModelType.WKF_120_DUO: "FD",
-                ModelType.WKF_180_DUO: "FE",
-                ModelType.NO_NAME: "FF",
-            }[self]
-        except KeyError:
-            return None
+    def hex_value(self) -> str:
+        """Return the hexadecimal register code."""
+        return self._hex_value
 
     @classmethod
     def from_hex(cls, value: str) -> Self | str:
-        """Decode the model or return an unknown-status message."""
-        for state in cls:
-            if state.hex_value == value:
-                return state
+        """Decode a register value or return an unknown-status message."""
+        for member in cls:
+            if member.hex_value == value:
+                return member
 
         return f"Status N/A: {value}"
+
+
+class ModelType(MappedStrEnum):
+    """Identify the heat pump model reported by the controller."""
+
+    CODING_ERROR = ("error", "00")
+    HTS_130 = ("HTS 130", "11")
+    WKF_70_F = ("WKF 70 (F)", "06")
+    WKF_85_A = ("WKF 85 (A)", "07")
+    WKF_180_C = ("WKF 180 (C)", "08")
+    WKF_120_C = ("WKF 120 (C)", "09")
+    WKF_180_F = ("WKF 180 (F)", "0A")
+    WKF_120_F = ("WKF 120 (F)", "0B")
+    WKF_120_DUO = ("WKF 120 Duo", "FD")
+    WKF_180_DUO = ("WKF 180 Duo", "FE")
+    NO_NAME = ("Unknown Model", "FF")
 
 
 class RemkoDataType(Enum):
@@ -114,139 +112,69 @@ class ScaleType(StrEnum):
         }[self]
 
 
-class RoomClimateMode(StrEnum):
+class RoomClimateMode(MappedStrEnum):
     """Represent the selectable modes of the room climate control."""
 
-    AUTO = "auto"
-    HEATING = "heating"
-    STANDBY = "standby"
-    COOLING = "cooling"
-
-    @property
-    def hex_value(self) -> str | None:
-        """Return the hexadecimal register code for this room climate mode."""
-        try:
-            return {
-                RoomClimateMode.AUTO: "01",
-                RoomClimateMode.HEATING: "02",
-                RoomClimateMode.STANDBY: "03",
-                RoomClimateMode.COOLING: "04",
-            }[self]
-        except KeyError:
-            return None
-
-    @classmethod
-    def from_hex(cls, value: str) -> Self | str:
-        """Decode the room climate mode or return an unknown-status message."""
-        for state in cls:
-            if state.hex_value == value:
-                return state
-
-        return f"Status N/A: {value}"
+    AUTO = ("auto", "01")
+    HEATING = ("heating", "02")
+    STANDBY = ("standby", "03")
+    COOLING = ("cooling", "04")
 
 
-class HotWaterReqState(StrEnum):
+class HotWaterReqState(MappedStrEnum):
     """Indicate whether domestic hot water is being requested."""
 
-    STANDBY = "standby"
-    ACTIVE = "active"
-
-    @property
-    def hex_value(self) -> str | None:
-        """Return the hexadecimal register code for this hot water request state."""
-        try:
-            return {
-                HotWaterReqState.STANDBY: "00",
-                HotWaterReqState.ACTIVE: "01",
-            }[self]
-        except KeyError:
-            return None
-
-    @classmethod
-    def from_hex(cls, value: str) -> Self | str:
-        """Decode the hot water request state or return an unknown-status message."""
-        for state in cls:
-            if state.hex_value == value:
-                return state
-
-        return f"Status N/A: {value}"
+    STANDBY = ("standby", "00")
+    ACTIVE = ("active", "01")
 
 
-class SwitchState(StrEnum):
+class SwitchState(MappedStrEnum):
     """Represent the on and off values of a binary register."""
 
-    OFF = "off"
-    ON = "on"
-
-    @property
-    def hex_value(self) -> str | None:
-        """Return the hexadecimal register code for this switch state."""
-        try:
-            return {
-                SwitchState.OFF: "00",
-                SwitchState.ON: "01",
-            }[self]
-        except KeyError:
-            return None
-
-    @classmethod
-    def from_hex(cls, value: str) -> Self | str:
-        """Decode the switch state or return an unknown-status message."""
-        for state in cls:
-            if state.hex_value == value:
-                return state
-
-        return f"Status N/A: {value}"
+    OFF = ("off", "00")
+    ON = ("on", "01")
 
 
-class OperatingState(StrEnum):
+class OperatingState(MappedStrEnum):
     """Represent the current operating state reported by the controller."""
 
-    UNKNOWN = "unknown"
-    FAULT = "fault"
-    DEFROST = "defrosting"
-    DEFROSTBUFFER = "defrost_buffer"
-    DHWBUFFER = "dhw_buffer"
-    ENERGYSTORAGE = "energy_storage"
-    HEATING = "heating"
-    COOLING = "cooling"
-    CIRCULATION = "circulation"
-    STANDBY = "standby"
-    FROSTPROTECT = "frost_protection"
-    READY = "ready"
+    UNKNOWN = ("unknown", "00")
+    FAULT = ("fault", "01")
+    DEFROST = ("defrosting", "02")
+    DEFROSTBUFFER = ("defrost_buffer", "03")
+    DHWBUFFER = ("dhw_buffer", "04")
+    ENERGYSTORAGE = ("energy_storage", "05")
+    HEATING = ("heating", "06")
+    COOLING = ("cooling", "07")
+    CIRCULATION = ("circulation", "09")
+    STANDBY = ("standby", "0A")
+    FROSTPROTECT = ("frost_protection", "0C")
+    READY = ("ready", "40")
+
+
+class IndexedStrEnum(StrEnum):
+    """Represent enum values using their zero-based register index."""
 
     @property
-    def hex_value(self) -> str | None:
-        """Return the hexadecimal register code for this operating state."""
-        try:
-            return {
-                OperatingState.UNKNOWN: "00",
-                OperatingState.FAULT: "01",
-                OperatingState.DEFROST: "02",
-                OperatingState.DEFROSTBUFFER: "03",
-                OperatingState.DHWBUFFER: "04",
-                OperatingState.ENERGYSTORAGE: "05",
-                OperatingState.HEATING: "06",
-                OperatingState.COOLING: "07",
-                OperatingState.CIRCULATION: "09",
-                OperatingState.STANDBY: "0A",
-                OperatingState.FROSTPROTECT: "0C",
-                OperatingState.READY: "40",
-            }[self]
-        except KeyError:
-            return None
+    def hex_value(self) -> str:
+        """Return the hexadecimal register code."""
+        return f"{list(type(self)).index(self):02X}"
 
     @classmethod
     def from_hex(cls, value: str) -> Self | str:
-        """Decode the operating state or return an unknown-status message."""
-        for state in cls:
-            if state.hex_value == value:
-                return state
+        """Decode a register value or return an unknown-status message."""
+        try:
+            index = int(value, 16)
+        except ValueError:
+            return f"Status N/A: {value}"
+
+        if 0 <= index < len(cls):
+            return list(cls)[index]
 
         return f"Status N/A: {value}"
 
 
-class HeatingCircuitStatus(StrEnum):
+class HeatingCircuitStatus(IndexedStrEnum):
     """Represent the operating status of a heating circuit."""
 
     AUTO = "auto"
@@ -255,21 +183,8 @@ class HeatingCircuitStatus(StrEnum):
     ECO = "eco"
     PROTECTION = "protection"
 
-    @property
-    def hex_value(self) -> str:
-        """Return the hexadecimal register code for this heating circuit status."""
-        return f"{list(type(self)).index(self):02X}"
 
-    @classmethod
-    def from_hex(cls, value: str) -> Self | str:
-        """Decode the heating circuit status or return an unknown-status message."""
-        try:
-            return list(cls)[int(value, 16)]
-        except (IndexError, ValueError):
-            return f"Status N/A: {value}"
-
-
-class HeatPumpStatus(StrEnum):
+class HeatPumpStatus(IndexedStrEnum):
     """Represent the main status of the heat pump."""
 
     READY = "ready"
@@ -279,21 +194,8 @@ class HeatPumpStatus(StrEnum):
     LOCKED = "locked"
     DISABLED = "disabled"
 
-    @property
-    def hex_value(self) -> str:
-        """Return the hexadecimal register code for this heat pump status."""
-        return f"{list(type(self)).index(self):02X}"
 
-    @classmethod
-    def from_hex(cls, value: str) -> Self | str:
-        """Decode the heat pump status or return an unknown-status message."""
-        try:
-            return list(cls)[int(value, 16)]
-        except (IndexError, ValueError):
-            return f"Status N/A: {value}"
-
-
-class HeatPumpSubStatus(StrEnum):
+class HeatPumpSubStatus(IndexedStrEnum):
     """Represent the detailed operating status of the heat pump."""
 
     OFF = "off"
@@ -310,76 +212,24 @@ class HeatPumpSubStatus(StrEnum):
     START = "start"
     EVU_BLOCK = "evu_block"
 
-    @property
-    def hex_value(self) -> str:
-        """Return the hexadecimal register code for this heat pump substatus."""
-        return f"{list(type(self)).index(self):02X}"
 
-    @classmethod
-    def from_hex(cls, value: str) -> Self | str:
-        """Decode the heat pump substatus or return an unknown-status message."""
-        try:
-            return list(cls)[int(value, 16)]
-        except (IndexError, ValueError):
-            return f"Status N/A: {value}"
-
-
-class HeatPumpMode(StrEnum):
+class HeatPumpMode(IndexedStrEnum):
     """Distinguish the heat pump's heating and cooling modes."""
 
     COOLING = "cooling"
     HEATING = "heating"
 
-    @property
-    def hex_value(self) -> str:
-        """Return the hexadecimal register code for this heat pump mode."""
-        return f"{list(type(self)).index(self):02X}"
 
-    @classmethod
-    def from_hex(cls, value: str) -> Self | str:
-        """Decode the heat pump mode or return an unknown-status message."""
-        try:
-            return list(cls)[int(value, 16)]
-        except (IndexError, ValueError):
-            return f"Status N/A: {value}"
-
-
-class HeatPumpLockSignal(StrEnum):
+class HeatPumpLockSignal(IndexedStrEnum):
     """Indicate whether the heat pump is blocked or released."""
 
     BLOCKED = "blocked"
     RELEASED = "released"
 
-    @property
-    def hex_value(self) -> str:
-        """Return the hexadecimal register code for this lock signal."""
-        return f"{list(type(self)).index(self):02X}"
 
-    @classmethod
-    def from_hex(cls, value: str) -> Self | str:
-        """Decode the lock signal or return an unknown-status message."""
-        try:
-            return list(cls)[int(value, 16)]
-        except (IndexError, ValueError):
-            return f"Status N/A: {value}"
-
-
-class CirculationDemandState(StrEnum):
+class CirculationDemandState(IndexedStrEnum):
     """Represent the state of the domestic hot water circulation request."""
 
     STANDBY = "standby"
     ACTIVE = "active"
     BLOCKED = "blocked"
-
-    @property
-    def hex_value(self) -> str:
-        """Return the hexadecimal register code for this circulation demand state."""
-        return f"{list(type(self)).index(self):02X}"
-
-    @classmethod
-    def from_hex(cls, value: str) -> Self | str:
-        """Decode the circulation demand state or return an unknown-status message."""
-        try:
-            return list(cls)[int(value, 16)]
-        except (IndexError, ValueError):
-            return f"Status N/A: {value}"

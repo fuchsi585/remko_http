@@ -1,4 +1,24 @@
 {
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Unable to connect to the REMKO heat pump."
+    },
+    "write_failed": {
+      "message": "Unable to write register {register_id} ({key})."
+    },
+    "readback_missing": {
+      "message": "Missing or invalid readback for register {register_id}."
+    },
+    "readback_invalid": {
+      "message": "Invalid readback for register {register_id}: {value}."
+    },
+    "readback_mismatch": {
+      "message": "Requested {key} (register {register_id}) value {requested}, but read back {actual}."
+    },
+    "unsupported_room_climate_mode": {
+      "message": "Unsupported room climate mode: {hvac_mode}."
+    }
+  },
   "config": {
     "step": {
       "user": {

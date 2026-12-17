@@ -1,4 +1,24 @@
 {
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Verbindung zur REMKO-Wärmepumpe nicht möglich."
+    },
+    "write_failed": {
+      "message": "Register {register_id} ({key}) konnte nicht geschrieben werden."
+    },
+    "readback_missing": {
+      "message": "Beim Rücklesen von Register {register_id} fehlt der Wert oder er ist ungültig."
+    },
+    "readback_invalid": {
+      "message": "Beim Rücklesen von Register {register_id} wurde ein ungültiger Wert empfangen: {value}."
+    },
+    "readback_mismatch": {
+      "message": "Für {key} (Register {register_id}) wurde der Wert {requested} angefordert, aber {actual} zurückgelesen."
+    },
+    "unsupported_room_climate_mode": {
+      "message": "Nicht unterstützter Raumklimamodus: {hvac_mode}."
+    }
+  },
   "config": {
     "step": {
       "user": {

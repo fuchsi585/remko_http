@@ -1,4 +1,24 @@
 {
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Kan geen verbinding maken met de REMKO-warmtepomp."
+    },
+    "write_failed": {
+      "message": "Kan niet naar register {register_id} ({key}) schrijven."
+    },
+    "readback_missing": {
+      "message": "Bij het teruglezen van register {register_id} ontbreekt de waarde of is deze ongeldig."
+    },
+    "readback_invalid": {
+      "message": "Bij het teruglezen van register {register_id} is een ongeldige waarde ontvangen: {value}."
+    },
+    "readback_mismatch": {
+      "message": "Voor {key} (register {register_id}) is de waarde {requested} aangevraagd, maar {actual} is teruggelezen."
+    },
+    "unsupported_room_climate_mode": {
+      "message": "Niet-ondersteunde ruimteklimaatmodus: {hvac_mode}."
+    }
+  },
   "config": {
     "step": {
       "user": {
