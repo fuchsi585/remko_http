@@ -239,5 +239,3 @@ def test_energy_sensor_dependencies_are_consistent() -> None:
         assert definition.integrated_power in sensors_by_key
         assert definition.source_key in raw_by_key
         assert definition.register_id == raw_by_key[definition.source_key].register_id
-        assert definition.max_energy_stored_diff is not None
-        assert definition.max_energy_stored_diff > 0

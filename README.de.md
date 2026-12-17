@@ -241,10 +241,12 @@ Vierfachen des Abfrageintervalls werden im laufenden Betrieb nicht nachgetragen.
 Die Zählerstände werden beim ersten gültigen Abruf, danach alle drei
 Abfrageintervalle und beim regulären Beenden gespeichert. Beim Standardintervall
 sind das alle 60 Sekunden. Nach einem Neustart wird eine plausible Differenz des
-Gerätezählers seit der Speicherung einmalig ergänzt. Wegen dessen
-1-kWh-Auflösung kann nach einem unerwarteten Neustart ungespeicherter Verbrauch
-fehlen. Der direkte Gerätezähler ist separat als **Elektr. Energie (Gerät)**
-verfügbar.
+Gerätezählers seit der Speicherung einmalig ergänzt, wenn der gespeicherte und
+der aktuelle Gerätezähler vorliegen. Fehlt einer der beiden Zähler, bleibt der
+gespeicherte berechnete Energiewert erhalten. Wegen der 1-kWh-Auflösung und bei
+fehlendem Gerätezähler kann nach einem unerwarteten Neustart ungespeicherter
+Verbrauch fehlen. Der direkte Gerätezähler ist separat als **Elektr. Energie
+(Gerät)** verfügbar.
 
 ## Fehlerbehebung
 

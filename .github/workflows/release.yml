@@ -4,7 +4,6 @@ on:
   push:
     tags:
       - "*.*.*"
-      - "!*.*.*-beta*"
 
 permissions:
   contents: read
@@ -62,19 +61,22 @@ jobs:
           if re.fullmatch(version_pattern, version) is None:
               raise SystemExit(f"Unsupported release tag: {tag}")
 
+          base_version, _, prerelease = version.partition("-")
+          expected_version = base_version if prerelease.startswith("beta") else version
           manifest = json.loads(
               Path("custom_components/remko_http/manifest.json").read_text(
                   encoding="utf-8"
               )
           )
           manifest_version = manifest["version"]
-          if version != manifest_version:
+          if expected_version != manifest_version:
               raise SystemExit(
-                  f"Release tag {tag} does not match manifest version {manifest_version}"
+                  f"Release tag {tag} requires manifest version {expected_version}, "
+                  f"got {manifest_version}"
               )
 
           with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
-              output.write(f"prerelease={'true' if '-' in version else 'false'}\n")
+              output.write(f"prerelease={'true' if prerelease else 'false'}\n")
           PY
 
       - name: Install test dependencies

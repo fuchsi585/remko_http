@@ -26,17 +26,16 @@ from .const import (
     DEFAULT_SCAN_INTERVAL,
     DEVICE_INFO_KEYS,
     DOMAIN,
-    ENERGY_SENSORS,
     ENERGY_SENSORS_DEVICE_RAW,
     HTTP_SMT_ID,
     HTTP_TIMEOUT,
-    MAX_DIFF_TIME_ENERGY_FACTOR,
     SENSORS,
     SLEEP_TIME_AFTER_SET_REQ,
     STORAGE_KEYS,
     STORAGE_VERSION,
     get_register_ids,
 )
+from .energy import calculate_energy
 from .models import RemkoWritableDef
 from .remko_enums import CoordinatorSnapshot, DeviceValue, ModelType
 from .utils import (
@@ -315,137 +314,6 @@ class RemkoCoordinator(DataUpdateCoordinator):
 
         return data
 
-    def _energy_calculation(
-        self, data: dict[str, DeviceValue], now: datetime
-    ) -> dict[str, DeviceValue]:
-        # REMKO provides the current accumulated electrical energy via 5105.
-        # Use it as the initial value and continue integrating power (5320)
-        # because the device counter is not reliable for our use case.
-        result: dict[str, DeviceValue] = deepcopy(data)
-        max_diff_time = timedelta(seconds=self._polling * MAX_DIFF_TIME_ENERGY_FACTOR)
-
-        for energy_definition in ENERGY_SENSORS:
-            if not energy_definition.integrated_power:
-                continue
-
-            device_energy = result.get(energy_definition.source_key)
-            previous = self._last_snapshot
-            last_energy = previous.data.get(energy_definition.key) if previous else None
-
-            # Einmal initialisieren. Nachfolgende polls verwenden den Memory-Wert,
-            # unabhängig davon, wann der Snapshot auf der Festplatte gespeichert wird.
-            if last_energy is None or last_energy.phys_value is None:
-                stored = self._last_stored_energies.data.get(energy_definition.key)
-                stored_device = self._last_stored_energies.data.get(
-                    energy_definition.source_key
-                )
-                stored_at = self._last_stored_energies.timestamp
-                initial = (
-                    stored
-                    if stored is not None and stored.phys_value is not None
-                    else device_energy
-                )
-
-                if stored is not None and stored.phys_value is not None:
-                    if (
-                        stored_device is not None
-                        and stored_device.phys_value is not None
-                        and device_energy is not None
-                        and device_energy.phys_value is not None
-                    ):
-                        # Nach dem Laden die Gerätezähler-Differenz einmalig
-                        # ergänzen. Negative oder bei 10 kW unplausible Änderungen
-                        # verwerfen. Die 1-kWh-Auflösung erlaubt 1 kWh Zuschlag.
-                        if stored_at is not None and now >= stored_at:
-                            delta = device_energy.phys_value - stored_device.phys_value
-                            elapsed_hours = (now - stored_at).total_seconds() / 3600
-                            plausible_delta_limit = 10 * elapsed_hours + 1.0
-
-                            # Ein negativer Wert deutet auf einen Geräte-Reset hin.
-                            if 0 <= delta <= plausible_delta_limit:
-                                initial = replace(
-                                    stored, phys_value=stored.phys_value + delta
-                                )
-
-                    elif (
-                        device_energy is not None
-                        and device_energy.phys_value is not None
-                        and stored_at is not None
-                        and stored_at.tzinfo is not None
-                        and now - stored_at > max_diff_time
-                        and device_energy.phys_value - stored.phys_value
-                        > energy_definition.max_energy_stored_diff
-                    ):
-                        # Wenn Differenz > 2kWh zwischen Gerät und Berechnung
-                        # und Zeitstempel > polling * 4  (z.B. 80s),
-                        # dann wird mit dem aktuellen Gerätewert initialisiert
-                        # sonst wird der gespeicherte Wert genommen
-                        seconds = int((now - stored_at).total_seconds())
-                        _LOGGER.info(
-                            "New initial value '%s': time delta (%02d:%02d:%02d) "
-                            "and energy difference (%s kWh > %s kWh) too large: "
-                            "%s kWh → %s kWh",
-                            energy_definition.key,
-                            seconds // 3600,
-                            (seconds % 3600) // 60,
-                            seconds % 60,
-                            round(device_energy.phys_value - stored.phys_value, 2),
-                            energy_definition.max_energy_stored_diff,
-                            round(stored.phys_value, 2),
-                            round(device_energy.phys_value, 2),
-                        )
-                        initial = device_energy
-
-                if initial is not None and initial.phys_value is not None:
-                    result[energy_definition.key] = replace(
-                        initial,
-                        key=energy_definition.key,
-                        raw_value=None,
-                    )
-                continue
-
-            # Die Energie auch dann beibehalten, wenn ein Leistungswert fehlt.
-            # Sobald wieder zwei aufeinanderfolgende gültige Messwerte vorliegen,
-            # wird die Energieberechnung fortgesetzt.
-            result[energy_definition.key] = replace(last_energy)
-            last_power = previous.data.get(energy_definition.integrated_power)
-            current_power = result.get(energy_definition.integrated_power)
-
-            if (
-                previous.timestamp is None
-                or last_power is None
-                or current_power is None
-                or last_power.phys_value is None
-                or current_power.phys_value is None
-            ):
-                continue
-
-            timediff = now - previous.timestamp
-            if timediff <= timedelta(0):
-                continue
-
-            if timediff > max_diff_time:
-                # Hier vielleicht auf den Gerätesensor wechseln,
-                # falls das gap zu groß wird?
-                _LOGGER.warning(
-                    "Skipping energy integration because time delta is too large: %s",
-                    timediff,
-                )
-                continue
-
-            # Zeitdifferenz in Stunden berechnen
-            timediff_hours = timediff.total_seconds() / 3_600
-            # Trapezregel
-            additional_energy = (
-                (last_power.phys_value + current_power.phys_value)
-                / 2
-                * timediff_hours
-                / 1_000
-            )
-            result[energy_definition.key].phys_value += additional_energy
-
-        return result
-
     async def _async_update_data(self) -> dict[str, Any]:
         model = self._device_info.get("model")
         queries = get_register_ids(model)
@@ -456,7 +324,13 @@ class RemkoCoordinator(DataUpdateCoordinator):
 
         decoded_values = self._decode_device_values(raw_data, model)
         now = dt_util.now()
-        result = self._energy_calculation(decoded_values, now)
+        result = calculate_energy(
+            data=decoded_values,
+            previous=self._last_snapshot,
+            stored=self._last_stored_energies,
+            now=now,
+            polling_interval=self._polling,
+        )
 
         self._last_snapshot = CoordinatorSnapshot(data=deepcopy(result), timestamp=now)
         _LOGGER.debug("%s", format_decoded_data(result))

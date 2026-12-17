@@ -101,7 +101,6 @@ class RemkoEnergySensorDef(RemkoSensorBaseDef):
     data_type: RemkoDataType = RemkoDataType.UINT32
     integrated_power: str | None = None
     source_key: str | None = None
-    max_energy_stored_diff: int | None = None
 
 
 @dataclass(frozen=True, kw_only=True)

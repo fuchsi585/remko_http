@@ -828,7 +828,6 @@ ENERGY_SENSORS: tuple[RemkoEnergySensorDef, ...] = (
         data_type=RemkoDataType.UINT32,
         integrated_power="power",
         source_key="energy_electrical_raw",
-        max_energy_stored_diff=2,
     ),
 )
 
