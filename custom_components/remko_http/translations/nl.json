@@ -43,6 +43,9 @@
     }
   },
   "options": {
+    "error": {
+      "invalid_diagnostic_ids": "Voer uitsluitend numerieke register-ID’s in, gescheiden door komma’s."
+    },
     "step": {
       "init": {
         "title": "Uitlezen en diagnose",

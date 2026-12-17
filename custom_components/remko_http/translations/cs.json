@@ -43,6 +43,9 @@
     }
   },
   "options": {
+    "error": {
+      "invalid_diagnostic_ids": "Zadejte pouze číselná ID registrů oddělená čárkami."
+    },
     "step": {
       "init": {
         "title": "Interval dotazování a diagnostika",

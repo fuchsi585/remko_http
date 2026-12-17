@@ -23,7 +23,7 @@ from .const import (
     HTTP_REQ_SERIAL_NUMBER,
 )
 from .coordinator import get_scan_interval
-from .utils import normalize_serial_number, normalize_url_host
+from .utils import normalize_serial_number, normalize_url_host, parse_diagnostic_ids
 
 _SCAN_INTERVAL_VALIDATOR = vol.All(int, vol.Range(min=10, max=60))
 
@@ -178,37 +178,51 @@ class RemkoHeatPumpOptionsFlow(config_entries.OptionsFlow):
     ) -> FlowResult:
         """Store the polling interval and diagnostic register IDs."""
         current_interval = get_scan_interval(self._entry)
+        errors: dict[str, str] = {}
+        interval = current_interval
+        stored_ids = self._entry.options.get(CONF_DIAGNOSTIC_IDS, ())
+        register_ids = (
+            stored_ids
+            if isinstance(stored_ids, str)
+            else ", ".join(map(str, stored_ids))
+        )
+
         if user_input is not None:
             interval = user_input[CONF_SCAN_INTERVAL]
-            options = {
-                **self._entry.options,
-                CONF_SCAN_INTERVAL: interval,
-                CONF_DIAGNOSTIC_IDS: user_input.get(CONF_DIAGNOSTIC_IDS, ""),
-            }
-            if interval != current_interval:
-                # Persist the new interval before loading the next coordinator.
-                config_entries = self.hass.config_entries
-                config_entries.async_update_entry(self._entry, options=options)
-                config_entries.async_schedule_reload(self._entry.entry_id)
+            register_ids = user_input.get(CONF_DIAGNOSTIC_IDS, "")
+            if register_ids and any(
+                not register_id.strip().isdecimal()
+                for register_id in register_ids.split(",")
+            ):
+                errors[CONF_DIAGNOSTIC_IDS] = "invalid_diagnostic_ids"
 
-            return self.async_create_entry(title="", data=options)
+            if not errors:
+                options = {
+                    **self._entry.options,
+                    CONF_SCAN_INTERVAL: interval,
+                    CONF_DIAGNOSTIC_IDS: parse_diagnostic_ids(register_ids),
+                }
+                if interval != current_interval:
+                    # Persist the new interval before loading the next coordinator.
+                    entry_manager = self.hass.config_entries
+                    entry_manager.async_update_entry(self._entry, options=options)
+                    entry_manager.async_schedule_reload(self._entry.entry_id)
+
+                return self.async_create_entry(title="", data=options)
 
         return self.async_show_form(
             step_id="init",
             data_schema=vol.Schema(
                 {
                     vol.Required(
-                        CONF_SCAN_INTERVAL, default=current_interval
+                        CONF_SCAN_INTERVAL, default=interval
                     ): _SCAN_INTERVAL_VALIDATOR,
                     vol.Optional(
                         CONF_DIAGNOSTIC_IDS,
                         default="",
-                        description={
-                            "suggested_value": self._entry.options.get(
-                                CONF_DIAGNOSTIC_IDS, ""
-                            )
-                        },
+                        description={"suggested_value": register_ids},
                     ): TextSelector(),
                 }
             ),
+            errors=errors,
         )

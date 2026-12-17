@@ -1,5 +1,6 @@
 prek==0.6.1
 pytest==9.2.0
 pytest-asyncio==1.5.0
+pytest-cov==7.1.0
 ruff==0.17.7
-voluptuous==0.16.0
+probatio==0.13.0

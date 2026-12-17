@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, MagicMock, call
 
 from httpx import HTTPStatusError, RequestError
 import pytest
-import voluptuous as vol
+import voluptuous as vol  # noqa: TID251
 
 from custom_components.remko_http import PLATFORMS, async_setup_entry
 from custom_components.remko_http.config_flow import RemkoHeatPumpConfigFlow
@@ -565,10 +565,12 @@ async def test_options_change_interval_and_reload(legacy: bool) -> None:
     form = await flow.async_step_init()
     assert form["data_schema"]({})["scan_interval"] == 45
 
-    user_input = form["data_schema"]({"scan_interval": 30, "diagnostic_ids": "5581"})
+    user_input = form["data_schema"](
+        {"scan_interval": 30, "diagnostic_ids": "5581, 5487"}
+    )
     result = await flow.async_step_init(user_input)
 
-    expected = {"scan_interval": 30, "diagnostic_ids": "5581", "custom": "keep"}
+    expected = {"scan_interval": 30, "diagnostic_ids": (5581, 5487), "custom": "keep"}
     assert result == {"title": "", "data": expected}
     assert config_entries.method_calls == [
         call.async_update_entry(entry, options=expected),
@@ -577,20 +579,67 @@ async def test_options_change_interval_and_reload(legacy: bool) -> None:
 
 
 @pytest.mark.asyncio
-async def test_options_clear_diagnostic_ids_without_reloading() -> None:
-    """An empty diagnostic field clears the IDs and retains polling."""
+@pytest.mark.parametrize(
+    "stored_ids",
+    [(5581, 5487), [5581, 5487], "5581, 5487"],
+    ids=["tuple", "stored-list", "legacy-string"],
+)
+async def test_options_clear_diagnostic_ids_without_reloading(
+    stored_ids: tuple[int, ...] | list[int] | str,
+) -> None:
+    """Display saved IDs and clear them without changing the polling interval."""
     entry = SimpleNamespace(
         data={"host": "192.168.1.50"},
-        options={"scan_interval": 45, "diagnostic_ids": "5581, 5487"},
+        options={"scan_interval": 45, "diagnostic_ids": stored_ids},
     )
     flow = RemkoHeatPumpConfigFlow.async_get_options_flow(entry)
     flow.hass = MagicMock()
     flow.async_show_form = MagicMock(side_effect=lambda **kwargs: kwargs)
     flow.async_create_entry = MagicMock(side_effect=lambda **kwargs: kwargs)
     form = await flow.async_step_init()
+    diagnostic_field = next(
+        field
+        for field in form["data_schema"].schema
+        if field.schema == "diagnostic_ids"
+    )
+    assert diagnostic_field.description == {"suggested_value": "5581, 5487"}
     user_input = form["data_schema"]({"scan_interval": 45})
 
     result = await flow.async_step_init(user_input)
 
-    assert result["data"] == {"scan_interval": 45, "diagnostic_ids": ""}
+    assert result["data"] == {"scan_interval": 45, "diagnostic_ids": ()}
+    assert not flow.hass.config_entries.method_calls
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "invalid_ids",
+    ["5581, invalid", "-5581", "5581,", "5581,,5487", " "],
+    ids=["non-numeric", "negative", "trailing-comma", "empty-token", "whitespace"],
+)
+async def test_options_rejects_invalid_diagnostic_ids(invalid_ids: str) -> None:
+    """Show an error while preserving the submitted IDs and polling interval."""
+    entry = SimpleNamespace(
+        data={"host": "192.168.1.50"},
+        options={"scan_interval": 45, "diagnostic_ids": (5581, 5487)},
+    )
+    flow = RemkoHeatPumpConfigFlow.async_get_options_flow(entry)
+    flow.hass = MagicMock()
+    flow.async_show_form = MagicMock(side_effect=lambda **kwargs: kwargs)
+    flow.async_create_entry = MagicMock(side_effect=lambda **kwargs: kwargs)
+
+    form = await flow.async_step_init(
+        {"scan_interval": 30, "diagnostic_ids": invalid_ids}
+    )
+
+    assert form["step_id"] == "init"
+    assert form["errors"] == {"diagnostic_ids": "invalid_diagnostic_ids"}
+    assert form["data_schema"]({})["scan_interval"] == 30
+    diagnostic_field = next(
+        field
+        for field in form["data_schema"].schema
+        if field.schema == "diagnostic_ids"
+    )
+    assert diagnostic_field.description == {"suggested_value": invalid_ids}
+    flow.async_create_entry.assert_not_called()
     assert not flow.hass.config_entries.method_calls

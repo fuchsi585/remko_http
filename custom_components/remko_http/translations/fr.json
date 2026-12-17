@@ -43,6 +43,9 @@
     }
   },
   "options": {
+    "error": {
+      "invalid_diagnostic_ids": "Saisissez uniquement des identifiants de registres numériques séparés par des virgules."
+    },
     "step": {
       "init": {
         "title": "Interrogation et diagnostic",

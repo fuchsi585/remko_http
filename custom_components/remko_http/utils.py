@@ -1,5 +1,6 @@
 """Encode, decode, and format values for the REMKO heat pump."""
 
+import contextlib
 from datetime import datetime
 from ipaddress import IPv6Address, ip_address
 from typing import Any
@@ -103,3 +104,14 @@ def temperature_hysterese(
         return actual > target if above else actual < target
 
     return actual >= target + width if above else actual <= target - width
+
+
+def parse_diagnostic_ids(register_ids_as_str: str) -> tuple[int, ...]:
+    result: list = []
+    register_ids = register_ids_as_str.split(",")
+
+    for register_id in register_ids:
+        with contextlib.suppress(ValueError):
+            result.append(int(register_id.strip()))
+
+    return tuple(result)

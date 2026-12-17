@@ -47,4 +47,8 @@ jobs:
           python -m pip install -r requirements_test.txt
 
       - name: Run tests
-        run: python -m pytest
+        run: |
+          python -m pytest \
+            --cov=custom_components/remko_http \
+            --cov-report=term-missing \
+            --cov-report=markdown-append:"$GITHUB_STEP_SUMMARY"

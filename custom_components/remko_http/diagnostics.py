@@ -8,21 +8,9 @@ from homeassistant.core import HomeAssistant
 
 from .const import CONF_DIAGNOSTIC_IDS, CONF_HOST, DOMAIN
 from .coordinator import RemkoCoordinator
+from .utils import parse_diagnostic_ids
 
 TO_REDACT = (CONF_HOST, "title", "unique_id", "serial_number", "5700")
-
-
-def _validate_diagnostic_ids(ids: str) -> dict[str, tuple[int, ...]]:
-    result = []
-    ids = ids.split(",")
-
-    for id in ids:
-        try:
-            result.append(int(id.strip()))
-        except ValueError:
-            continue
-
-    return tuple(result)
 
 
 async def _async_get_return_diagnostic_ids(
@@ -31,16 +19,22 @@ async def _async_get_return_diagnostic_ids(
 ) -> dict[str, Any]:
     result = {}
 
-    ids = _validate_diagnostic_ids(entry.options.get(CONF_DIAGNOSTIC_IDS, ""))
-    if not ids:
+    register_ids = entry.options.get(CONF_DIAGNOSTIC_IDS, ())
+
+    if isinstance(register_ids, str):
+        register_ids = parse_diagnostic_ids(register_ids)
+
+    if not register_ids:
         return result
 
-    response = await coordinator.async_real_all_raw_pump_data(ids)
+    response = await coordinator.async_real_all_raw_pump_data(register_ids)
 
-    for id in ids:
-        raw_value = (response or {}).get(id)
-        if str(id) not in result:
-            result[str(id)] = raw_value if raw_value is not None else "unavailable"
+    for register_id in register_ids:
+        raw_value = (response or {}).get(register_id)
+        if str(register_id) not in result:
+            result[str(register_id)] = (
+                raw_value if raw_value is not None else "unavailable"
+            )
 
     return result
 
