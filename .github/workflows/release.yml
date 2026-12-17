@@ -129,6 +129,15 @@ jobs:
         working-directory: custom_components/remko_http
         run: zip --recurse-paths ../../remko_http.zip . --exclude "*__pycache__*" "*.pyc"
 
+      - name: Generate release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          gh api --method POST "repos/$GITHUB_REPOSITORY/releases/generate-notes" \
+            --raw-field "tag_name=$RELEASE_TAG" \
+            --jq '.body' > "$RUNNER_TEMP/release-notes.md"
+
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -138,7 +147,7 @@ jobs:
           release_args=(
             "$RELEASE_TAG"
             remko_http.zip
-            --generate-notes
+            --notes-file "$RUNNER_TEMP/release-notes.md"
             --title "$RELEASE_TAG"
             --verify-tag
           )
