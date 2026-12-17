@@ -43,6 +43,9 @@
     }
   },
   "options": {
+    "error": {
+      "invalid_diagnostic_ids": "Inserisci solo ID numerici dei registri separati da virgole."
+    },
     "step": {
       "init": {
         "title": "Interrogazione e diagnostica",

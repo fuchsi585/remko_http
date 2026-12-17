@@ -38,6 +38,9 @@
     }
   },
   "options": {
+    "error": {
+      "invalid_diagnostic_ids": "Enter only numeric register IDs separated by commas."
+    },
     "step": {
       "init": {
         "title": "Polling and diagnostics",

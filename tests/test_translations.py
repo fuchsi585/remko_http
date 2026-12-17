@@ -76,6 +76,18 @@ def test_config_flow_messages_are_translated(
     assert translation[section][key].strip()
 
 
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_invalid_diagnostic_ids_error_is_translated(language: str) -> None:
+    """Show a localized error for invalid diagnostic IDs."""
+    source = _load_json(INTEGRATION_DIR / "strings.json")["options"]
+    translation = _load_json(INTEGRATION_DIR / "translations" / f"{language}.json")[
+        "options"
+    ]
+
+    assert source["error"]["invalid_diagnostic_ids"].strip()
+    assert translation["error"]["invalid_diagnostic_ids"].strip()
+
+
 def test_entity_translation_keys_match_definitions() -> None:
     """Entity translation keys must match the configured entity definitions."""
     entity_translations = _load_json(INTEGRATION_DIR / "strings.json")["entity"]

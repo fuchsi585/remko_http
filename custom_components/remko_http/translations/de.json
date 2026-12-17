@@ -38,6 +38,9 @@
     }
   },
   "options": {
+    "error": {
+      "invalid_diagnostic_ids": "Gib ausschließlich numerische, durch Kommas getrennte Register-IDs ein."
+    },
     "step": {
       "init": {
         "title": "Abfrage und Diagnose",

@@ -2,10 +2,18 @@
 
 from datetime import UTC
 from enum import StrEnum
+from importlib.util import find_spec
 import sys
 import types
 
-import voluptuous as vol
+# The stubs skip Home Assistant's startup, where it installs this alias.
+# The 2024.6 compatibility job provides only voluptuous.
+if find_spec("probatio") is not None:
+    from probatio.compat import install_as_voluptuous
+
+    install_as_voluptuous()
+
+import voluptuous as vol  # noqa: E402, TID251
 
 # ---------------------------------------------------------------------------
 # Home Assistant stubs
