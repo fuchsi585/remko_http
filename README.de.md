@@ -248,6 +248,27 @@ fehlendem Gerätezähler kann nach einem unerwarteten Neustart ungespeicherter
 Verbrauch fehlen. Der direkte Gerätezähler ist separat als **Elektr. Energie
 (Gerät)** verfügbar.
 
+Der Diagnoseexport enthält zusätzlich `energy_diagnostics`. Dort werden Anzahl,
+Gesamtdauer und längste Dauer übersprungener Integrationsintervalle erfasst und
+mögliche Nachbuchungen anhand beobachteter 1-kWh-Sprünge von `5105` geschätzt.
+`current_estimate` enthält die vorläufige Schätzung für einen offenen Zeitraum
+mit Messlücken. `last_estimate` enthält das Ergebnis des zuletzt abgeschlossenen
+oder verworfenen Abgleichs. Die Schätzung zieht bereits im selben Zeitraum
+integrierte Energie sowie eine Sicherheitstoleranz ab (1 kWh bei einem groben
+Referenzwert oder den Verbrauch bei maximal 10 kW während des Intervalls, in
+dem der Zählersprung beobachtet wurde). `restart_recovery_kwh` zeigt die bereits
+durch die bestehende Neustartlogik ergänzte Energiemenge.
+`remaining_correction_kwh` berücksichtigt diese Nachbuchung. Der Referenzpunkt
+und die Lückenstatistik werden in `remko_http.energy_diagnostics` zusammen mit
+einer Kopie des zugehörigen Energiestands gespeichert. Die bestehende Datei
+`remko_http.energy_values` bleibt mit älteren Betas kompatibel. Nach einem
+Downgrade und erneutem Upgrade werden die Diagnosewerte nur dann übernommen,
+wenn Zählerstände und Zeitstempel übereinstimmen. Andernfalls wird aus den
+verfügbaren Messwerten ein neuer Referenzpunkt aufgebaut. Jede Datei wird
+einzeln atomar gespeichert. Unlesbare Diagnosedaten werden verworfen. Die Schätzungen
+sind experimentelle Diagnosewerte und verändern weder den Energiewert noch
+dessen bisherige Wiederherstellung nach einem Neustart.
+
 ## Fehlerbehebung
 
 Fehlermeldungen bei der Bedienung in Home Assistant erscheinen in der gewählten

@@ -246,6 +246,26 @@ missing, unsaved consumption may be lost after an unexpected restart.
 The direct device counter is available separately as **Electrical energy
 (Device)**.
 
+The diagnostic download also contains `energy_diagnostics`. It records the
+number, total duration, and longest duration of skipped integration intervals,
+and estimates possible recovery using observed 1 kWh steps of `5105`.
+`current_estimate` contains the provisional estimate for an open gap window;
+`last_estimate` retains the outcome of the last closed or rejected window.
+The estimate deducts the energy already integrated in the same window and an
+uncertainty allowance (1 kWh for a coarse reference, or up to the consumption
+at 10 kW during the interval in which the counter step was observed).
+`restart_recovery_kwh` shows the energy already added by the existing startup
+recovery; `remaining_correction_kwh` accounts for that amount. The reference
+and gap statistics are saved in `remko_http.energy_diagnostics`, together with
+a copy of the corresponding energy snapshot. The existing
+`remko_http.energy_values` file remains compatible with older betas. After a
+downgrade and subsequent upgrade, the diagnostic state is restored only if
+its snapshot matches the saved energy counters and timestamp; otherwise a new
+reference is established from the available readings. Each file is written
+atomically, and unreadable diagnostic data is ignored.
+These estimates are experimental diagnostic values and do not change the
+energy sensor or its existing restart behavior.
+
 ## Troubleshooting
 
 Control errors shown in the Home Assistant interface use the selected language

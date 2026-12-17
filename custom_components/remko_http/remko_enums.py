@@ -17,12 +17,58 @@ class DeviceValue:
     raw_value: str | None = None
 
 
+@dataclass(frozen=True)
+class EnergyReference:
+    """Counter and calculated energy observed at a common reference point."""
+
+    timestamp: str
+    device_energy_kwh: float
+    calculated_energy_kwh: float
+    uncertainty_kwh: float
+    source: str
+
+
+@dataclass(frozen=True)
+class EnergyGapEstimate:
+    """Diagnostic estimate for one window containing missing power readings."""
+
+    timestamp: str
+    status: str
+    reference: EnergyReference | None
+    gap_count: int
+    gap_seconds: float
+    restart_recovery_kwh: float
+    device_delta_kwh: float | None = None
+    integrated_energy_kwh: float | None = None
+    estimated_correction_kwh: float | None = None
+    remaining_correction_kwh: float | None = None
+
+
+@dataclass
+class EnergyDiagnostics:
+    """Track missing integration intervals and counter-based estimates."""
+
+    reference: EnergyReference | None = None
+    last_counter_kwh: float | None = None
+    last_counter_at: str | None = None
+    gap_count: int = 0
+    gap_seconds: float = 0.0
+    longest_gap_seconds: float = 0.0
+    active_gap_seconds: float = 0.0
+    window_gap_count: int = 0
+    window_gap_seconds: float = 0.0
+    restart_recovery_kwh: float = 0.0
+    current_estimate: EnergyGapEstimate | None = None
+    last_estimate: EnergyGapEstimate | None = None
+
+
 @dataclass
 class CoordinatorSnapshot:
     """Hold a set of coordinator values and the time they were recorded."""
 
     data: dict[str, DeviceValue]
     timestamp: datetime | None
+    energy_diagnostics: EnergyDiagnostics | None = None
 
 
 class MappedStrEnum(StrEnum):

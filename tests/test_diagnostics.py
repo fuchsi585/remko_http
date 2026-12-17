@@ -41,7 +41,12 @@ async def test_diagnostics_export_configured_ids(
 ) -> None:
     """Export raw values for numeric IDs, including legacy string settings."""
     read_raw_data = AsyncMock(return_value=response)
-    coordinator = MagicMock(device_info={}, async_real_all_raw_pump_data=read_raw_data)
+    energy_diagnostics = {"gap_count": 2, "gap_seconds": 120.0}
+    coordinator = MagicMock(
+        device_info={},
+        energy_diagnostics=energy_diagnostics,
+        async_real_all_raw_pump_data=read_raw_data,
+    )
     entry = MagicMock(
         options={CONF_DIAGNOSTIC_IDS: register_ids},
         runtime_data=coordinator,
@@ -51,6 +56,7 @@ async def test_diagnostics_export_configured_ids(
     result = await async_get_config_entry_diagnostics(MagicMock(), entry)
 
     assert result["return_diagnostic_ids"] == expected
+    assert result["energy_diagnostics"] == energy_diagnostics
     read_raw_data.assert_awaited_once_with(expected_register_ids)
 
 
@@ -81,4 +87,24 @@ async def test_diagnostics_skip_read_when_no_ids_are_configured(
     coordinator = MagicMock(async_real_all_raw_pump_data=read_raw_data)
 
     assert await _async_get_return_diagnostic_ids(coordinator, entry) == {}
+    read_raw_data.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_energy_diagnostics_are_exported_without_configuring_registers() -> None:
+    """Energy diagnostics are exported from the coordinator without a device request."""
+    energy_diagnostics = {"gap_count": 1, "gap_seconds": 240.0}
+    read_raw_data = AsyncMock()
+    coordinator = MagicMock(
+        device_info={},
+        energy_diagnostics=energy_diagnostics,
+        async_real_all_raw_pump_data=read_raw_data,
+    )
+    entry = MagicMock(options={}, runtime_data=coordinator)
+    entry.as_dict.return_value = {}
+
+    result = await async_get_config_entry_diagnostics(MagicMock(), entry)
+
+    assert result["energy_diagnostics"] == energy_diagnostics
+    assert result["return_diagnostic_ids"] == {}
     read_raw_data.assert_not_awaited()

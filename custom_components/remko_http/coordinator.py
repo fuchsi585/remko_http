@@ -36,8 +36,9 @@ from .const import (
     get_register_ids,
 )
 from .energy import calculate_energy
+from .energy_diagnostics import restore_energy_diagnostics, update_energy_diagnostics
 from .models import RemkoWritableDef
-from .remko_enums import CoordinatorSnapshot, DeviceValue, ModelType
+from .remko_enums import CoordinatorSnapshot, DeviceValue, EnergyDiagnostics, ModelType
 from .utils import (
     decode,
     encode,
@@ -49,6 +50,7 @@ from .utils import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+DIAGNOSTICS_STORAGE_VERSION = 1
 
 
 def get_scan_interval(entry: ConfigEntry) -> int:
@@ -72,7 +74,13 @@ class RemkoCoordinator(DataUpdateCoordinator):
         self._last_snapshot: CoordinatorSnapshot | None = None
         self._session: AsyncClient | None = None
         self._store: Store[dict[str, Any]] = Store(
-            hass, STORAGE_VERSION, f"{DOMAIN}.energy_values"
+            hass, STORAGE_VERSION, f"{DOMAIN}.energy_values", atomic_writes=True
+        )
+        self._diagnostics_store: Store[dict[str, Any]] = Store(
+            hass,
+            DIAGNOSTICS_STORAGE_VERSION,
+            f"{DOMAIN}.energy_diagnostics",
+            atomic_writes=True,
         )
         self._last_stored_energies: CoordinatorSnapshot = CoordinatorSnapshot({}, None)
         # Merker, ob seit dem letzten Save etwas geändert wurde.
@@ -100,6 +108,14 @@ class RemkoCoordinator(DataUpdateCoordinator):
         """Return the serial number reported by the heat pump."""
         return normalize_serial_number(self._device_info.get("serial_number"))
 
+    @property
+    def energy_diagnostics(self) -> dict[str, Any]:
+        """Return the estimates from the latest completed poll."""
+        snapshot = self._last_snapshot or self._last_stored_energies
+        return (
+            asdict(snapshot.energy_diagnostics) if snapshot.energy_diagnostics else {}
+        )
+
     async def async_load_storage(self) -> None:
         """Seed the state from disk so the first poll is validated."""
         if (stored := await self._store.async_load()) is None:
@@ -110,17 +126,57 @@ class RemkoCoordinator(DataUpdateCoordinator):
             data={
                 key: DeviceValue(**values)
                 for key, values in stored.items()
-                if key != "timestamp"
+                if key in STORAGE_KEYS
             },
             timestamp=timestamp,
+        )
+        self._last_stored_energies.energy_diagnostics = (
+            await self._async_load_energy_diagnostics(stored)
         )
         _LOGGER.debug(
             "Load last snapshot of energies at %s",
             self._last_stored_energies.timestamp,
         )
 
+    async def _async_load_energy_diagnostics(
+        self, energy_data: dict[str, Any]
+    ) -> EnergyDiagnostics | None:
+        """Restore diagnostic state only for the matching energy snapshot."""
+        try:
+            stored = await self._diagnostics_store.async_load()
+        except (
+            OSError,
+            HomeAssistantError,
+            KeyError,
+            TypeError,
+            ValueError,
+            NotImplementedError,
+        ):
+            _LOGGER.warning("Unable to load energy diagnostics", exc_info=True)
+            return None
+
+        # A downgrade or an interrupted save can leave the diagnostic file stale.
+        if isinstance(stored, dict) and stored.get("energy_snapshot") == energy_data:
+            return restore_energy_diagnostics(stored.get("energy_diagnostics"))
+        return None
+
+    async def _async_save_energy_diagnostics(
+        self, energy_data: dict[str, Any], diagnostics: EnergyDiagnostics | None
+    ) -> None:
+        """Save optional diagnostics with a copy of the corresponding energy data."""
+        data = {
+            "energy_snapshot": energy_data,
+            "energy_diagnostics": asdict(diagnostics)
+            if diagnostics is not None
+            else None,
+        }
+        try:
+            await self._diagnostics_store.async_save(data)
+        except (OSError, HomeAssistantError):
+            _LOGGER.warning("Unable to save energy diagnostics", exc_info=True)
+
     async def _async_storage_flush(self, _now: datetime) -> None:
-        """Persist current values every 10 minutes."""
+        """Persist the current energy and diagnostic snapshot."""
 
         async with self._storage_lock:
             if not self._storage_dirty:
@@ -137,9 +193,7 @@ class RemkoCoordinator(DataUpdateCoordinator):
                     if key in STORAGE_KEYS
                 },
             }
-
             await self._store.async_save(storage_data)
-
             self._last_stored_energies = CoordinatorSnapshot(
                 data={
                     key: replace(value)
@@ -147,6 +201,10 @@ class RemkoCoordinator(DataUpdateCoordinator):
                     if key in STORAGE_KEYS
                 },
                 timestamp=snapshot.timestamp,
+                energy_diagnostics=deepcopy(snapshot.energy_diagnostics),
+            )
+            await self._async_save_energy_diagnostics(
+                storage_data, snapshot.energy_diagnostics
             )
 
             # Ein neuer Poll während async_save() bleibt zum Speichern vorgemerkt.
@@ -332,7 +390,11 @@ class RemkoCoordinator(DataUpdateCoordinator):
             polling_interval=self._polling,
         )
 
-        self._last_snapshot = CoordinatorSnapshot(data=deepcopy(result), timestamp=now)
+        snapshot = CoordinatorSnapshot(data=deepcopy(result), timestamp=now)
+        snapshot.energy_diagnostics = update_energy_diagnostics(
+            snapshot, self._last_snapshot, self._last_stored_energies, self._polling
+        )
+        self._last_snapshot = snapshot
         _LOGGER.debug("%s", format_decoded_data(result))
         self._storage_dirty = True
 

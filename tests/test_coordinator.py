@@ -1,18 +1,22 @@
 """Tests for the Remko coordinator."""
 
 import asyncio
+from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, call
 
 from httpx import HTTPStatusError, RequestError
 import pytest
 
 from custom_components.remko_http.const import DOMAIN, NUMBERS
 from custom_components.remko_http.coordinator import RemkoCoordinator
+from custom_components.remko_http.energy import calculate_energy
 from custom_components.remko_http.remko_enums import (
     CoordinatorSnapshot,
     DeviceValue,
+    EnergyDiagnostics,
+    EnergyReference,
     ModelType,
     OperatingState,
 )
@@ -30,6 +34,9 @@ def _coordinator() -> RemkoCoordinator:
     coordinator._device_info = {}
     coordinator._last_snapshot = None
     coordinator._last_stored_energies = CoordinatorSnapshot({}, None)
+    coordinator._diagnostics_store = MagicMock(
+        async_load=AsyncMock(return_value=None), async_save=AsyncMock()
+    )
     coordinator._lock = asyncio.Lock()
     coordinator._storage_lock = asyncio.Lock()
     return coordinator
@@ -44,6 +51,22 @@ def _config_entry(
         data=data or {"host": "127.0.0.1"},
         options=options or {},
     )
+
+
+def test_energy_and_diagnostics_have_distinct_storage_keys(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Keep the old energy file and use an independently versioned diagnostics file."""
+    hass = MagicMock()
+    stores = MagicMock()
+    monkeypatch.setattr("custom_components.remko_http.coordinator.Store", stores)
+
+    RemkoCoordinator(hass, _config_entry())
+
+    assert stores.call_args_list == [
+        call(hass, 1, "remko_http.energy_values", atomic_writes=True),
+        call(hass, 1, "remko_http.energy_diagnostics", atomic_writes=True),
+    ]
 
 
 @pytest.mark.parametrize(
@@ -720,7 +743,9 @@ async def test_storage_flush_keeps_new_snapshot_dirty_during_save() -> None:
     coordinator._storage_dirty = True
     timestamp = datetime(2026, 9, 11, 12, 0, tzinfo=UTC)
     coordinator._last_snapshot = CoordinatorSnapshot(
-        {"energy_electrical": DeviceValue("energy_electrical", 42.0)}, timestamp
+        {"energy_electrical": DeviceValue("energy_electrical", 42.0)},
+        timestamp,
+        EnergyDiagnostics(gap_count=1),
     )
     save_started = asyncio.Event()
     finish_save = asyncio.Event()
@@ -740,6 +765,7 @@ async def test_storage_flush_keeps_new_snapshot_dirty_during_save() -> None:
         coordinator._last_snapshot = CoordinatorSnapshot(
             {"energy_electrical": DeviceValue("energy_electrical", 42.1)},
             timestamp + timedelta(seconds=20),
+            EnergyDiagnostics(gap_count=2),
         )
         coordinator._storage_dirty = True
     finally:
@@ -748,10 +774,14 @@ async def test_storage_flush_keeps_new_snapshot_dirty_during_save() -> None:
 
     # Der neuere Snapshot muss für den folgenden Speichervorgang vorgemerkt bleiben.
     assert saved[0]["energy_electrical"]["phys_value"] == 42.0
+    assert coordinator._diagnostics_store.data["energy_snapshot"] == saved[0]
+    assert coordinator._diagnostics_store.data["energy_diagnostics"]["gap_count"] == 1
     assert coordinator._storage_dirty is True
 
     await coordinator._async_storage_flush(timestamp + timedelta(seconds=20))
     assert saved[1]["energy_electrical"]["phys_value"] == 42.1
+    assert coordinator._diagnostics_store.data["energy_snapshot"] == saved[1]
+    assert coordinator._diagnostics_store.data["energy_diagnostics"]["gap_count"] == 2
     assert coordinator._storage_dirty is False
 
 
@@ -817,6 +847,236 @@ async def test_load_storage_restores_energy_and_timestamp() -> None:
     assert coordinator._last_stored_energies == CoordinatorSnapshot(
         {"energy_electrical": DeviceValue("energy_electrical", 12.5)}, timestamp
     )
+
+
+@pytest.mark.asyncio
+async def test_storage_restores_diagnostic_reference_and_pending_gap(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Persist the diagnostic window with the same snapshot as the live counter."""
+    coordinator = RemkoCoordinator(MagicMock(), _config_entry())
+    coordinator._store.async_save = AsyncMock()
+    coordinator._async_read_raw_pump_data = AsyncMock(
+        return_value={5105: "00000064", 5320: "0024"}
+    )
+    timestamp = datetime(2026, 9, 11, 12, 0, tzinfo=UTC)
+    now = MagicMock(return_value=timestamp)
+    monkeypatch.setattr(dt_util, "now", now)
+    await coordinator._async_update_data()
+
+    now.return_value = timestamp + timedelta(seconds=20)
+    coordinator._async_read_raw_pump_data.return_value[5105] = "00000065"
+    await coordinator._async_update_data()
+    now.return_value = timestamp + timedelta(seconds=620)
+    coordinator._async_read_raw_pump_data.return_value[5105] = "00000066"
+    result = await coordinator._async_update_data()
+    assert result["energy_electrical"].phys_value == pytest.approx(100.02)
+    assert coordinator.energy_diagnostics["current_estimate"][
+        "estimated_correction_kwh"
+    ] == pytest.approx(1 - 10 * 20 / 3600)
+
+    await coordinator._async_storage_flush(now.return_value)
+    saved = coordinator._store.async_save.await_args.args[0]
+    saved_diagnostics = coordinator._diagnostics_store.data
+    assert set(saved) == {"timestamp", "energy_electrical", "energy_electrical_raw"}
+    assert saved_diagnostics["energy_snapshot"] == saved
+    assert saved_diagnostics["energy_diagnostics"] == coordinator.energy_diagnostics
+
+    restarted = RemkoCoordinator(MagicMock(), _config_entry())
+    restarted._store.async_load = AsyncMock(return_value=saved)
+    restarted._diagnostics_store.async_load = AsyncMock(return_value=saved_diagnostics)
+    await restarted.async_load_storage()
+    assert restarted.energy_diagnostics == coordinator.energy_diagnostics
+
+    restarted._async_read_raw_pump_data = AsyncMock(
+        return_value={5105: "00000067", 5320: "0024"}
+    )
+    now.return_value += timedelta(seconds=600)
+    result = await restarted._async_update_data()
+    estimate = restarted.energy_diagnostics["current_estimate"]
+    assert estimate["reference"] == saved_diagnostics["energy_diagnostics"]["reference"]
+    assert estimate["device_delta_kwh"] == 2
+    assert estimate["restart_recovery_kwh"] == pytest.approx(1.0)
+    assert estimate["remaining_correction_kwh"] == pytest.approx(1 - 10 * 20 / 3600)
+    assert result["energy_electrical"].phys_value == pytest.approx(101.02)
+
+
+@pytest.mark.asyncio
+async def test_downgrade_and_upgrade_rebuild_diagnostic_reference(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The beta.3/beta.4 storage contract remains usable after a downgrade."""
+    coordinator = RemkoCoordinator(MagicMock(), _config_entry())
+    timestamp = datetime(2026, 9, 11, 12, 0, tzinfo=UTC)
+    coordinator._last_snapshot = CoordinatorSnapshot(
+        {
+            "energy_electrical": DeviceValue("energy_electrical", 1288.61),
+            "energy_electrical_raw": DeviceValue("energy_electrical_raw", 1320),
+        },
+        timestamp,
+        EnergyDiagnostics(
+            reference=EnergyReference(
+                timestamp.isoformat(), 1320, 1288.61, 0.05, "counter_step"
+            ),
+            gap_count=4,
+        ),
+    )
+    coordinator._storage_dirty = True
+    await coordinator._async_storage_flush(timestamp)
+    energy_data = coordinator._store.data
+    stale_diagnostics = coordinator._diagnostics_store.data
+
+    # beta.3 and beta.4 decode all top-level entries except the timestamp.
+    legacy_snapshot = CoordinatorSnapshot(
+        {
+            key: DeviceValue(**value)
+            for key, value in energy_data.items()
+            if key != "timestamp"
+        },
+        timestamp,
+    )
+    assert set(legacy_snapshot.data) == {"energy_electrical", "energy_electrical_raw"}
+    assert legacy_snapshot.data["energy_electrical"].phys_value == pytest.approx(
+        1288.61
+    )
+
+    legacy_time = timestamp + timedelta(hours=1)
+    legacy_result = calculate_energy(
+        {"energy_electrical_raw": DeviceValue("energy_electrical_raw", 1321)},
+        None,
+        legacy_snapshot,
+        legacy_time,
+        20,
+    )
+    # The older beta saves just the two energy counters and the timestamp.
+    legacy_data = {
+        "timestamp": legacy_time.isoformat(),
+        **{key: asdict(value) for key, value in legacy_result.items()},
+    }
+    await coordinator._store.async_save(legacy_data)
+    assert legacy_data["energy_electrical"]["phys_value"] == pytest.approx(1289.61)
+
+    upgraded = RemkoCoordinator(MagicMock(), _config_entry())
+    upgraded._store.async_load = AsyncMock(return_value=legacy_data)
+    upgraded._diagnostics_store.async_load = AsyncMock(return_value=stale_diagnostics)
+    await upgraded.async_load_storage()
+    assert upgraded.energy_diagnostics == {}
+    assert upgraded._last_stored_energies.data[
+        "energy_electrical"
+    ].phys_value == pytest.approx(1289.61)
+
+    now = legacy_time + timedelta(seconds=20)
+    monkeypatch.setattr(dt_util, "now", lambda: now)
+    upgraded._async_read_raw_pump_data = AsyncMock(
+        return_value={5105: f"{1321:08X}", 5320: "0024"}
+    )
+    result = await upgraded._async_update_data()
+    assert result["energy_electrical"].phys_value == pytest.approx(1289.61)
+    assert upgraded.energy_diagnostics["reference"]["source"] == "snapshot"
+    assert upgraded.energy_diagnostics["reference"]["device_energy_kwh"] == 1321
+    assert upgraded.energy_diagnostics["gap_count"] == 1
+
+    await upgraded._async_storage_flush(now)
+    assert upgraded._diagnostics_store.data["energy_snapshot"] == upgraded._store.data
+
+
+@pytest.mark.asyncio
+async def test_diagnostics_snapshot_must_match_counter_values() -> None:
+    """Even an identical timestamp cannot validate different stored counters."""
+    coordinator = RemkoCoordinator(MagicMock(), _config_entry())
+    energy_data = {
+        "timestamp": datetime(2026, 9, 11, 12, 0, tzinfo=UTC).isoformat(),
+        "energy_electrical": asdict(DeviceValue("energy_electrical", 100.3)),
+        "energy_electrical_raw": asdict(DeviceValue("energy_electrical_raw", 100)),
+    }
+    coordinator._store.async_load = AsyncMock(return_value=energy_data)
+    coordinator._diagnostics_store.async_load = AsyncMock(
+        return_value={
+            "energy_snapshot": {
+                **energy_data,
+                "energy_electrical": asdict(DeviceValue("energy_electrical", 100.2)),
+            },
+            "energy_diagnostics": asdict(EnergyDiagnostics(gap_count=4)),
+        }
+    )
+    await coordinator.async_load_storage()
+    assert coordinator.energy_diagnostics == {}
+    assert (
+        coordinator._last_stored_energies.data["energy_electrical"].phys_value == 100.3
+    )
+
+
+@pytest.mark.asyncio
+async def test_diagnostic_save_failure_preserves_energy(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A failure writing diagnostic metadata does not prevent publishing energy."""
+    coordinator = RemkoCoordinator(MagicMock(), _config_entry())
+    now = datetime(2026, 9, 11, 12, 0, tzinfo=UTC)
+    monkeypatch.setattr(dt_util, "now", lambda: now)
+    coordinator._async_read_raw_pump_data = AsyncMock(
+        return_value={5105: "00000064", 5320: "0024"}
+    )
+    coordinator._diagnostics_store.async_save = AsyncMock(
+        side_effect=[OSError("disk full"), None]
+    )
+
+    result = await coordinator._async_update_data()
+    assert result["energy_electrical"].phys_value == 100
+    assert coordinator._store.data["energy_electrical"]["phys_value"] == 100
+    assert "energy_diagnostics" not in coordinator._store.data
+    assert coordinator._storage_dirty is False
+
+    # A subsequent poll saves both files as usual. An optional write error
+    # cannot force another write of an already saved main energy snapshot.
+    await coordinator._async_storage_flush(now)
+    coordinator._diagnostics_store.async_save.assert_awaited_once()
+    now += timedelta(seconds=20)
+    result = await coordinator._async_update_data()
+    assert result["energy_electrical"].phys_value == pytest.approx(100.02)
+    await coordinator._async_storage_flush(now)
+    coordinator._diagnostics_store.async_save.assert_awaited_with(
+        {
+            "energy_snapshot": coordinator._store.data,
+            "energy_diagnostics": coordinator.energy_diagnostics,
+        }
+    )
+    assert coordinator._storage_dirty is False
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "error",
+    [
+        OSError("read failed"),
+        HomeAssistantError("storage error"),
+        KeyError("version"),
+        TypeError("invalid storage envelope"),
+        ValueError("invalid storage data"),
+        NotImplementedError("unknown storage version"),
+    ],
+    ids=[
+        "read-error",
+        "ha-error",
+        "missing-version",
+        "invalid-type",
+        "invalid-value",
+        "unknown-version",
+    ],
+)
+async def test_diagnostic_load_failure_preserves_energy(error: Exception) -> None:
+    """Restore the energy file even if the diagnostic file cannot be read."""
+    coordinator = RemkoCoordinator(MagicMock(), _config_entry())
+    coordinator._store.data = {
+        "timestamp": datetime(2026, 9, 11, 12, 0, tzinfo=UTC).isoformat(),
+        "energy_electrical": asdict(DeviceValue("energy_electrical", 100.3)),
+    }
+    coordinator._diagnostics_store.async_load = AsyncMock(side_effect=error)
+    await coordinator.async_load_storage()
+    assert (
+        coordinator._last_stored_energies.data["energy_electrical"].phys_value == 100.3
+    )
+    assert coordinator.energy_diagnostics == {}
 
 
 @pytest.mark.asyncio

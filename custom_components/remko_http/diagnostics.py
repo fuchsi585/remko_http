@@ -51,6 +51,7 @@ async def async_get_config_entry_diagnostics(
             "entry": entry.as_dict(),
             "domain": DOMAIN,
             **coordinator.device_info,
+            "energy_diagnostics": coordinator.energy_diagnostics,
             "return_diagnostic_ids": (
                 await _async_get_return_diagnostic_ids(coordinator, entry)
             ),
