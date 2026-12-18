@@ -1,4 +1,4 @@
-"""Tests for the electrical energy calculation."""
+"""Tests für die Berechnung der elektrischen Energie."""
 
 from copy import deepcopy
 from datetime import UTC, datetime, timedelta
@@ -41,7 +41,7 @@ def test_calculate_energy_initializes(
     elapsed: int,
     expected: float | None,
 ) -> None:
-    """Select and reconcile initial energy from current and persisted values."""
+    """Ermittle die Startenergie aus aktuellen und gespeicherten Zählerständen."""
     # Gespeicherten Rechenwert und Gerätezähler zum früheren Zeitpunkt nachbilden.
     stored = CoordinatorSnapshot(
         {
@@ -85,7 +85,7 @@ def test_calculate_energy_initializes(
 def test_calculate_energy_keeps_stored_value_with_invalid_timestamp(
     stored_at: datetime | None,
 ) -> None:
-    """Skip recovery if the duration since the saved value is unknown."""
+    """Übernehme gespeicherte Energie bei unbekannter Dauer ohne Korrektur."""
     # Der Zeitpunkt fehlt, enthält keine Zeitzone oder liegt in der Zukunft.
     # Obwohl beide Gerätezähler vorliegen, lässt sich die Differenz nicht bewerten.
     stored = CoordinatorSnapshot(
@@ -134,7 +134,7 @@ def test_calculate_energy_integrates_power(
     polling_interval: int,
     expected: float,
 ) -> None:
-    """Integrate valid consecutive readings within the configured time limit."""
+    """Integriere aufeinanderfolgende Messwerte innerhalb der gültigen Zeitspanne."""
     # Ausgangswert sind 10 kWh und die Leistung des vorherigen Abrufs.
     previous = CoordinatorSnapshot(
         {
@@ -166,7 +166,7 @@ def test_calculate_energy_integrates_power(
 def test_calculate_energy_ignores_device_delta_after_long_gap(
     raw_after_gap: float,
 ) -> None:
-    """Keep the calculated value during long gaps in normal operation."""
+    """Erhalte die berechnete Energie bei längeren Messlücken."""
     # Im laufenden Betrieb stehen bereits 100,3 kWh berechnete Energie fest.
     previous = CoordinatorSnapshot(
         {
@@ -198,7 +198,7 @@ def test_calculate_energy_ignores_device_delta_after_long_gap(
 def test_calculate_energy_initializes_when_device_energy_arrives(
     device_is_null: bool,
 ) -> None:
-    """Wait for an initial counter, then accumulate before the first save."""
+    """Initialisiere die Energie beim ersten gültigen Gerätezähler."""
     # Beim Start fehlt der Gerätezähler vollständig oder meldet None.
     stored = CoordinatorSnapshot({}, None)
     data = {"power": DeviceValue("power", 3600)}
@@ -226,7 +226,7 @@ def test_calculate_energy_initializes_when_device_energy_arrives(
 def test_calculate_energy_preserves_energy_through_power_gap(
     power_is_null: bool,
 ) -> None:
-    """Keep energy through a gap and integrate only consecutive valid samples."""
+    """Erhalte Energie bei fehlender Leistung und integriere nur gültige Messpaare."""
     # Der reguläre Abruf enthält 3600 W, der unvollständige keine gültige Leistung.
     stored = CoordinatorSnapshot({}, None)
     previous = None
@@ -257,7 +257,7 @@ def test_calculate_energy_preserves_energy_through_power_gap(
 def test_calculate_energy_restores_without_device_counter(
     device_is_null: bool,
 ) -> None:
-    """A stored counter remains usable when the device provides only power."""
+    """Nutze gespeicherte Energie bei fehlendem aktuellem Gerätezähler."""
     # Nach dem Neustart sind 42 kWh gespeichert, der Gerätezähler fehlt weiterhin.
     stored = CoordinatorSnapshot(
         {"energy_electrical": DeviceValue("energy_electrical", 42.0)},
@@ -282,7 +282,7 @@ def test_calculate_energy_restores_without_device_counter(
     ids=["device", "storage", "snapshot"],
 )
 def test_calculate_energy_does_not_mutate_inputs(source: str, expected: float) -> None:
-    """Results must not modify or share mutable values with their inputs."""
+    """Erhalte die Eingabedaten unverändert und liefere unabhängige Messwerte."""
     # Die Energie stammt je nach Testfall vom Gerät, aus der Datei oder dem RAM.
     data = {
         "energy_electrical_raw": DeviceValue(

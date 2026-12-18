@@ -1,4 +1,4 @@
-"""Consistency tests for Remko Heatpump constants."""
+"""Konsistenztests für die REMKO-Registerdefinitionen und Konstanten."""
 
 from collections import defaultdict
 
@@ -42,10 +42,15 @@ ALL_DEFINITIONS = (
     *ENERGY_SENSORS_DEVICE_RAW,
 )
 READ_DEFINITIONS = (*BUTTONS, *SENSORS, *ENERGY_SENSORS_DEVICE_RAW)
+MODEL_CASES = [
+    *(pytest.param(model, id=model.name) for model in ModelType),
+    pytest.param("Status N/A: AB", id="unknown"),
+    pytest.param(None, id="missing"),
+]
 
 
 def test_constants() -> None:
-    """Test integration constants."""
+    """Prüfe die festen Werte der Integration."""
     assert CONF_HOST == "host"
     assert CONF_SCAN_INTERVAL == "scan_interval"
     assert DOMAIN == "remko_http"
@@ -55,7 +60,7 @@ def test_constants() -> None:
 
 
 def test_all_protocol_data_types() -> None:
-    """Test the size and signedness of every supported protocol type."""
+    """Prüfe die Bytebreite und das Vorzeichen aller Protokolldatentypen."""
     assert {
         data_type: (data_type.response_size, data_type.signed)
         for data_type in RemkoDataType
@@ -69,18 +74,20 @@ def test_all_protocol_data_types() -> None:
     }
 
 
-def test_all_protocol_data_types_round_trip() -> None:
-    """Test that the numeric decoder handles every supported protocol type."""
-    for data_type in RemkoDataType:
-        bits = data_type.response_size * 8
-        minimum = -(2 ** (bits - 1)) if data_type.signed else 0
-        maximum = 2 ** (bits - int(data_type.signed)) - 1
-        for value in (minimum, 0, maximum):
-            assert decode(encode(value, data_type), data_type) == value
+@pytest.mark.parametrize(
+    "data_type", list(RemkoDataType), ids=lambda data_type: data_type.name
+)
+def test_all_protocol_data_types_round_trip(data_type: RemkoDataType) -> None:
+    """Prüfe die Kodierung und Dekodierung an den Grenzen jedes Datentyps."""
+    bits = data_type.response_size * 8
+    minimum = -(2 ** (bits - 1)) if data_type.signed else 0
+    maximum = 2 ** (bits - int(data_type.signed)) - 1
+    for value in (minimum, 0, maximum):
+        assert decode(encode(value, data_type), data_type) == value
 
 
 def test_all_scaling_factors() -> None:
-    """Test every supported physical-value scaling factor."""
+    """Prüfe die Skalierungsfaktoren für physikalische Messwerte."""
     assert {scale_type: scale_type.scale for scale_type in ScaleType} == {
         ScaleType.DEFAULT: 1,
         ScaleType.TENTH: 0.1,
@@ -92,59 +99,77 @@ def test_all_scaling_factors() -> None:
 
 
 def test_entity_keys_are_unique() -> None:
-    """Entity keys must be globally unique across all platforms."""
+    """Stelle eindeutige Entitätsschlüssel über alle Plattformen sicher."""
     keys = [definition.key for definition in ALL_DEFINITIONS]
     assert len(keys) == len(set(keys))
 
 
-def test_register_ids_are_valid_and_complete() -> None:
-    """Every entity has a valid request ID and is included in the poll list."""
-    definition_ids = {definition.register_id for definition in ALL_DEFINITIONS}
-    queries = get_register_ids()
+def test_configured_register_ids_are_valid() -> None:
+    """Prüfe Standard- und Modellregister einschließlich inaktiver Definitionen."""
+    register_ids = [definition.register_id for definition in ALL_DEFINITIONS]
+    for definition in ALL_DEFINITIONS:
+        register_ids.extend(definition.register_id_by_model.values())
 
-    assert None not in definition_ids
     assert all(
         type(register_id) is int and 0 < register_id <= 0xFFFF
-        for register_id in queries
+        for register_id in register_ids
     )
-    assert set(queries) == definition_ids
+
+
+@pytest.mark.parametrize("model", MODEL_CASES)
+def test_register_ids_are_complete(model: ModelType | str | None) -> None:
+    """Prüfe die vollständige und eindeutige Registerliste des jeweiligen Modells."""
+    expected_ids = {
+        register_id
+        for definition in ALL_DEFINITIONS
+        if (register_id := definition.get_register_id_for_model(model)) is not None
+    }
+    assert get_register_ids(model) == sorted(expected_ids)
 
 
 def test_shared_http_ids_have_consistent_decoders() -> None:
-    """Definitions sharing an ID must agree on its wire representation."""
+    """Stelle übereinstimmende Datentypen und Skalierung gemeinsamer Register sicher."""
     definitions_by_id = defaultdict(list)
     for definition in ALL_DEFINITIONS:
-        definitions_by_id[definition.register_id].append(definition)
+        register_ids = {definition.register_id}
+        register_ids.update(definition.register_id_by_model.values())
+        for register_id in register_ids:
+            definitions_by_id[register_id].append(definition)
 
     for definitions in definitions_by_id.values():
         options = {definition.option for definition in definitions if definition.option}
-        response_sizes = {
-            definition.data_type.response_size
+        data_types = {
+            definition.data_type
             for definition in definitions
             if definition.data_type is not None
         }
         scales = {definition.scale_type for definition in definitions}
         assert len(options) <= 1
-        assert len(response_sizes) <= 1
+        assert len(data_types) <= 1
         assert len(scales) <= 1
 
 
-def test_read_keys_and_button_availability_are_valid() -> None:
-    """Read keys must resolve and button availability checks must be callable."""
+@pytest.mark.parametrize("model", MODEL_CASES)
+def test_read_keys_and_button_availability_are_valid(
+    model: ModelType | str | None,
+) -> None:
+    """Prüfe die Übereinstimmung der Lese- und Schreibregister je Modell."""
     readable_by_key = {definition.key: definition for definition in READ_DEFINITIONS}
 
     for definition in (*BUTTONS, *SELECTORS, *NUMBERS):
         assert definition.read_key in readable_by_key
-        assert (
-            definition.register_id == readable_by_key[definition.read_key].register_id
-        )
+        register_id = definition.get_register_id_for_model(model)
+        if register_id is not None:
+            assert register_id == readable_by_key[
+                definition.read_key
+            ].get_register_id_for_model(model)
 
     for definition in BUTTONS:
         assert definition.availability is None or callable(definition.availability)
 
 
 def test_number_ranges_are_valid_and_encodable() -> None:
-    """Number bounds and increments must be usable with their wire format."""
+    """Prüfe Grenzen und Schrittweiten anhand der Registerkodierung."""
     for definition in NUMBERS:
         assert definition.min_value < definition.max_value
         assert definition.step > 0
@@ -158,7 +183,7 @@ def test_number_ranges_are_valid_and_encodable() -> None:
 
 
 def test_read_definitions_have_a_decoder() -> None:
-    """Every polled entity must define either enum or numeric decoding."""
+    """Prüfe für jede abgefragte Entität die Enum- oder numerische Dekodierung."""
     for definition in READ_DEFINITIONS:
         if definition.option is not None:
             assert callable(getattr(definition.option, "from_hex", None))
@@ -169,7 +194,7 @@ def test_read_definitions_have_a_decoder() -> None:
 
 
 def test_enum_decoders_round_trip() -> None:
-    """Every configured enum value must round-trip through its protocol hex value."""
+    """Prüfe die Hin- und Rückumwandlung der konfigurierten Enum-Werte."""
     enum_types = {
         definition.option for definition in ALL_DEFINITIONS if definition.option
     }
@@ -205,12 +230,12 @@ def test_enum_decoders_round_trip() -> None:
 def test_indexed_enum_rejects_invalid_values(
     enum_type: type[IndexedStrEnum], raw_value: str
 ) -> None:
-    """Invalid register values must not resolve to an enum member."""
+    """Lehne ungültige Registerwerte als Enum-Werte ab."""
     assert enum_type.from_hex(raw_value) == f"Status N/A: {raw_value}"
 
 
 def test_heat_pump_operating_states_match_remko_protocol() -> None:
-    """All appState_t values documented by REMKO ID 5473 must be mapped."""
+    """Prüfe alle dokumentierten Betriebszustände für REMKO-Register 5473."""
     assert {member.hex_value: member.value for member in HeatPumpSubStatus} == {
         "00": "off",
         "01": "cooling",
@@ -228,8 +253,11 @@ def test_heat_pump_operating_states_match_remko_protocol() -> None:
     }
 
 
-def test_energy_sensor_dependencies_are_consistent() -> None:
-    """Calculated energy sensors must reference valid power and raw sensors."""
+@pytest.mark.parametrize("model", MODEL_CASES)
+def test_energy_sensor_dependencies_are_consistent(
+    model: ModelType | str | None,
+) -> None:
+    """Prüfe Quellen und Registerzuordnung der berechneten Energie je Modell."""
     sensors_by_key = {definition.key: definition for definition in SENSORS}
     raw_by_key = {
         definition.key: definition for definition in ENERGY_SENSORS_DEVICE_RAW
@@ -238,4 +266,8 @@ def test_energy_sensor_dependencies_are_consistent() -> None:
     for definition in ENERGY_SENSORS:
         assert definition.integrated_power in sensors_by_key
         assert definition.source_key in raw_by_key
-        assert definition.register_id == raw_by_key[definition.source_key].register_id
+        register_id = definition.get_register_id_for_model(model)
+        if register_id is not None:
+            assert register_id == raw_by_key[
+                definition.source_key
+            ].get_register_id_for_model(model)

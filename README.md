@@ -197,6 +197,9 @@ Not every model and firmware version supports every value.
 - For `mixed_return_temp`, the **WKF 70 (F)** and **HTS 130** uses ID `5581`; other models use `5476`.
 - The integration currently provides sensors `5611`, `5612`, `5613`, `5614`,
   `5619`, `5621`, and `5627` only for the **HTS 130**.
+- Model-specific entities are created and polled only for supported models.
+  Polling and writes use the configured model-specific register ID or the
+  default ID. Writes are rejected if no register is available for that model.
 - The hot water target temperature sensor and the direct device counter
   `energy_electrical_raw` are disabled by default and can be enabled as needed.
 - Current draw, mains voltage, and the temporary hourly energy value are marked

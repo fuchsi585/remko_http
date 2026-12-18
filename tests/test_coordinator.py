@@ -1,14 +1,17 @@
-"""Tests for the Remko coordinator."""
+"""Tests für Registerzugriff, Schreibverifikation und Speicher des Coordinators."""
 
 import asyncio
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
-from types import SimpleNamespace
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
-from httpx import HTTPStatusError, RequestError
+from freezegun.api import FrozenDateTimeFactory
+from httpx import HTTPStatusError, Request, RequestError, Response
 import pytest
+from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.remko_http.const import DOMAIN, NUMBERS
+from custom_components.remko_http.const import DOMAIN, NUMBERS, STORAGE_VERSION
 from custom_components.remko_http.coordinator import RemkoCoordinator
 from custom_components.remko_http.remko_enums import (
     CoordinatorSnapshot,
@@ -16,31 +19,18 @@ from custom_components.remko_http.remko_enums import (
     ModelType,
     OperatingState,
 )
+from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
-from homeassistant.util import dt as dt_util
 
-
-def _coordinator() -> RemkoCoordinator:
-    """Return a coordinator instance without running Home Assistant setup."""
-    coordinator = object.__new__(RemkoCoordinator)
-    coordinator._polling = 20
-    coordinator._session = None
-    coordinator._url = "http://127.0.0.1/cgi-bin/webapi.cgi"
-    coordinator._firmware = None
-    coordinator._device_info = {}
-    coordinator._last_snapshot = None
-    coordinator._last_stored_energies = CoordinatorSnapshot({}, None)
-    coordinator._lock = asyncio.Lock()
-    coordinator._storage_lock = asyncio.Lock()
-    return coordinator
+STORAGE_KEY = f"{DOMAIN}.energy_values"
 
 
 def _config_entry(
     *, data: dict | None = None, options: dict | None = None
-) -> SimpleNamespace:
-    """Create the minimal config entry needed by the coordinator constructor."""
-    return SimpleNamespace(
-        entry_id="remko",
+) -> MockConfigEntry:
+    """Erzeuge einen Konfigurationseintrag mit den angegebenen Optionen."""
+    return MockConfigEntry(
+        domain=DOMAIN,
         data=data or {"host": "127.0.0.1"},
         options=options or {},
     )
@@ -55,13 +45,14 @@ def _config_entry(
     ],
     ids=["default", "legacy-data", "saved-option-overrides-legacy-data"],
 )
-def test_coordinator_uses_configured_polling_interval(
-    data: dict[str, str | int], options: dict[str, int], expected: int
+async def test_coordinator_uses_configured_polling_interval(
+    hass: HomeAssistant,
+    data: dict[str, str | int],
+    options: dict[str, int],
+    expected: int,
 ) -> None:
-    """Options override setup data, which overrides the default interval."""
-    coordinator = RemkoCoordinator(
-        MagicMock(), _config_entry(data=data, options=options)
-    )
+    """Verwende Optionen vor Altdaten und Standardintervall."""
+    coordinator = RemkoCoordinator(hass, _config_entry(data=data, options=options))
 
     assert coordinator.update_interval == timedelta(seconds=expected)
 
@@ -71,22 +62,23 @@ def test_coordinator_uses_configured_polling_interval(
     [("192.168.1.50", "192.168.1.50"), ("2001:0db8::1", "[2001:db8::1]")],
 )
 @pytest.mark.parametrize("stored_normalized_host", [None, "obsolete-host"])
-def test_coordinator_normalizes_url_from_host(
-    host: str, expected: str, stored_normalized_host: str | None
+async def test_coordinator_normalizes_url_from_host(
+    hass: HomeAssistant, host: str, expected: str, stored_normalized_host: str | None
 ) -> None:
-    """Old entries need no derived field; a stale derived field is ignored."""
+    """Normalisiere die Hostadresse unabhängig von veralteten Zusatzfeldern."""
     data = {"host": host}
     if stored_normalized_host is not None:
         data["normalized_host"] = stored_normalized_host
-    coordinator = RemkoCoordinator(MagicMock(), _config_entry(data=data))
+    coordinator = RemkoCoordinator(hass, _config_entry(data=data))
 
     assert coordinator._url == f"http://{expected}/cgi-bin/webapi.cgi"
 
 
 @pytest.mark.asyncio
-async def test_setup_client_requests_retry_when_device_is_unreachable() -> None:
-    """An unreachable device asks Home Assistant to retry after one request."""
-    coordinator = _coordinator()
+async def test_setup_client_requests_retry_when_device_is_unreachable(
+    coordinator: RemkoCoordinator,
+) -> None:
+    """Veranlasse bei unerreichbarem Gerät nach einer Anfrage einen erneuten Versuch."""
     post = AsyncMock(side_effect=RequestError("Timed out"))
     coordinator._session = MagicMock(post=post)
 
@@ -101,9 +93,10 @@ async def test_setup_client_requests_retry_when_device_is_unreachable() -> None:
 
 
 @pytest.mark.asyncio
-async def test_setup_client_uses_serial_number_from_device() -> None:
-    """A successful setup stores the serial number and firmware from REMKO."""
-    coordinator = _coordinator()
+async def test_setup_client_uses_serial_number_from_device(
+    coordinator: RemkoCoordinator,
+) -> None:
+    """Übernehme beim Verbindungsaufbau Seriennummer und Firmware des Geräts."""
     response = MagicMock()
     response.json.return_value = {
         "SMT_VERSION": "4.25",
@@ -122,9 +115,10 @@ async def test_setup_client_uses_serial_number_from_device() -> None:
     "combined_query_failed", [False, True], ids=["model-reported", "model-retry"]
 )
 async def test_setup_client_accepts_missing_serial_number(
+    coordinator: RemkoCoordinator,
     combined_query_failed: bool,
 ) -> None:
-    """A missing or unreadable serial number does not prevent startup."""
+    """Ermögliche den Start auch ohne auslesbare Seriennummer."""
     model_response = MagicMock()
     model_response.json.return_value = {"values": {"5198": "09"}}
     responses = [model_response]
@@ -134,7 +128,6 @@ async def test_setup_client_accepts_missing_serial_number(
         unusable_response.json.return_value = []
         responses.insert(0, unusable_response)
         expected_queries.append([5198])
-    coordinator = _coordinator()
     post = AsyncMock(side_effect=responses)
     coordinator._session = MagicMock(post=post)
 
@@ -147,9 +140,8 @@ async def test_setup_client_accepts_missing_serial_number(
     ] == expected_queries
 
 
-def test_decode_device_values() -> None:
-    """Test decoding raw sensor and energy values."""
-    coordinator = _coordinator()
+def test_decode_device_values(coordinator: RemkoCoordinator) -> None:
+    """Prüfe die Dekodierung von Sensor- und Energie-Registern."""
 
     result = coordinator._decode_device_values(
         {
@@ -203,17 +195,20 @@ def test_decode_device_values() -> None:
     ids=["closed", "partially-open", "fully-open", "not-reported"],
 )
 def test_decode_bypass_position(
-    raw_data: dict[int, str], expected: DeviceValue | None
+    coordinator: RemkoCoordinator,
+    raw_data: dict[int, str],
+    expected: DeviceValue | None,
 ) -> None:
-    """Decode SMT percentage_t without confusing zero with a missing value."""
-    result = _coordinator()._decode_device_values(raw_data, ModelType.WKF_120_F)
+    """Dekodiere Prozentwerte und unterscheide null von einem fehlenden Wert."""
+    result = coordinator._decode_device_values(raw_data, ModelType.WKF_120_F)
 
     assert result.get("bypass_position") == expected
 
 
-def test_decode_device_values_ignores_unknown_values() -> None:
-    """Test unknown response IDs are ignored."""
-    coordinator = _coordinator()
+def test_decode_device_values_ignores_unknown_values(
+    coordinator: RemkoCoordinator,
+) -> None:
+    """Ignoriere unbekannte Register in der Geräteantwort."""
 
     result = coordinator._decode_device_values({9999: "0001"}, ModelType.WKF_120_F)
 
@@ -221,9 +216,8 @@ def test_decode_device_values_ignores_unknown_values() -> None:
 
 
 @pytest.mark.asyncio
-async def test_async_read_raw_pump_data() -> None:
-    """Test successful raw data retrieval and response flattening."""
-    coordinator = _coordinator()
+async def test_async_read_raw_pump_data(coordinator: RemkoCoordinator) -> None:
+    """Lies Rohdaten und übernimm die Firmware aus der Antwort."""
     response = MagicMock()
     response.json.return_value = {
         "SMT_VERSION": "4.25",
@@ -253,17 +247,19 @@ async def test_async_read_raw_pump_data() -> None:
 
 
 @pytest.mark.asyncio
-async def test_async_read_raw_pump_data_without_session() -> None:
-    """Test that a missing session returns None."""
-    coordinator = _coordinator()
+async def test_async_read_raw_pump_data_without_session(
+    coordinator: RemkoCoordinator,
+) -> None:
+    """Beende die Registerabfrage ohne HTTP-Session mit None."""
 
     assert await coordinator._async_read_raw_pump_data([5320]) is None
 
 
 @pytest.mark.asyncio
-async def test_async_read_raw_pump_data_without_queries() -> None:
-    """Test that an empty query list returns None."""
-    coordinator = _coordinator()
+async def test_async_read_raw_pump_data_without_queries(
+    coordinator: RemkoCoordinator,
+) -> None:
+    """Überspringe den HTTP-Abruf bei leerer Registerliste."""
     coordinator._session = MagicMock()
 
     assert await coordinator._async_read_raw_pump_data([]) is None
@@ -271,11 +267,14 @@ async def test_async_read_raw_pump_data_without_queries() -> None:
 
 
 @pytest.mark.asyncio
-async def test_async_read_raw_pump_data_http_error() -> None:
-    """Test HTTP errors are converted to a None result."""
-    coordinator = _coordinator()
+async def test_async_read_raw_pump_data_http_error(
+    coordinator: RemkoCoordinator,
+) -> None:
+    """Behandle HTTP-Fehler beim Registerabruf mit None."""
     response = MagicMock()
-    response.raise_for_status.side_effect = HTTPStatusError("boom")
+    response.raise_for_status.side_effect = HTTPStatusError(
+        "boom", request=Request("POST", "http://192.0.2.1"), response=Response(500)
+    )
 
     session = MagicMock()
     session.post = AsyncMock(return_value=response)
@@ -285,9 +284,10 @@ async def test_async_read_raw_pump_data_http_error() -> None:
 
 
 @pytest.mark.asyncio
-async def test_async_read_raw_pump_data_requires_requested_value_by_default() -> None:
-    """A readback without the requested register still fails."""
-    coordinator = _coordinator()
+async def test_async_read_raw_pump_data_requires_requested_value_by_default(
+    coordinator: RemkoCoordinator,
+) -> None:
+    """Lehne das Rücklesen ohne angefordertes Register ab."""
     response = MagicMock()
     response.json.return_value = {"values": {}}
     coordinator._session = MagicMock(post=AsyncMock(return_value=response))
@@ -320,12 +320,12 @@ async def test_async_read_raw_pump_data_requires_requested_value_by_default() ->
     ],
 )
 async def test_chunked_poll_handles_empty_register_blocks(
+    coordinator: RemkoCoordinator,
     values_by_chunk: list[dict[str, str | None] | None],
     expected: dict[int, str] | None,
     requested_chunks: int,
 ) -> None:
-    """Keep reading after an empty response with a valid structure."""
-    coordinator = _coordinator()
+    """Setze eine Gruppenabfrage nach einer gültigen leeren Antwort fort."""
     responses = []
     for values in values_by_chunk:
         response = MagicMock()
@@ -343,9 +343,8 @@ async def test_chunked_poll_handles_empty_register_blocks(
 
 
 @pytest.mark.asyncio
-async def test_async_write_raw_pump_data() -> None:
-    """Test successful raw data writing."""
-    coordinator = _coordinator()
+async def test_async_write_raw_pump_data(coordinator: RemkoCoordinator) -> None:
+    """Sende das zu schreibende Register mit dem kodierten Wert."""
     response = MagicMock()
     response.raise_for_status.return_value = None
     response.json.return_value = {"values": {"5320": "0002"}}
@@ -369,6 +368,98 @@ async def test_async_write_raw_pump_data() -> None:
         },
         timeout=15,
     )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("model", "supported_models", "overrides", "expected_id"),
+    [
+        (ModelType.HTS_130, None, {}, 1082),
+        (ModelType.HTS_130, (ModelType.HTS_130,), {ModelType.HTS_130: 65001}, 65001),
+        (ModelType.WKF_120_F, None, {ModelType.HTS_130: 65001}, 1082),
+        (None, None, {ModelType.HTS_130: 65001}, 1082),
+    ],
+    ids=["default-id", "matching-override", "fallback-id", "missing-model"],
+)
+async def test_write_and_readback_use_model_register_id(
+    coordinator: RemkoCoordinator,
+    model: ModelType | None,
+    supported_models: tuple[ModelType, ...] | None,
+    overrides: dict[ModelType, int],
+    expected_id: int,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verwende beim Schreiben und Rücklesen dieselbe aufgelöste Register-ID."""
+    coordinator.data = {}
+    if model is not None:
+        coordinator._device_info["model"] = model
+    definition = replace(
+        NUMBERS[1],
+        supported_models=supported_models,
+        register_id_by_model=overrides,
+    )
+    requested_values = {str(expected_id): "0190"}
+    coordinator._async_write_raw_pump_data = AsyncMock(return_value=requested_values)
+    coordinator._async_read_raw_pump_data = AsyncMock(
+        return_value={expected_id: "0190"}
+    )
+    monkeypatch.setattr(
+        "custom_components.remko_http.coordinator.SLEEP_TIME_AFTER_SET_REQ", 0
+    )
+
+    await coordinator.async_write_to_pump(definition, 40.0)
+
+    coordinator._async_write_raw_pump_data.assert_awaited_once_with(
+        expected_id, requested_values
+    )
+    coordinator._async_read_raw_pump_data.assert_awaited_once_with([expected_id])
+    assert coordinator.data == {
+        definition.read_key: DeviceValue(definition.read_key, 40.0, "0190")
+    }
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("model", "supported_models", "register_id"),
+    [
+        (ModelType.HTS_130, (), 1082),
+        (ModelType.WKF_120_F, (ModelType.HTS_130,), 1082),
+        (None, (ModelType.HTS_130,), 1082),
+        (ModelType.WKF_70_F, None, None),
+    ],
+    ids=["empty-models", "unsupported-model", "missing-model", "missing-register"],
+)
+async def test_unavailable_register_prevents_write_and_readback(
+    coordinator: RemkoCoordinator,
+    model: ModelType | None,
+    supported_models: tuple[ModelType, ...] | None,
+    register_id: int | None,
+) -> None:
+    """Lehne unzulässige Register vor jedem HTTP-Zugriff ab."""
+    coordinator.data = {}
+    if model is not None:
+        coordinator._device_info["model"] = model
+    definition = replace(
+        NUMBERS[1],
+        register_id=register_id,
+        supported_models=supported_models,
+        register_id_by_model={ModelType.HTS_130: 65001, ModelType.WKF_120_F: 65002},
+    )
+    coordinator._async_write_raw_pump_data = AsyncMock()
+    coordinator._async_read_raw_pump_data = AsyncMock()
+
+    with pytest.raises(HomeAssistantError) as error:
+        await coordinator.async_write_to_pump(definition, 40.0)
+
+    assert error.value.translation_domain == DOMAIN
+    assert error.value.translation_key == "register_unavailable"
+    assert error.value.translation_placeholders == {
+        "key": definition.key,
+        "model": str(model),
+    }
+    coordinator._async_write_raw_pump_data.assert_not_awaited()
+    coordinator._async_read_raw_pump_data.assert_not_awaited()
+    assert coordinator.data == {}
 
 
 @pytest.mark.asyncio
@@ -411,14 +502,14 @@ async def test_async_write_raw_pump_data() -> None:
     ],
 )
 async def test_write_failures_are_translatable(
+    coordinator: RemkoCoordinator,
     monkeypatch: pytest.MonkeyPatch,
     written: bool,
     readback: str | None,
     translation_key: str,
     placeholders: dict[str, str],
 ) -> None:
-    """Report localized action errors and publish only verified values."""
-    coordinator = _coordinator()
+    """Melde Schreibfehler übersetzbar und veröffentliche nur bestätigte Werte."""
     coordinator.data = {}
     definition = NUMBERS[1]
     coordinator._async_write_raw_pump_data = AsyncMock(
@@ -441,9 +532,10 @@ async def test_write_failures_are_translatable(
 
 
 @pytest.mark.asyncio
-async def test_chunked_poll_holds_lock_for_complete_request() -> None:
-    """A writer cannot run between chunks of one polling request."""
-    coordinator = _coordinator()
+async def test_chunked_poll_holds_lock_for_complete_request(
+    coordinator: RemkoCoordinator,
+) -> None:
+    """Halte die Sperre während einer vollständigen Gruppenabfrage."""
     first_chunk_started = asyncio.Event()
     release_first_chunk = asyncio.Event()
     call_order: list[str] = []
@@ -478,10 +570,10 @@ async def test_chunked_poll_holds_lock_for_complete_request() -> None:
 
 @pytest.mark.asyncio
 async def test_write_holds_lock_through_readback(
+    coordinator: RemkoCoordinator,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A poll cannot run between a write and its verification read."""
-    coordinator = _coordinator()
+    """Halte die Sperre vom Schreibzugriff bis einschließlich Rücklesen."""
     coordinator.data = {}
     write_started = asyncio.Event()
     release_write = asyncio.Event()
@@ -529,16 +621,13 @@ async def test_write_holds_lock_through_readback(
 @pytest.mark.parametrize("stored_is_null", [False, True], ids=["missing", "null"])
 @pytest.mark.asyncio
 async def test_async_update_saves_first_valid_energy_immediately(
-    monkeypatch: pytest.MonkeyPatch, stored_is_null: bool
+    coordinator: RemkoCoordinator,
+    hass_storage: dict[str, Any],
+    freezer: FrozenDateTimeFactory,
+    stored_is_null: bool,
 ) -> None:
-    """Persist the first valid energy once, before the periodic timer fires."""
+    """Speichere den ersten gültigen Energiewert sofort und danach periodisch."""
     # Beim Start fehlt der gespeicherte Energiewert oder ist None.
-    coordinator = _coordinator()
-    coordinator.hass = MagicMock()
-    coordinator._store = MagicMock()
-    coordinator._store.async_save = AsyncMock()
-    coordinator._storage_dirty = False
-    coordinator._unsub_storage = None
     if stored_is_null:
         coordinator._last_stored_energies = CoordinatorSnapshot(
             {"energy_electrical": DeviceValue("energy_electrical", None)}, None
@@ -548,17 +637,15 @@ async def test_async_update_saves_first_valid_energy_immediately(
         return_value={5105: "00000064", 5320: "0024"}
     )
     timestamp = datetime(2026, 9, 11, 12, 0, tzinfo=UTC)
-    now = MagicMock(return_value=timestamp)
-    monkeypatch.setattr(dt_util, "now", now)
+    freezer.move_to(timestamp)
 
     # Der erste Geräteabruf liefert 100 kWh und 3600 W.
     # Der initialisierte Zähler muss sofort gespeichert werden.
     result = await coordinator._async_update_data()
 
     assert result["energy_electrical"].phys_value == 100.0
-    coordinator._store.async_save.assert_awaited_once()
-    saved = coordinator._store.async_save.await_args.args[0]
-    assert saved["timestamp"] == timestamp.isoformat()
+    saved = hass_storage[STORAGE_KEY]["data"]
+    assert datetime.fromisoformat(saved["timestamp"]) == timestamp
     assert saved["energy_electrical"] == {
         "key": "energy_electrical",
         "phys_value": 100.0,
@@ -570,11 +657,11 @@ async def test_async_update_saves_first_valid_energy_immediately(
     assert coordinator._storage_dirty is False
 
     # Nach 20 s kommen 0,02 kWh hinzu, gespeichert wird erst beim nächsten Timer.
-    now.return_value = timestamp + timedelta(seconds=20)
+    freezer.move_to(timestamp + timedelta(seconds=20))
     result = await coordinator._async_update_data()
 
     assert result["energy_electrical"].phys_value == pytest.approx(100.02)
-    assert coordinator._store.async_save.await_count == 1
+    assert hass_storage[STORAGE_KEY]["data"] == saved
     assert coordinator._storage_dirty is True
 
 
@@ -591,15 +678,16 @@ async def test_async_update_saves_first_valid_energy_immediately(
 )
 @pytest.mark.asyncio
 async def test_restart_restores_saved_energy(
-    monkeypatch: pytest.MonkeyPatch,
+    coordinator: RemkoCoordinator,
+    hass_storage: dict[str, Any],
+    freezer: FrozenDateTimeFactory,
     stored_device_counter: int | None,
     device_counter: int,
     expected: float,
 ) -> None:
-    """Restore saved energy and recover a plausible counter difference once."""
+    """Stelle Energie wieder her und ergänze eine plausible Zählerdifferenz einmalig."""
     # Vor dem Neustart wurden 100,3 kWh berechnete Energie gespeichert.
     # Je nach Testfall ist der gespeicherte Gerätezähler vorhanden oder fehlt.
-    coordinator = RemkoCoordinator(MagicMock(), _config_entry())
     stored_at = datetime(2026, 9, 11, 12, 0, tzinfo=UTC)
     stored_data = {
         "timestamp": stored_at.isoformat(),
@@ -615,14 +703,12 @@ async def test_restart_restores_saved_energy(
             "phys_value": stored_device_counter,
             "raw_value": f"{stored_device_counter:08X}",
         }
-    coordinator._store.async_load = AsyncMock(return_value=stored_data)
-    coordinator._store.async_save = AsyncMock()
+    hass_storage[STORAGE_KEY] = {"version": STORAGE_VERSION, "data": stored_data}
     coordinator._async_read_raw_pump_data = AsyncMock(
         return_value={5105: f"{device_counter:08X}", 5320: "0024"}
     )
     timestamp = stored_at + timedelta(hours=1)
-    now = MagicMock(return_value=timestamp)
-    monkeypatch.setattr(dt_util, "now", now)
+    freezer.move_to(timestamp)
 
     # Beim ersten Abruf nach einer Stunde wird eine plausible Differenz ergänzt.
     # Bei fehlendem Vergleichswert, Reset oder unplausiblem Anstieg bleiben 100,3 kWh.
@@ -634,89 +720,75 @@ async def test_restart_restores_saved_energy(
     assert result["energy_electrical_raw"].phys_value == device_counter
 
     # Ein erstmals verfügbarer Gerätezähler wird zusammen mit der Energie gespeichert.
+    saved = hass_storage[STORAGE_KEY]["data"]
     if stored_device_counter is None:
-        coordinator._store.async_save.assert_awaited_once()
-        saved = coordinator._store.async_save.await_args.args[0]
         assert saved["energy_electrical"]["phys_value"] == pytest.approx(expected)
         assert saved["energy_electrical_raw"]["phys_value"] == device_counter
+        assert datetime.fromisoformat(saved["timestamp"]) == timestamp
     else:
-        coordinator._store.async_save.assert_not_awaited()
+        assert saved == stored_data
 
     # Der nächste Abruf addiert bei 3600 W und 20 s nur die neuen 0,02 kWh.
     # So wird geprüft, dass die wiederhergestellte Differenz nur einmal eingeht.
-    now.return_value = timestamp + timedelta(seconds=20)
+    freezer.move_to(timestamp + timedelta(seconds=20))
     result = await coordinator._async_update_data()
 
     assert result["energy_electrical"].phys_value == pytest.approx(expected + 0.02)
-    expected_saves = 1 if stored_device_counter is None else 0
-    assert coordinator._store.async_save.await_count == expected_saves
+    assert hass_storage[STORAGE_KEY]["data"] == saved
 
 
 @pytest.mark.asyncio
-async def test_storage_flush_persists_snapshot_and_clears_dirty_flag() -> None:
-    """A successful flush persists a copy and marks storage as clean."""
+@pytest.mark.parametrize(
+    "raw_counter", [None, 42], ids=["nur Energie", "mit Gerätezähler"]
+)
+async def test_storage_flush_persists_snapshot_and_clears_dirty_flag(
+    coordinator: RemkoCoordinator,
+    hass_storage: dict[str, Any],
+    raw_counter: int | None,
+) -> None:
+    """Speichere eine Kopie des Snapshots und markiere den Speicher als aktuell."""
     # Ein neuer Snapshot enthält Energie und Leistung, die Energie ist ungespeichert.
-    coordinator = _coordinator()
-    coordinator._store = MagicMock()
-    coordinator._store.async_save = AsyncMock()
     coordinator._storage_dirty = True
     timestamp = datetime(2026, 9, 11, 12, 0, tzinfo=UTC)
-    coordinator._last_snapshot = CoordinatorSnapshot(
-        {
-            "energy_electrical": DeviceValue("energy_electrical", 42.5),
-            "power": DeviceValue("power", 1200),
-        },
-        timestamp,
-    )
+    data = {
+        "energy_electrical": DeviceValue("energy_electrical", 42.5),
+        "power": DeviceValue("power", 1200),
+    }
+    if raw_counter is not None:
+        data["energy_electrical_raw"] = DeviceValue(
+            "energy_electrical_raw", raw_counter
+        )
+    coordinator._last_snapshot = CoordinatorSnapshot(data, timestamp)
 
     await coordinator._async_storage_flush(timestamp)
 
     # Gespeichert werden Zeitstempel und Energie, da die Leistung kein Speicherwert ist.
-    coordinator._store.async_save.assert_awaited_once_with(
-        {
-            "timestamp": timestamp.isoformat(),
-            "energy_electrical": {
-                "key": "energy_electrical",
-                "phys_value": 42.5,
-                "raw_value": None,
-            },
+    expected = {
+        "timestamp": timestamp.isoformat(),
+        "energy_electrical": {
+            "key": "energy_electrical",
+            "phys_value": 42.5,
+            "raw_value": None,
+        },
+    }
+    if raw_counter is not None:
+        expected["energy_electrical_raw"] = {
+            "key": "energy_electrical_raw",
+            "phys_value": raw_counter,
+            "raw_value": None,
         }
-    )
-    assert set(coordinator._last_stored_energies.data) == {"energy_electrical"}
+    assert hass_storage[STORAGE_KEY]["data"] == expected
+    assert set(coordinator._last_stored_energies.data) == set(expected) - {"timestamp"}
     assert coordinator._last_stored_energies.timestamp == timestamp
     assert coordinator._storage_dirty is False
 
 
 @pytest.mark.asyncio
-async def test_storage_flush_saves_raw_counter_with_calculated_energy() -> None:
-    """A restart needs both counters from the same snapshot for recovery."""
-    # Beide Zähler stammen aus demselben Abruf und werden gemeinsam gespeichert.
-    coordinator = _coordinator()
-    coordinator._store = MagicMock()
-    coordinator._store.async_save = AsyncMock()
-    coordinator._storage_dirty = True
-    timestamp = datetime(2026, 9, 11, 12, 0, tzinfo=UTC)
-    coordinator._last_snapshot = CoordinatorSnapshot(
-        {
-            "energy_electrical": DeviceValue("energy_electrical", 100.3),
-            "energy_electrical_raw": DeviceValue("energy_electrical_raw", 100.0),
-        },
-        timestamp,
-    )
-
-    await coordinator._async_storage_flush(timestamp)
-
-    # Die beiden Zählerstände dienen beim nächsten Neustart als Referenz.
-    saved = coordinator._store.async_save.await_args.args[0]
-    assert saved["energy_electrical"]["phys_value"] == pytest.approx(100.3)
-    assert saved["energy_electrical_raw"]["phys_value"] == pytest.approx(100.0)
-
-
-@pytest.mark.asyncio
-async def test_storage_flush_keeps_new_snapshot_dirty_during_save() -> None:
-    """A poll during disk I/O must leave the newer energy value pending."""
+async def test_storage_flush_keeps_new_snapshot_dirty_during_save(
+    coordinator: RemkoCoordinator,
+) -> None:
+    """Halte neuere Messwerte während eines Speichervorgangs zum Speichern vor."""
     # Der erste Speichervorgang beginnt mit 42,0 kWh und wird künstlich angehalten.
-    coordinator = RemkoCoordinator(MagicMock(), _config_entry())
     coordinator._storage_dirty = True
     timestamp = datetime(2026, 9, 11, 12, 0, tzinfo=UTC)
     coordinator._last_snapshot = CoordinatorSnapshot(
@@ -756,12 +828,12 @@ async def test_storage_flush_keeps_new_snapshot_dirty_during_save() -> None:
 
 
 @pytest.mark.asyncio
-async def test_storage_flush_does_nothing_when_clean_or_without_snapshot() -> None:
-    """Avoid unnecessary writes until dirty data and a snapshot both exist."""
+async def test_storage_flush_does_nothing_when_clean_or_without_snapshot(
+    coordinator: RemkoCoordinator,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Speichere nur einen vorhandenen und geänderten Snapshot."""
     # Es gibt zuerst keine Änderungen und anschließend noch keinen gültigen Snapshot.
-    coordinator = _coordinator()
-    coordinator._store = MagicMock()
-    coordinator._store.async_save = AsyncMock()
     coordinator._storage_dirty = False
 
     await coordinator._async_storage_flush(datetime.now(UTC))
@@ -769,16 +841,16 @@ async def test_storage_flush_does_nothing_when_clean_or_without_snapshot() -> No
     await coordinator._async_storage_flush(datetime.now(UTC))
 
     # In beiden Fällen darf kein Speichervorgang ausgelöst werden.
-    coordinator._store.async_save.assert_not_awaited()
+    assert STORAGE_KEY not in hass_storage
     assert coordinator._storage_dirty is True
 
 
 @pytest.mark.asyncio
-async def test_storage_flush_keeps_dirty_flag_when_save_fails() -> None:
-    """A failed disk write remains pending for a later retry."""
+async def test_storage_flush_keeps_dirty_flag_when_save_fails(
+    coordinator: RemkoCoordinator,
+) -> None:
+    """Halte einen fehlgeschlagenen Speichervorgang für den nächsten Versuch vor."""
     # Ein fehlgeschlagener Schreibvorgang wird durch einen vollen Datenträger simuliert.
-    coordinator = _coordinator()
-    coordinator._store = MagicMock()
     coordinator._store.async_save = AsyncMock(side_effect=OSError("disk full"))
     coordinator._storage_dirty = True
     timestamp = datetime(2026, 9, 11, 12, 0, tzinfo=UTC)
@@ -794,22 +866,24 @@ async def test_storage_flush_keeps_dirty_flag_when_save_fails() -> None:
 
 
 @pytest.mark.asyncio
-async def test_load_storage_restores_energy_and_timestamp() -> None:
-    """Stored JSON data is reconstructed as a coordinator snapshot."""
+async def test_load_storage_restores_energy_and_timestamp(
+    coordinator: RemkoCoordinator,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Lade den gespeicherten Zähler und Zeitstempel in einen Snapshot."""
     # Die gespeicherten JSON-Daten enthalten den Zählerwert und den ISO-Zeitstempel.
-    coordinator = _coordinator()
     timestamp = datetime(2026, 9, 11, 12, 0, tzinfo=UTC)
-    coordinator._store = MagicMock()
-    coordinator._store.async_load = AsyncMock(
-        return_value={
+    hass_storage[STORAGE_KEY] = {
+        "version": STORAGE_VERSION,
+        "data": {
             "timestamp": timestamp.isoformat(),
             "energy_electrical": {
                 "key": "energy_electrical",
                 "phys_value": 12.5,
                 "raw_value": None,
             },
-        }
-    )
+        },
+    }
 
     await coordinator.async_load_storage()
 
@@ -821,14 +895,11 @@ async def test_load_storage_restores_energy_and_timestamp() -> None:
 
 @pytest.mark.asyncio
 async def test_update_registers_storage_timer_only_once(
+    coordinator: RemkoCoordinator,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Repeated updates share one periodic storage callback."""
+    """Lege auch bei mehreren Abfragen nur einen gemeinsamen Speichertimer an."""
     # Der Coordinator startet mit einem gespeicherten Energiewert und ohne Timer.
-    coordinator = _coordinator()
-    coordinator.hass = MagicMock()
-    coordinator._store = MagicMock()
-    coordinator._store.async_save = AsyncMock()
     coordinator._storage_dirty = False
     coordinator._unsub_storage = None
     coordinator._last_stored_energies = CoordinatorSnapshot(
@@ -853,10 +924,11 @@ async def test_update_registers_storage_timer_only_once(
 
 
 @pytest.mark.asyncio
-async def test_shutdown_cancels_timer_and_flushes_dirty_energy() -> None:
-    """Unload cancels the timer and persists the latest pending energy."""
+async def test_shutdown_cancels_timer_and_flushes_dirty_energy(
+    coordinator: RemkoCoordinator,
+) -> None:
+    """Beende den Timer und speichere beim Entladen die letzte Energie."""
     # Beim Beenden ist der Timer aktiv und es gibt noch ungespeicherte Energie.
-    coordinator = _coordinator()
     coordinator._unsub_storage = MagicMock()
     coordinator._storage_dirty = True
     coordinator._async_storage_flush = AsyncMock()

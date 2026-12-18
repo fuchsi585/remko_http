@@ -3,6 +3,9 @@
     "cannot_connect": {
       "message": "Unable to connect to the REMKO heat pump."
     },
+    "register_unavailable": {
+      "message": "No register is available for {key} on heat pump model {model}."
+    },
     "write_failed": {
       "message": "Unable to write register {register_id} ({key})."
     },

@@ -3,6 +3,9 @@
     "cannot_connect": {
       "message": "Impossible de se connecter à la pompe à chaleur REMKO."
     },
+    "register_unavailable": {
+      "message": "Aucun registre n'est disponible pour {key} sur le modèle de pompe à chaleur {model}."
+    },
     "write_failed": {
       "message": "Impossible d'écrire dans le registre {register_id} ({key})."
     },

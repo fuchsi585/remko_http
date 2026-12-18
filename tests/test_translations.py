@@ -1,4 +1,4 @@
-"""Tests for translation key consistency."""
+"""Konsistenztests für Übersetzungen und Platzhalter."""
 
 import json
 from pathlib import Path
@@ -25,13 +25,13 @@ LANGUAGES = ("cs", "de", "en", "fr", "it", "nl")
 
 
 def _load_json(path: Path) -> dict[str, Any]:
-    """Load a JSON object from a translation file."""
+    """Lade eine Übersetzungsdatei als JSON-Objekt."""
     with path.open(encoding="utf-8") as file:
         return json.load(file)
 
 
 def _leaf_keys(value: Any, prefix: tuple[str, ...] = ()) -> set[tuple[str, ...]]:
-    """Return the paths to all translated leaf values."""
+    """Ermittle die Pfade sämtlicher übersetzter Werte."""
     if not isinstance(value, dict):
         return {prefix}
 
@@ -44,7 +44,7 @@ def _leaf_keys(value: Any, prefix: tuple[str, ...] = ()) -> set[tuple[str, ...]]
 
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_translation_keys_match_strings(language: str) -> None:
-    """Every language must have exactly the keys declared in strings.json."""
+    """Prüfe identische Übersetzungsschlüssel in sämtlichen Sprachen."""
     source = _load_json(INTEGRATION_DIR / "strings.json")
     translation = _load_json(INTEGRATION_DIR / "translations" / f"{language}.json")
 
@@ -67,7 +67,7 @@ def test_translation_keys_match_strings(language: str) -> None:
 def test_config_flow_messages_are_translated(
     language: str, section: str, key: str
 ) -> None:
-    """Setup and reconfiguration messages must be visible in every language."""
+    """Prüfe Meldungen zur Einrichtung und Neukonfiguration in allen Sprachen."""
     source = _load_json(INTEGRATION_DIR / "strings.json")["config"]
     translation = _load_json(INTEGRATION_DIR / "translations" / f"{language}.json")[
         "config"
@@ -79,7 +79,7 @@ def test_config_flow_messages_are_translated(
 
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_invalid_diagnostic_ids_error_is_translated(language: str) -> None:
-    """Show a localized error for invalid diagnostic IDs."""
+    """Prüfe die Fehlermeldung zu ungültigen Diagnose-IDs in allen Sprachen."""
     source = _load_json(INTEGRATION_DIR / "strings.json")["options"]
     translation = _load_json(INTEGRATION_DIR / "translations" / f"{language}.json")[
         "options"
@@ -91,9 +91,10 @@ def test_invalid_diagnostic_ids_error_is_translated(language: str) -> None:
 
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_exception_messages_are_translated(language: str) -> None:
-    """Every exception message must have the placeholders used by the integration."""
+    """Prüfe die Platzhalter aller übersetzten Ausnahmemeldungen."""
     expected_placeholders = {
         "cannot_connect": set(),
+        "register_unavailable": {"key", "model"},
         "write_failed": {"register_id", "key"},
         "readback_missing": {"register_id"},
         "readback_invalid": {"register_id", "value"},
@@ -118,7 +119,7 @@ def test_exception_messages_are_translated(language: str) -> None:
 
 
 def test_entity_translation_keys_match_definitions() -> None:
-    """Entity translation keys must match the configured entity definitions."""
+    """Vergleiche die Übersetzungsschlüssel mit den Entitätsdefinitionen."""
     entity_translations = _load_json(INTEGRATION_DIR / "strings.json")["entity"]
     expected_keys = {
         "button": {definition.key for definition in BUTTONS},
@@ -144,7 +145,7 @@ def test_entity_translation_keys_match_definitions() -> None:
 
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_heat_pump_operating_state_translations_are_complete(language: str) -> None:
-    """Every heat-pump operating state must have a label in each language."""
+    """Prüfe die Übersetzung aller Wärmepumpenbetriebszustände."""
     expected_states = {member.value for member in HeatPumpSubStatus}
     expected_names = {"de": "WP: Betriebszustand", "en": "HP: Operating state"}
 
@@ -167,7 +168,7 @@ def test_heat_pump_operating_state_translations_are_complete(language: str) -> N
 
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_water_heater_state_translations_are_complete(language: str) -> None:
-    """Every warm water request state has a visible label in each language."""
+    """Prüfe die Übersetzung aller Warmwasseranforderungen."""
     translation = _load_json(INTEGRATION_DIR / "translations" / f"{language}.json")[
         "entity"
     ]["water_heater"]["hot_water"]
@@ -179,7 +180,7 @@ def test_water_heater_state_translations_are_complete(language: str) -> None:
 
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_room_climate_translations_match_the_mode_selector(language: str) -> None:
-    """Use the same labels for the four modes in both climate controls."""
+    """Prüfe übereinstimmende Raumklimabezeichnungen in beiden Entitäten."""
     entities = _load_json(INTEGRATION_DIR / "translations" / f"{language}.json")[
         "entity"
     ]

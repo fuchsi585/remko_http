@@ -1,147 +1,121 @@
-"""Tests for the REMKO config entry lifecycle."""
+"""Tests für Einrichtung, Entladen und Migration in Home Assistant."""
 
-from datetime import timedelta
-from types import SimpleNamespace
-from unittest.mock import AsyncMock, Mock, call
+from unittest.mock import AsyncMock, patch
 
+from httpx import RequestError
 import pytest
+from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.remko_http import (
-    async_migrate_entry,
-    async_setup_entry,
-    async_unload_entry,
-)
-from custom_components.remko_http.coordinator import RemkoCoordinator
-from homeassistant.exceptions import ConfigEntryNotReady
-
-EXPECTED_PLATFORMS = ["button", "climate", "number", "select", "sensor", "water_heater"]
+from custom_components.remko_http import async_migrate_entry, async_unload_entry
+from custom_components.remko_http.const import DOMAIN
+from custom_components.remko_http.coordinator import RemkoCoordinator, get_scan_interval
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 
 
-@pytest.fixture
-def coordinator_factory(monkeypatch: pytest.MonkeyPatch) -> Mock:
-    """Replace the coordinator with a mock that records initialization."""
-    factory = Mock(
-        return_value=Mock(
-            async_setup_client=AsyncMock(),
-            async_load_storage=AsyncMock(),
-            async_config_entry_first_refresh=AsyncMock(),
-        )
-    )
-    monkeypatch.setattr("custom_components.remko_http.RemkoCoordinator", factory)
-    return factory
-
-
-@pytest.mark.asyncio
 @pytest.mark.parametrize(
-    ("saved_id", "device_serial", "persist_serial"),
+    ("saved_id", "device_serial", "expected_id"),
     [
-        (None, "serial-123", True),
-        ("serial-123", "serial-123", False),
-        (None, None, False),
+        (None, "serial-123", "serial-123"),
+        ("serial-123", "serial-123", "serial-123"),
+        (None, None, None),
     ],
-    ids=["learn-legacy-serial", "keep-known-serial", "serial-not-reported"],
+    ids=["Seriennummer lernen", "bekannte Seriennummer", "ohne Seriennummer"],
 )
-async def test_setup_entry_initializes_coordinator_before_forwarding_platforms(
-    coordinator_factory: Mock,
+@pytest.mark.usefixtures("remko_http")
+async def test_setup_entry(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    remko_registers: dict[int, str],
     saved_id: str | None,
     device_serial: str | None,
-    persist_serial: bool,
+    expected_id: str | None,
 ) -> None:
-    """Make the initialized coordinator available when platform setup starts."""
-    entry = SimpleNamespace(entry_id="remko", unique_id=saved_id)
-    coordinator = coordinator_factory.return_value
-    coordinator.serial_number = device_serial
-
-    async def forward(entry_to_forward: SimpleNamespace, platforms: list[str]) -> None:
-        assert entry_to_forward.runtime_data is coordinator
-        assert coordinator.method_calls == [
-            call.async_setup_client(),
-            call.async_load_storage(),
-            call.async_config_entry_first_refresh(),
-        ]
-        coordinator.async_setup_client.assert_awaited_once()
-        coordinator.async_load_storage.assert_awaited_once()
-        coordinator.async_config_entry_first_refresh.assert_awaited_once()
-
-    config_entries = SimpleNamespace(
-        async_forward_entry_setups=AsyncMock(side_effect=forward),
-        async_update_entry=Mock(),
-    )
-    hass = SimpleNamespace(config_entries=config_entries)
-
-    assert await async_setup_entry(hass, entry)
-
-    coordinator_factory.assert_called_once_with(hass, entry)
-    config_entries.async_forward_entry_setups.assert_awaited_once_with(
-        entry, EXPECTED_PLATFORMS
-    )
-    if persist_serial:
-        config_entries.async_update_entry.assert_called_once_with(
-            entry, unique_id=device_serial
-        )
+    """Lade alle Plattformen und übernehme eine erstmalig gelesene Seriennummer."""
+    if device_serial is None:
+        remko_registers.pop(5700)
     else:
-        config_entries.async_update_entry.assert_not_called()
+        remko_registers[5700] = device_serial
+    entry = MockConfigEntry(
+        domain=DOMAIN, version=2, data={"host": "192.0.2.1"}, unique_id=saved_id
+    )
+    entry.add_to_hass(hass)
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert entry.state is ConfigEntryState.LOADED
+    assert entry.unique_id == expected_id
+    coordinator = entry.runtime_data
+    assert isinstance(coordinator, RemkoCoordinator)
+    assert coordinator.serial_number == device_serial
+    assert coordinator.data["water_temp"].phys_value == 25.0
+    assert {
+        item.domain
+        for item in er.async_entries_for_config_entry(entity_registry, entry.entry_id)
+    } == {"button", "climate", "number", "select", "sensor", "water_heater"}
+    entity_id = entity_registry.async_get_entity_id(
+        "sensor", DOMAIN, f"{entry.entry_id}_water_temp"
+    )
+    assert entity_id is not None
+    assert float(hass.states.get(entity_id).state) == 25.0
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize(
-    "failing_step",
-    [
-        pytest.param("async_setup_client", id="device-unreachable"),
-        pytest.param("async_config_entry_first_refresh", id="first-refresh-failed"),
-    ],
+    "metadata_fails",
+    [True, False],
+    ids=["Gerät unerreichbar", "erste Abfrage fehlgeschlagen"],
 )
-async def test_setup_entry_defers_platforms_when_coordinator_needs_retry(
-    coordinator_factory: Mock, failing_step: str
+async def test_setup_entry_retries_when_device_is_unavailable(
+    hass: HomeAssistant,
+    remko_entry: MockConfigEntry,
+    remko_http: AsyncMock,
+    remko_registers: dict[int, str],
+    entity_registry: er.EntityRegistry,
+    metadata_fails: bool,
 ) -> None:
-    """Let Home Assistant retry without exposing a partially initialized coordinator."""
-    coordinator = coordinator_factory.return_value
-    getattr(coordinator, failing_step).side_effect = ConfigEntryNotReady("Unavailable")
-    entry = SimpleNamespace()
-    forward = AsyncMock()
-    hass = SimpleNamespace(
-        config_entries=SimpleNamespace(async_forward_entry_setups=forward)
-    )
-
-    with pytest.raises(ConfigEntryNotReady, match="Unavailable"):
-        await async_setup_entry(hass, entry)
-
-    assert not hasattr(entry, "runtime_data")
-    forward.assert_not_called()
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize(
-    "platforms_unloaded", [True, False], ids=["unload-succeeded", "unload-failed"]
-)
-async def test_unload_entry_only_shuts_down_after_platforms_unload(
-    platforms_unloaded: bool,
-) -> None:
-    """Keep the coordinator active if any platform fails to unload."""
-    shutdown = AsyncMock()
-    entry = SimpleNamespace(
-        runtime_data=SimpleNamespace(async_client_shutdown=shutdown)
-    )
-
-    async def unload(entry_to_unload: SimpleNamespace, platforms: list[str]) -> bool:
-        shutdown.assert_not_called()
-        return platforms_unloaded
-
-    unload_platforms = AsyncMock(side_effect=unload)
-    hass = SimpleNamespace(
-        config_entries=SimpleNamespace(async_unload_platforms=unload_platforms)
-    )
-
-    assert await async_unload_entry(hass, entry) is platforms_unloaded
-
-    unload_platforms.assert_awaited_once_with(entry, EXPECTED_PLATFORMS)
-    if platforms_unloaded:
-        shutdown.assert_awaited_once_with()
+    """Verschiebe die Einrichtung bei fehlenden Metadaten oder Messwerten."""
+    if metadata_fails:
+        remko_http.side_effect = RequestError("Zeitüberschreitung")
     else:
-        shutdown.assert_not_called()
+        for register_id in tuple(remko_registers):
+            if register_id not in {5198, 5700}:
+                del remko_registers[register_id]
+
+    assert not await hass.config_entries.async_setup(remko_entry.entry_id)
+    assert remko_entry.state is ConfigEntryState.SETUP_RETRY
+    assert not er.async_entries_for_config_entry(entity_registry, remko_entry.entry_id)
 
 
-@pytest.mark.asyncio
+async def test_unload_entry_stops_coordinator(
+    hass: HomeAssistant, setup_remko: MockConfigEntry
+) -> None:
+    """Entlade den Eintrag und beende den Storage-Timer des Coordinators."""
+    coordinator = setup_remko.runtime_data
+    assert coordinator._unsub_storage is not None
+
+    assert await hass.config_entries.async_unload(setup_remko.entry_id)
+    await hass.async_block_till_done()
+
+    assert setup_remko.state is ConfigEntryState.NOT_LOADED
+    assert coordinator._unsub_storage is None
+    assert coordinator._shutdown_requested
+
+
+async def test_failed_platform_unload_keeps_coordinator(
+    hass: HomeAssistant, setup_remko: MockConfigEntry
+) -> None:
+    """Lasse den Coordinator aktiv, wenn eine Plattform nicht entladen werden kann."""
+    coordinator = setup_remko.runtime_data
+    with patch.object(
+        hass.config_entries, "async_unload_platforms", return_value=False
+    ):
+        assert not await async_unload_entry(hass, setup_remko)
+    assert coordinator._unsub_storage is not None
+    assert not coordinator._shutdown_requested
+
+
 @pytest.mark.parametrize(
     ("legacy_settings", "options", "expected_options", "interval"),
     [
@@ -160,43 +134,36 @@ async def test_unload_entry_only_shuts_down_after_platforms_unload(
         ({}, {"scan_interval": 30}, {"scan_interval": 30}, 30),
         ({}, {}, {}, 20),
     ],
-    ids=[
-        "move-settings",
-        "prefer-active-interval",
-        "interval-in-options-only",
-        "use-default",
-    ],
+    ids=["Altwerte", "aktives Intervall", "nur Optionen", "Standardintervall"],
 )
 async def test_migration_preserves_polling_and_diagnostics(
+    hass: HomeAssistant,
     legacy_settings: dict[str, str | int],
     options: dict[str, str | int],
     expected_options: dict[str, str | int],
     interval: int,
 ) -> None:
-    """Move settings once and use the migrated polling interval in the coordinator."""
-    device_data = {"host": "192.168.1.50", "custom": "keep"}
-    entry = SimpleNamespace(
-        version=1, data={**device_data, **legacy_settings}, options=options
+    """Verschiebe Altwerte einmalig in die Optionen und erhalte die Abfragezeit."""
+    device_data = {"host": "192.0.2.1", "custom": "keep"}
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        version=1,
+        data={**device_data, **legacy_settings},
+        options=options,
     )
-    hass = Mock()
-    update = hass.config_entries.async_update_entry
-    update.side_effect = lambda entry, **changes: vars(entry).update(changes)
+    entry.add_to_hass(hass)
 
     assert await async_migrate_entry(hass, entry)
     assert await async_migrate_entry(hass, entry)
+    assert entry.version == 2
+    assert entry.data == device_data
+    assert entry.options == expected_options
+    assert get_scan_interval(entry) == interval
 
-    update.assert_called_once_with(
-        entry, version=2, data=device_data, options=expected_options
-    )
-    assert RemkoCoordinator(hass, entry).update_interval == timedelta(seconds=interval)
 
-
-@pytest.mark.asyncio
-async def test_migration_rejects_newer_entries() -> None:
-    """Leave a config entry from a newer integration version untouched."""
-    entry = SimpleNamespace(version=3)
-    hass = Mock()
-
+async def test_migration_rejects_newer_entries(hass: HomeAssistant) -> None:
+    """Lehne einen Konfigurationseintrag aus einer neueren Version ab."""
+    entry = MockConfigEntry(domain=DOMAIN, version=3)
+    entry.add_to_hass(hass)
     assert not await async_migrate_entry(hass, entry)
-
-    hass.config_entries.async_update_entry.assert_not_called()
+    assert entry.version == 3
