@@ -20,16 +20,14 @@ from homeassistant.util import dt as dt_util
 
 from .api import RemkoResponseError, async_read_device_info, async_read_registers
 from .const import (
-    BUTTONS,
     CONF_HOST,
     CONF_SCAN_INTERVAL,
     DEFAULT_SCAN_INTERVAL,
     DEVICE_INFO_KEYS,
     DOMAIN,
-    ENERGY_SENSORS_DEVICE_RAW,
     HTTP_SMT_ID,
     HTTP_TIMEOUT,
-    SENSORS,
+    READABLE_REGISTERS,
     SLEEP_TIME_AFTER_SET_REQ,
     STORAGE_KEYS,
     STORAGE_VERSION,
@@ -286,11 +284,11 @@ class RemkoCoordinator(DataUpdateCoordinator):
         return data
 
     def _decode_device_values(
-        self, raw_data: dict[int, str], model: ModelType
+        self, raw_data: dict[int, str], model: ModelType | str | None
     ) -> dict[str, DeviceValue]:
         data: dict = {}
-        for sensor_definition in (*BUTTONS, *SENSORS, *ENERGY_SENSORS_DEVICE_RAW):
-            register_id = sensor_definition.resolve_register_id(model)
+        for sensor_definition in READABLE_REGISTERS:
+            register_id = sensor_definition.get_register_id_for_model(model)
             if register_id is None:
                 continue
             if hex_value := raw_data.get(register_id):
@@ -364,7 +362,28 @@ class RemkoCoordinator(DataUpdateCoordinator):
         definition: RemkoWritableDef,
         phys_value: str | float,
     ) -> None:
-        """Write a register, verify its readback, and publish the updated value."""
+        """Write a model-specific register and publish its verified value.
+
+        Resolve the register ID for the detected model, using the default ID
+        when no override applies. Raise a localized error before issuing an HTTP
+        request if the model is unsupported or no register ID is available.
+
+        Encode the requested physical value and use the resolved ID for both
+        the write and its readback under the same lock. Publish the value under
+        the definition's read key only after the readback has been verified.
+        """
+        model = self._device_info.get("model")
+        register_id = definition.get_register_id_for_model(model)
+        if register_id is None:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="register_unavailable",
+                translation_placeholders={
+                    "key": definition.key,
+                    "model": str(model),
+                },
+            )
+
         if definition.option:
             raw_value = definition.option(phys_value).hex_value
         else:
@@ -373,7 +392,6 @@ class RemkoCoordinator(DataUpdateCoordinator):
                 definition.data_type,
             )
 
-        register_id = definition.register_id
         values = {str(register_id): raw_value}
 
         async with self._lock:

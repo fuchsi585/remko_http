@@ -26,8 +26,7 @@ async def async_setup_entry(
     entities: list[RemkoSelectEntity] = [
         RemkoSelectEntity(coordinator, definition, entry)
         for definition in SELECTORS
-        if not definition.supported_models
-        or coordinator.device_info.get("model") in definition.supported_models
+        if definition.supports_model(coordinator.device_info.get("model"))
     ]
 
     async_add_entities(entities)

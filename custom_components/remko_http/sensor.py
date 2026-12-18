@@ -8,7 +8,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from .const import ENERGY_SENSORS, ENERGY_SENSORS_DEVICE_RAW, SENSORS
 from .coordinator import RemkoCoordinator
 from .entity import RemkoBaseEntity
-from .models import RemkoSensorBaseDef
+from .models import RemkoSensorDef
 from .remko_enums import DeviceValue
 
 
@@ -22,20 +22,19 @@ async def async_setup_entry(
     entities: list[SensorEntity] = [
         RemkoSensor(coordinator, definition, entry)
         for definition in (*SENSORS, *ENERGY_SENSORS, *ENERGY_SENSORS_DEVICE_RAW)
-        if not definition.supported_models
-        or coordinator.device_info.get("model") in definition.supported_models
+        if definition.supports_model(coordinator.device_info.get("model"))
     ]
 
     async_add_entities(entities)
 
 
-class RemkoSensor(RemkoBaseEntity[RemkoSensorBaseDef], SensorEntity):
+class RemkoSensor(RemkoBaseEntity[RemkoSensorDef], SensorEntity):
     """Expose a decoded REMKO measurement or state as a Home Assistant sensor."""
 
     def __init__(
         self,
         coordinator: RemkoCoordinator,
-        definition: RemkoSensorBaseDef,
+        definition: RemkoSensorDef,
         entry: ConfigEntry,
     ) -> None:
         """Initialize the sensor from its definition and config entry."""

@@ -10,7 +10,7 @@ from .models import (
     RemkoBaseDef,
     RemkoNumberDef,
     RemkoRegisterDef,
-    RemkoSensorBaseDef,
+    RemkoSensorDef,
     RemkoWritableDef,
 )
 from .utils import normalize_url_host
@@ -52,12 +52,12 @@ class RemkoBaseEntity[DefinitionT: RemkoBaseDef](CoordinatorEntity[RemkoCoordina
                 self._attr_options = list(definition.option)
 
         if (
-            isinstance(definition, (RemkoNumberDef, RemkoSensorBaseDef))
+            isinstance(definition, (RemkoNumberDef, RemkoSensorDef))
             and definition.device_class
         ):
             self._attr_device_class = definition.device_class
 
-        if isinstance(definition, RemkoSensorBaseDef):
+        if isinstance(definition, RemkoSensorDef):
             if definition.state_class:
                 self._attr_state_class = definition.state_class
             if definition.entity_category:
@@ -96,7 +96,7 @@ class RemkoBaseEntity[DefinitionT: RemkoBaseDef](CoordinatorEntity[RemkoCoordina
         model = self.coordinator.device_info.get("model")
 
         register_id = (
-            self._definition.resolve_register_id(model)
+            self._definition.get_register_id_for_model(model)
             if isinstance(self._definition, RemkoRegisterDef)
             else None
         )

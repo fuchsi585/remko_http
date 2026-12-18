@@ -17,6 +17,19 @@ class RemkoBaseDef:
     # Wenn None, dann für alle gültig
     supported_models: tuple[ModelType, ...] | None = None
 
+    def supports_model(self, model: ModelType | str | None) -> bool:
+        """Return whether the given heat pump model is supported.
+
+        - ``supported_models=None`` supports all models, including unknown or
+          missing models.
+        - ``supported_models=()`` supports no models.
+        - A non-empty tuple supports only the listed models.
+
+        For example, ``supported_models=(ModelType.HTS_130,)`` returns True
+        for ``ModelType.HTS_130`` and False for ``ModelType.WKF_70_F``.
+        """
+        return self.supported_models is None or model in self.supported_models
+
 
 @dataclass(frozen=True, kw_only=True)
 class RemkoRegisterDef(RemkoBaseDef):
@@ -25,13 +38,35 @@ class RemkoRegisterDef(RemkoBaseDef):
     unit: str | None = None
     icon: str | None = None
     register_id: int | None = None
+    register_id_by_model: Mapping[ModelType, int] = field(default_factory=dict)
     option: type[Enum] | None = None
     data_type: RemkoDataType | None = None
     scale_type: ScaleType | None = ScaleType.DEFAULT
 
-    def resolve_register_id(self, model: ModelType | str | None) -> int | None:
-        """Return the configured register ID for any heat pump model."""
-        return self.register_id
+    def get_register_id_for_model(self, model: ModelType | str | None) -> int | None:
+        """Return the model-specific or default register ID for a supported model.
+
+        - ``supported_models=None`` allows all models, including unknown or
+          missing models. An empty tuple allows none, and a non-empty tuple
+          allows only the listed models.
+        - Return None for an unsupported model, even if it has an override.
+        - Use the matching entry in ``register_id_by_model`` when available.
+        - With an empty mapping or no matching entry, return ``register_id``.
+          If no default ID is configured, return None.
+
+        For example, with ``register_id=5476``, ``supported_models=None`` and
+        ``register_id_by_model={ModelType.HTS_130: 5581, ModelType.WKF_70_F: 5581}``,
+        HTS 130 and WKF 70 resolve to 5581. WKF 120 resolves to 5476.
+        Setting ``supported_models=(ModelType.HTS_130,)`` makes WKF 70
+        resolve to None despite its override.
+
+        Polling, decoding, entity attributes, writing and verification reads
+        use this resolution so they address the same register for a given model.
+        """
+        if not self.supports_model(model):
+            return None
+
+        return self.register_id_by_model.get(model, self.register_id)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -71,8 +106,8 @@ class RemkoNumberDef(RemkoWritableDef):
 
 
 @dataclass(frozen=True, kw_only=True)
-class RemkoSensorBaseDef(RemkoRegisterDef):
-    """Define the display and decoding settings shared by REMKO sensors."""
+class RemkoSensorDef(RemkoRegisterDef):
+    """Describe a directly polled sensor using the shared register definition."""
 
     device_class: str | None = None
     state_class: str | None = None
@@ -83,18 +118,7 @@ class RemkoSensorBaseDef(RemkoRegisterDef):
 
 
 @dataclass(frozen=True, kw_only=True)
-class RemkoSensorDef(RemkoSensorBaseDef):
-    """Describe a sensor with optional register IDs by heat pump model."""
-
-    register_id_by_model: Mapping[ModelType, int] = field(default_factory=dict)
-
-    def resolve_register_id(self, model: ModelType | str | None) -> int | None:
-        """Use the model-specific register ID when set, or the default ID."""
-        return self.register_id_by_model.get(model, self.register_id)
-
-
-@dataclass(frozen=True, kw_only=True)
-class RemkoEnergySensorDef(RemkoSensorBaseDef):
+class RemkoEnergySensorDef(RemkoSensorDef):
     """Describe an energy sensor and its optional power and counter sources."""
 
     display_precision: int = 2
@@ -120,3 +144,7 @@ class RemkoClimateDef(RemkoBaseDef):
     current_temperature_key: str
     set_target_temperature_key: str
     set_hvac_mode_key: str
+
+
+# @dataclass(frozen=True, kw_only=True)
+# class RemkoMessageDef(RemkoBaseDef):

@@ -1,9 +1,15 @@
-"""Tests for the Remko utils."""
+"""Tests für Adressen, Registercodecs und Zeitstempel."""
 
 import pytest
 
 from custom_components.remko_http.remko_enums import RemkoDataType, ScaleType
-from custom_components.remko_http.utils import normalize_url_host
+from custom_components.remko_http.utils import (
+    decode,
+    encode,
+    normalize_url_host,
+    parse_datetime,
+    round_number,
+)
 
 
 @pytest.mark.parametrize(
@@ -16,7 +22,7 @@ from custom_components.remko_http.utils import normalize_url_host
     ],
 )
 def test_normalize_url_host(host: str, expected: str) -> None:
-    """IPv4 stays unchanged; IPv6 is compressed and bracketed."""
+    """Normalisiere IPv6-Adressen und erhalte IPv4-Adressen unverändert."""
     assert normalize_url_host(host) == expected
 
 
@@ -24,7 +30,7 @@ def test_normalize_url_host(host: str, expected: str) -> None:
     "host", ["remko.invalid", "[2001:db8::1]", "2001:db8::invalid"]
 )
 def test_normalize_url_host_rejects_invalid_ip(host: str) -> None:
-    """The helper expects a bare, valid IP address, not a URL host."""
+    """Lehne ungültige IP-Adressen und bereits geklammerte IPv6-Adressen ab."""
     with pytest.raises(ValueError):
         normalize_url_host(host)
 
@@ -39,10 +45,10 @@ def test_normalize_url_host_rejects_invalid_ip(host: str) -> None:
         ("00000064", RemkoDataType.UINT32, 100),
     ],
 )
-def test_decode_numeric_value(hex_value, data_type, expected) -> None:
-    """Test the numeric protocol decoding used by the coordinator."""
-    from custom_components.remko_http.utils import decode
-
+def test_decode_numeric_value(
+    hex_value: str, data_type: RemkoDataType, expected: int
+) -> None:
+    """Prüfe die numerische Registerdekodierung für Werte mit und ohne Vorzeichen."""
     assert decode(hex_value, data_type) == expected
 
 
@@ -53,10 +59,10 @@ def test_decode_numeric_value(hex_value, data_type, expected) -> None:
         ("0002", ScaleType.POWER, 200),
     ],
 )
-def test_decode_device_value_scaling(hex_value, scale, expected) -> None:
-    """Test sensor values are decoded and scaled."""
-    from custom_components.remko_http.utils import decode
-
+def test_decode_device_value_scaling(
+    hex_value: str, scale: ScaleType, expected: float
+) -> None:
+    """Prüfe die Skalierung numerischer Registerwerte."""
     assert decode(hex_value, RemkoDataType.UINT16) * scale.scale == expected
 
 
@@ -70,10 +76,10 @@ def test_decode_device_value_scaling(hex_value, scale, expected) -> None:
         (100, RemkoDataType.UINT32, "00000064"),
     ],
 )
-def test_encode_numeric_value(value, data_type, expected) -> None:
-    """Test the numeric protocol decoding used by the coordinator."""
-    from custom_components.remko_http.utils import encode
-
+def test_encode_numeric_value(
+    value: int, data_type: RemkoDataType, expected: str
+) -> None:
+    """Prüfe die numerische Registerkodierung mit und ohne Vorzeichen."""
     assert encode(value, data_type) == expected
 
 
@@ -86,10 +92,10 @@ def test_encode_numeric_value(value, data_type, expected) -> None:
         (200, ScaleType.POWER, "0002"),
     ],
 )
-def test_encode_device_value_scaling(value, scale, expected) -> None:
-    """Test sensor values are decoded and scaled."""
-    from custom_components.remko_http.utils import encode, round_number
-
+def test_encode_device_value_scaling(
+    value: float, scale: ScaleType, expected: str
+) -> None:
+    """Prüfe die Rundung und Skalierung vor der Registerkodierung."""
     assert (
         encode(int(round_number(value) / scale.scale), RemkoDataType.UINT16) == expected
     )
@@ -97,9 +103,7 @@ def test_encode_device_value_scaling(value, scale, expected) -> None:
 
 @pytest.mark.parametrize("value", ["not-hex", "0"])
 def test_decode_rejects_invalid_hex(value: str) -> None:
-    """Malformed hexadecimal device values must not be decoded silently."""
-    from custom_components.remko_http.utils import decode
-
+    """Lehne fehlerhafte Hexadezimalwerte bei der Dekodierung ab."""
     with pytest.raises(ValueError):
         decode(value, RemkoDataType.UINT16)
 
@@ -111,9 +115,7 @@ def test_decode_rejects_invalid_hex(value: str) -> None:
 def test_decode_rejects_wrong_response_size(
     value: str, data_type: RemkoDataType
 ) -> None:
-    """A valid hex string still needs the exact protocol-defined byte length."""
-    from custom_components.remko_http.utils import decode
-
+    """Lehne gültige Hexadezimalwerte mit falscher Bytebreite ab."""
     with pytest.raises(ValueError, match="expects 2 bytes"):
         decode(value, data_type)
 
@@ -130,16 +132,12 @@ def test_decode_rejects_wrong_response_size(
 def test_encode_rejects_values_outside_data_type(
     value: int, data_type: RemkoDataType
 ) -> None:
-    """Values outside a protocol type's range produce a clear ValueError."""
-    from custom_components.remko_http.utils import encode
-
+    """Lehne Werte außerhalb des darstellbaren Registerbereichs ab."""
     with pytest.raises(ValueError, match="does not fit"):
         encode(value, data_type)
 
 
 @pytest.mark.parametrize("value", [None, "", "invalid", 123])
-def test_parse_datetime_returns_none_for_invalid_values(value) -> None:
-    """Missing or malformed storage timestamps are handled safely."""
-    from custom_components.remko_http.utils import parse_datetime
-
+def test_parse_datetime_returns_none_for_invalid_values(value: object) -> None:
+    """Gib für fehlende oder ungültige Speicherzeitstempel None zurück."""
     assert parse_datetime(value) is None

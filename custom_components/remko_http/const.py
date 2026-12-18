@@ -866,22 +866,15 @@ CLIMATE_SENSORS: tuple[RemkoClimateDef, ...] = (
     ),
 )
 
+READABLE_REGISTERS = (*BUTTONS, *SENSORS, *ENERGY_SENSORS_DEVICE_RAW)
+
 
 def get_register_ids(model: ModelType | str | None = None) -> list[int]:
     """Return sorted, unique register IDs for polling the given model."""
     queries: set[int] = set()
 
-    for definition in (
-        *BUTTONS,
-        *SELECTORS,
-        *SENSORS,
-        *NUMBERS,
-        *ENERGY_SENSORS,
-        *ENERGY_SENSORS_DEVICE_RAW,
-    ):
-        register_id = definition.resolve_register_id(model)
-
-        if register_id is not None:
+    for definition in READABLE_REGISTERS:
+        if (register_id := definition.get_register_id_for_model(model)) is not None:
             queries.add(register_id)
 
     return sorted(queries)

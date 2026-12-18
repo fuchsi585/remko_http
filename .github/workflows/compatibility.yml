@@ -23,11 +23,12 @@ jobs:
           - name: 2024.6.0
             python-version: "3.12"
             homeassistant: homeassistant==2024.6.0
-            # The bundled ACME client uses APIs removed in josepy 2.
             josepy: "josepy<2"
+            full_suite: false
+
           - name: latest stable
             python-version: "3.14"
-            homeassistant: homeassistant
+            full_suite: true
 
     steps:
       - name: Check out repository
@@ -41,16 +42,17 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
 
-      - name: Install dependencies
-        env:
-          HOME_ASSISTANT_REQUIREMENT: ${{ matrix.homeassistant }}
-          JOSEPY_REQUIREMENT: ${{ matrix.josepy }}
+      - name: Install legacy dependencies
+        if: ${{ !matrix.full_suite }}
         run: |
-          dependencies=("$HOME_ASSISTANT_REQUIREMENT" pytest pytest-asyncio)
-          if [[ -n "$JOSEPY_REQUIREMENT" ]]; then
-            dependencies+=("$JOSEPY_REQUIREMENT")
-          fi
-          python -m pip install --upgrade "${dependencies[@]}"
+          python -m pip install \
+            "${{ matrix.homeassistant }}" \
+            "${{ matrix.josepy }}" \
+            pytest pytest-asyncio
+
+      - name: Install latest test environment
+        if: matrix.full_suite
+        run: python -m pip install --upgrade pytest-homeassistant
 
       - name: Show tested versions
         run: python -m pip list
@@ -58,5 +60,16 @@ jobs:
       - name: Check imports against Home Assistant
         run: python -m scripts.check_home_assistant_imports
 
-      - name: Run unit tests
+      - name: Run pure unit tests
+        if: ${{ !matrix.full_suite }}
+        run: |
+          python -m pytest --noconftest \
+            tests/test_const.py \
+            tests/test_models.py \
+            tests/test_utils.py \
+            tests/test_energy.py \
+            tests/test_translations.py
+
+      - name: Run complete test suite
+        if: matrix.full_suite
         run: python -m pytest

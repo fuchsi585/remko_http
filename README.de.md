@@ -199,6 +199,10 @@ Nicht jeder Wert wird von jedem Modell und jeder Firmware unterstützt.
 - Für `mixed_return_temp` wird bei der **WKF 70 (F)** und **HTS 130 ID** `5581` verwendet, sonst `5476`.
 - Die Sensoren mit den IDs `5611`, `5612`, `5613`, `5614`, `5619`, `5621` und
   `5627` sind in der Integration aktuell nur für die **HTS 130** verfügbar.
+- Modellabhängige Entitäten werden nur für unterstützte Modelle angelegt und
+  abgefragt. Abfragen und Schreibzugriffe verwenden die modellspezifische
+  Register-ID oder die Standard-ID. Schreibzugriffe werden abgelehnt, wenn
+  für das Modell kein Register verfügbar ist.
 - Der Wassertank-Sollwertsensor und der direkte Gerätezähler `energy_electrical_raw`
   sind standardmäßig deaktiviert und können bei Bedarf aktiviert werden.
 - Stromaufnahme, Netzspannung und der temporäre Stundenenergiewert sind als

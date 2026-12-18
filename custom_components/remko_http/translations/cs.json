@@ -3,6 +3,9 @@
     "cannot_connect": {
       "message": "Nepodařilo se připojit k tepelnému čerpadlu REMKO."
     },
+    "register_unavailable": {
+      "message": "Pro {key} není u modelu tepelného čerpadla {model} dostupný žádný registr."
+    },
     "write_failed": {
       "message": "Do registru {register_id} ({key}) se nepodařilo zapsat."
     },

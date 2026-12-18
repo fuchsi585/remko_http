@@ -63,7 +63,9 @@ behavior. Integration code lives in `custom_components/remko_http/`.
   environment to set up the checks. Run `python -m pytest` and
   `prek run --all-files` from the repository root. Prek runs Ruff linting and
   formatting using the repository configuration.
-- Unit tests use Home Assistant stubs. For Home Assistant API changes, follow
+- Tests use `pytest-homeassistant` with the matching Home Assistant version.
+  Pure unit tests call register selection, codecs, energy calculation, and
+  other pure functions directly. For Home Assistant API changes, follow
   `.github/workflows/compatibility.yml` and run
   `python -m scripts.check_home_assistant_imports` with Home Assistant installed.
   The matrix covers Home Assistant 2024.6.0 with Python 3.12 and latest stable

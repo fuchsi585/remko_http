@@ -3,6 +3,9 @@
     "cannot_connect": {
       "message": "Verbindung zur REMKO-Wärmepumpe nicht möglich."
     },
+    "register_unavailable": {
+      "message": "Für {key} ist beim Wärmepumpenmodell {model} kein Register verfügbar."
+    },
     "write_failed": {
       "message": "Register {register_id} ({key}) konnte nicht geschrieben werden."
     },

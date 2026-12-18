@@ -3,6 +3,9 @@
     "cannot_connect": {
       "message": "Kan geen verbinding maken met de REMKO-warmtepomp."
     },
+    "register_unavailable": {
+      "message": "Er is geen register beschikbaar voor {key} op warmtepompmodel {model}."
+    },
     "write_failed": {
       "message": "Kan niet naar register {register_id} ({key}) schrijven."
     },

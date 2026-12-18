@@ -1,89 +1,90 @@
-"""Tests for the REMKO button platform and its warm-water action."""
+"""Tests für die Warmwasseraktion über den registrierten Button."""
 
+from collections.abc import Callable
 from dataclasses import replace
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, Mock, call
+from unittest.mock import AsyncMock
 
+from httpx import RequestError
 import pytest
+from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.remko_http.button import RemkoButtonEntity, async_setup_entry
 from custom_components.remko_http.const import BUTTONS
-from custom_components.remko_http.remko_enums import SwitchState
+from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 
 
-@pytest.mark.asyncio
-@pytest.mark.parametrize("reset", [True, False], ids=["with-reset", "without-reset"])
+@pytest.mark.parametrize(
+    "reset", [True, False], ids=["mit Rücksetzen", "ohne Rücksetzen"]
+)
 async def test_registered_button_write_sequence(
-    monkeypatch: pytest.MonkeyPatch, reset: bool
-) -> None:
-    """Use the entry's coordinator and refresh after the last requested write."""
-    (definition,) = BUTTONS
-    if not reset:
-        definition = replace(definition, reset_delay=None)
-        monkeypatch.setattr(
-            "custom_components.remko_http.button.BUTTONS", (definition,)
-        )
-
-    actions = Mock(write=AsyncMock(), pause=AsyncMock(), refresh=AsyncMock())
-    monkeypatch.setattr(
-        "custom_components.remko_http.button.asyncio",
-        SimpleNamespace(sleep=actions.pause),
-    )
-    coordinator = SimpleNamespace(
-        device_info={},
-        async_write_to_pump=actions.write,
-        async_request_refresh=actions.refresh,
-    )
-    entry = SimpleNamespace(
-        entry_id="remko", data={"host": "192.168.1.50"}, runtime_data=coordinator
-    )
-    entities: list[RemkoButtonEntity] = []
-
-    await async_setup_entry(SimpleNamespace(), entry, entities.extend)
-
-    (button,) = entities
-    assert isinstance(button, RemkoButtonEntity)
-    assert button.coordinator is coordinator
-    assert button._attr_translation_key == "action_heat_warm_water"
-
-    await button.async_press()
-
-    expected_writes = [call(definition, SwitchState.ON)]
-    expected_actions = [call.write(definition, SwitchState.ON)]
-    if reset:
-        expected_writes.append(call(definition, SwitchState.OFF))
-        expected_actions.extend(
-            [call.pause(1), call.write(definition, SwitchState.OFF)]
-        )
-        actions.pause.assert_awaited_once_with(1)
-    else:
-        actions.pause.assert_not_called()
-    assert actions.write.await_args_list == expected_writes
-    actions.refresh.assert_awaited_once_with()
-    assert actions.mock_calls == [*expected_actions, call.refresh()]
-
-
-@pytest.mark.asyncio
-async def test_button_reports_failed_write_without_reset_or_refresh(
+    hass: HomeAssistant,
+    remko_entry: MockConfigEntry,
+    remko_http: AsyncMock,
+    remko_entity_id: Callable[[str, str], str],
     monkeypatch: pytest.MonkeyPatch,
+    reset: bool,
 ) -> None:
-    """Propagate a rejected action without sending the reset command."""
-    (definition,) = BUTTONS
+    """Schreibe Warmwasseraktion, optionalen Reset und anschließende Abfrage."""
+    if not reset:
+        monkeypatch.setattr(
+            "custom_components.remko_http.button.BUTTONS",
+            (replace(BUTTONS[0], reset_delay=None),),
+        )
     pause = AsyncMock()
     monkeypatch.setattr(
         "custom_components.remko_http.button.asyncio", SimpleNamespace(sleep=pause)
     )
-    coordinator = SimpleNamespace(
-        async_write_to_pump=AsyncMock(side_effect=HomeAssistantError("Write rejected")),
-        async_request_refresh=AsyncMock(),
+    assert await hass.config_entries.async_setup(remko_entry.entry_id)
+    await hass.async_block_till_done()
+    entity_id = remko_entity_id("button", "action_heat_warm_water")
+    remko_http.reset_mock()
+
+    await hass.services.async_call(
+        "button", "press", {"entity_id": entity_id}, blocking=True
     )
-    entry = SimpleNamespace(entry_id="remko", data={"host": "192.168.1.50"})
-    button = RemkoButtonEntity(coordinator, definition, entry)
+    await hass.async_block_till_done()
 
-    with pytest.raises(HomeAssistantError, match="Write rejected"):
-        await button.async_press()
+    requests = [request.kwargs["json"] for request in remko_http.await_args_list]
+    expected_writes = [{"5693": "01"}, {"5693": "00"}] if reset else [{"5693": "01"}]
+    assert [
+        request["values"] for request in requests if "values" in request
+    ] == expected_writes
+    for index, values in enumerate(expected_writes):
+        assert requests[2 * index]["values"] == values
+        assert requests[2 * index + 1]["query_list"] == [5693]
+        assert "values" not in requests[2 * index + 1]
+    assert len(requests[2 * len(expected_writes)]["query_list"]) > 1
+    if reset:
+        pause.assert_awaited_once_with(1)
+    else:
+        pause.assert_not_awaited()
 
-    coordinator.async_write_to_pump.assert_awaited_once_with(definition, SwitchState.ON)
-    pause.assert_not_called()
-    coordinator.async_request_refresh.assert_not_called()
+
+@pytest.mark.usefixtures("setup_remko")
+async def test_button_reports_failed_write_without_reset_or_refresh(
+    hass: HomeAssistant,
+    remko_http: AsyncMock,
+    remko_entity_id: Callable[[str, str], str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Melde einen fehlgeschlagenen Schreibzugriff ohne Reset oder weitere Abfrage."""
+    pause = AsyncMock()
+    monkeypatch.setattr(
+        "custom_components.remko_http.button.asyncio", SimpleNamespace(sleep=pause)
+    )
+    remko_http.reset_mock()
+    remko_http.side_effect = RequestError("Schreiben fehlgeschlagen")
+
+    with pytest.raises(HomeAssistantError) as error:
+        await hass.services.async_call(
+            "button",
+            "press",
+            {"entity_id": remko_entity_id("button", "action_heat_warm_water")},
+            blocking=True,
+        )
+
+    assert error.value.translation_key == "write_failed"
+    remko_http.assert_awaited_once()
+    assert remko_http.await_args.kwargs["json"]["values"] == {"5693": "01"}
+    pause.assert_not_awaited()
