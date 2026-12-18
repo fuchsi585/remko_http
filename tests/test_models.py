@@ -100,5 +100,3 @@ def test_register_resolution_without_default(
     )
 
     assert register.get_register_id_for_model(model) == expected_id
-
-
