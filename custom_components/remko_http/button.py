@@ -21,9 +21,7 @@ PARALLEL_UPDATES = 1
 
 
 async def async_setup_entry(
-    _hass: HomeAssistant,
-    entry: ConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    _hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
     """Set up Remko buttons from a config entry."""
     coordinator: RemkoCoordinator = entry.runtime_data
@@ -75,10 +73,13 @@ class RemkoButtonEntity(RemkoBaseEntity[RemkoButtonDef], ButtonEntity):
     async def async_press(self) -> None:
         """Handle button press by sending action command."""
         _LOGGER.debug("Button pressed: %s", self._definition.key)
-        await self.coordinator.async_write_to_pump(self._definition, SwitchState.ON)
+
+        reset_delay = self._definition.reset_delay
+        await self.coordinator.async_write_to_pump(
+            self._definition, SwitchState.ON, refresh=reset_delay is None
+        )
         if self._definition.reset_delay is not None:
             await asyncio.sleep(self._definition.reset_delay)
             await self.coordinator.async_write_to_pump(
                 self._definition, SwitchState.OFF
             )
-        await self.coordinator.async_request_refresh()

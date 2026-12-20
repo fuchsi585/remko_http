@@ -22,10 +22,7 @@ class RemkoBaseEntity[DefinitionT: RemkoBaseDef](CoordinatorEntity[RemkoCoordina
     _attr_has_entity_name = True
 
     def __init__(
-        self,
-        coordinator: RemkoCoordinator,
-        entry: ConfigEntry,
-        definition: DefinitionT,
+        self, coordinator: RemkoCoordinator, entry: ConfigEntry, definition: DefinitionT
     ) -> None:
         """Initialize."""
         super().__init__(coordinator)

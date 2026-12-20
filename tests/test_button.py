@@ -9,7 +9,7 @@ from httpx import RequestError
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.remko_http.const import BUTTONS
+from custom_components.remko_http.const import BUTTONS, get_register_ids
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 
@@ -54,7 +54,13 @@ async def test_registered_button_write_sequence(
         assert requests[2 * index]["values"] == values
         assert requests[2 * index + 1]["query_list"] == [5693]
         assert "values" not in requests[2 * index + 1]
-    assert len(requests[2 * len(expected_writes)]["query_list"]) > 1
+    poll_requests = requests[2 * len(expected_writes) :]
+    assert all("values" not in request for request in poll_requests)
+    assert [
+        register_id
+        for request in poll_requests
+        for register_id in request["query_list"]
+    ] == get_register_ids(remko_entry.runtime_data.device_info.get("model"))
     if reset:
         pause.assert_awaited_once_with(1)
     else:

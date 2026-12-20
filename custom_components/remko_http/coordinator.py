@@ -39,7 +39,7 @@ from .const import (
     get_register_ids,
 )
 from .energy import calculate_energy
-from .models import RemkoWritableDef
+from .models import RemkoMessageSensorDef, RemkoWritableDef
 from .remko_enums import CoordinatorSnapshot, DeviceValue, ModelType
 from .utils import (
     decode,
@@ -64,11 +64,7 @@ def get_scan_interval(entry: ConfigEntry) -> int:
 class RemkoCoordinator(DataUpdateCoordinator):
     """Fetches data from Remko via HTTP request."""
 
-    def __init__(
-        self,
-        hass: HomeAssistant,
-        entry: ConfigEntry,
-    ) -> None:
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         """Set up polling, the heat pump endpoint, and storage for energy data."""
         self._polling = get_scan_interval(entry)
         self._firmware: str | None = None
@@ -182,8 +178,7 @@ class RemkoCoordinator(DataUpdateCoordinator):
                 )
         except (HTTPError, InvalidURL, RemkoResponseError) as err:
             raise ConfigEntryNotReady(
-                translation_domain=DOMAIN,
-                translation_key="cannot_connect",
+                translation_domain=DOMAIN, translation_key="cannot_connect"
             ) from err
 
         if self._firmware is None:
@@ -243,36 +238,27 @@ class RemkoCoordinator(DataUpdateCoordinator):
     ) -> dict[str, str] | None:
 
         if not self._session:
-            _LOGGER.warning("HttpClient not initialized!")
             return None
 
-        payload = {
-            "SMT_ID": HTTP_SMT_ID,
-            "query_list": [remko_id],
-            "values": values,
-        }
+        payload = {"SMT_ID": HTTP_SMT_ID, "query_list": [remko_id], "values": values}
         try:
             response = await self._session.post(
                 self._url, json=payload, timeout=HTTP_TIMEOUT
             )
             response.raise_for_status()
         except (HTTPError, InvalidURL):
-            _LOGGER.exception("REMKO client error while writing register %s", remko_id)
             return None
 
         try:
             data = response.json()
         except ValueError:
-            _LOGGER.exception("Invalid REMKO write response")
             return None
 
         if not isinstance(data, dict):
-            _LOGGER.error("Invalid REMKO write response: expected an object")
             return None
 
         response_values = data.pop("values", {})
         if not isinstance(response_values, dict):
-            _LOGGER.error("Invalid REMKO write response: invalid values")
             return None
 
         data.update(response_values)
@@ -291,23 +277,34 @@ class RemkoCoordinator(DataUpdateCoordinator):
                 continue
 
             raw_value = raw_data.get(register_id)
-            if not raw_value:
+            if not isinstance(raw_value, str) or not raw_value:
                 continue
 
             physical_value = None
             if definition.option:
                 physical_value = definition.option.from_hex(raw_value)
             elif definition.data_type:
-                physical_value = (
-                    decode(raw_value, definition.data_type)
-                    * definition.scale_type.scale
-                )
+                try:
+                    decoded = decode(raw_value, definition.data_type)
+                except ValueError:
+                    continue
+                physical_value = decoded * definition.scale_type.scale
 
             data[definition.key] = DeviceValue(
                 definition.key, physical_value, raw_value
             )
 
         return data
+
+    def _decode_messages(
+        self, message: DeviceValue, definition: RemkoMessageSensorDef
+    ) -> DeviceValue:
+        """Decode readable message registers available for the given definition."""
+
+        # auf aktiv setzen und Meldung als extra attributes speichern?
+        # oder Meldungen text z.B.: Meldung 1 | Meldung 2 | ....
+
+        return message
 
     async def _async_update_data(self) -> dict[str, Any]:
         try:
@@ -328,6 +325,11 @@ class RemkoCoordinator(DataUpdateCoordinator):
             )
 
         decoded_values = self._decode_device_values(raw_data, model)
+        if not decoded_values:
+            raise UpdateFailed(
+                translation_domain=DOMAIN, translation_key="cannot_connect"
+            )
+
         now = dt_util.now()
         result = calculate_energy(
             data=decoded_values,
@@ -336,6 +338,12 @@ class RemkoCoordinator(DataUpdateCoordinator):
             now=now,
             polling_interval=self._polling,
         )
+
+        # for definiton in MESSAGE_SENSORS:
+        #     if result.get(definiton.key):
+        #         result[definiton.key] = self._decode_messages(
+        #             [definiton.key], definiton
+        #         )
 
         self._last_snapshot = CoordinatorSnapshot(data=deepcopy(result), timestamp=now)
         _LOGGER.debug("%s", format_decoded_data(result))
@@ -362,12 +370,15 @@ class RemkoCoordinator(DataUpdateCoordinator):
                 timedelta(seconds=self._polling * 3),
                 cancel_on_shutdown=True,
             )
-        return deepcopy(result)
+
+        return result
 
     async def async_write_to_pump(
         self,
         definition: RemkoWritableDef,
         phys_value: str | float,
+        *,
+        refresh: bool = True,
     ) -> None:
         """Write a model-specific register and publish its verified value.
 
@@ -385,10 +396,7 @@ class RemkoCoordinator(DataUpdateCoordinator):
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
                 translation_key="register_unavailable",
-                translation_placeholders={
-                    "key": definition.key,
-                    "model": str(model),
-                },
+                translation_placeholders={"key": definition.key, "model": str(model)},
             )
 
         if definition.option:
@@ -456,11 +464,16 @@ class RemkoCoordinator(DataUpdateCoordinator):
                     },
                 )
 
-            response_value = DeviceValue(
-                key=definition.read_key,
-                phys_value=decoded_value,
-                raw_value=response_data,
-            )
-            self.async_set_updated_data(
-                {**(self.data or {}), definition.read_key: response_value}
-            )
+            # response_value = DeviceValue(
+            #     key=definition.read_key,
+            #     phys_value=decoded_value,
+            #     raw_value=response_data,
+            # )
+            # if self.last_update_success:
+            #     self.async_set_updated_data(
+            #         {**(self.data or {}), definition.read_key: response_value}
+            #     )
+
+        # Alle Entitäten nach erfolgreichem Schreibvorgang aktualisieren.
+        if refresh:
+            await self.async_request_refresh()

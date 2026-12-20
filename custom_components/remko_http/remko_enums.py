@@ -135,6 +135,13 @@ class SwitchState(MappedStrEnum):
     ON = ("on", "01")
 
 
+class MessageState(MappedStrEnum):
+    """Represent the on and off values of a binary register."""
+
+    NO_MESSAGES = ("no_messages", "00")
+    MESSAGES = ("messages", "01")
+
+
 class OperatingState(MappedStrEnum):
     """Represent the current operating state reported by the controller."""
 

@@ -44,9 +44,7 @@ PARALLEL_UPDATES = 1
 
 
 async def async_setup_entry(
-    _hass: HomeAssistant,
-    entry: ConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    _hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
     """Set up Remko room climate entities from a config entry."""
     coordinator: RemkoCoordinator = entry.runtime_data

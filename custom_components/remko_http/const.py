@@ -28,6 +28,7 @@ from .models import (
     RemkoClimateDef,
     RemkoEnergySensorDef,
     RemkoHotWaterDef,
+    RemkoMessageDef,
     RemkoNumberDef,
     RemkoSelectDef,
     RemkoSensorDef,
@@ -865,6 +866,51 @@ CLIMATE_SENSORS: tuple[RemkoClimateDef, ...] = (
         set_hvac_mode_key="set_room_climate_mode",
     ),
 )
+
+
+OPERATION_MESSAGES = (
+    RemkoMessageDef(register_id=6001),
+    RemkoMessageDef(register_id=6002),
+    RemkoMessageDef(register_id=6003),
+    RemkoMessageDef(register_id=6006),
+    RemkoMessageDef(register_id=6007),
+    RemkoMessageDef(register_id=6008),
+    RemkoMessageDef(register_id=6010),
+    RemkoMessageDef(register_id=6012),
+    RemkoMessageDef(register_id=6022),
+    RemkoMessageDef(register_id=6105),
+    RemkoMessageDef(register_id=6107),
+    RemkoMessageDef(register_id=6108),
+    RemkoMessageDef(register_id=6109),
+    RemkoMessageDef(register_id=6111),
+    RemkoMessageDef(register_id=6113),
+    RemkoMessageDef(register_id=6115),
+    RemkoMessageDef(register_id=6116),
+)
+
+# MESSAGE_SENSORS = (
+#     RemkoMessageSensorDef(
+#         key="operation_messages",
+#         register_id=5956,
+#         icon="mdi:information-outline",
+#         messages=OPERATION_MESSAGES,
+#         entity_category=EntityCategory.DIAGNOSTIC,
+#         data_type=RemkoDataType.INT8,
+#         scaleType=ScaleType.DEFAULT,
+#     ),
+#     # RemkoMessageSensorDef(
+#     #     key="warning_messages",
+#     #     register_id=5957,
+#     #     icon="mdi:alert",
+#     #     messages=WARNING_MESSAGES,
+#     # ),
+#     # RemkoMessageSensorDef(
+#     #     key="error_messages",
+#     #     register_id=5958,
+#     #     icon="mdi:alert-circle",
+#     #     messages=ERROR_MESSAGES,
+#     # ),
+# )
 
 READABLE_REGISTERS = (*BUTTONS, *SENSORS, *ENERGY_SENSORS_DEVICE_RAW)
 

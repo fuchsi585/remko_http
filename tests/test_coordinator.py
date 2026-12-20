@@ -22,6 +22,7 @@ from custom_components.remko_http.remko_enums import (
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
+from homeassistant.helpers.update_coordinator import UpdateFailed
 
 STORAGE_KEY = f"{DOMAIN}.energy_values"
 
@@ -192,18 +193,30 @@ def test_decode_device_values(coordinator: RemkoCoordinator) -> None:
         ({5155: "002D"}, DeviceValue("bypass_position", 45, "002D")),
         ({5155: "0064"}, DeviceValue("bypass_position", 100, "0064")),
         ({}, None),
+        ({5155: "ZZ"}, None),
+        ({5155: "00"}, None),
     ],
-    ids=["closed", "partially-open", "fully-open", "not-reported"],
+    ids=[
+        "closed",
+        "partially-open",
+        "fully-open",
+        "not-reported",
+        "invalid-hex",
+        "wrong-response-size",
+    ],
 )
 def test_decode_bypass_position(
     coordinator: RemkoCoordinator,
     raw_data: dict[int, str],
     expected: DeviceValue | None,
 ) -> None:
-    """Dekodiere Prozentwerte und unterscheide null von einem fehlenden Wert."""
-    result = coordinator._decode_device_values(raw_data, ModelType.WKF_120_F)
+    """Dekodiere gültige Register auch bei fehlenden oder ungültigen Werten."""
+    result = coordinator._decode_device_values(
+        {**raw_data, 5320: "0002"}, ModelType.WKF_120_F
+    )
 
     assert result.get("bypass_position") == expected
+    assert result["power"] == DeviceValue("power", 200, "0002")
 
 
 def test_decode_device_values_ignores_unknown_values(
@@ -214,6 +227,17 @@ def test_decode_device_values_ignores_unknown_values(
     result = coordinator._decode_device_values({9999: "0001"}, ModelType.WKF_120_F)
 
     assert result == {}
+
+
+@pytest.mark.asyncio
+async def test_update_fails_when_all_register_values_are_invalid(
+    coordinator: RemkoCoordinator,
+) -> None:
+    """Melde eine Abfrage ohne dekodierbare Registerwerte als fehlgeschlagen."""
+    coordinator.async_read_all_raw_pump_data = AsyncMock(return_value={5039: "ZZ"})
+
+    with pytest.raises(UpdateFailed):
+        await coordinator._async_update_data()
 
 
 @pytest.mark.asyncio
@@ -337,6 +361,7 @@ async def test_chunked_poll_handles_empty_register_blocks(
     assert result == expected
     assert post.await_count == requested_chunks
 
+
 @pytest.mark.asyncio
 async def test_chunked_poll_propagates_invalid_values_field(
     coordinator: RemkoCoordinator,
@@ -411,6 +436,7 @@ async def test_write_and_readback_use_model_register_id(
     coordinator._async_read_raw_pump_data = AsyncMock(
         return_value={expected_id: "0190"}
     )
+    coordinator.async_request_refresh = AsyncMock()
     monkeypatch.setattr(
         "custom_components.remko_http.coordinator.SLEEP_TIME_AFTER_SET_REQ", 0
     )
@@ -421,9 +447,8 @@ async def test_write_and_readback_use_model_register_id(
         expected_id, requested_values
     )
     coordinator._async_read_raw_pump_data.assert_awaited_once_with([expected_id])
-    assert coordinator.data == {
-        definition.read_key: DeviceValue(definition.read_key, 40.0, "0190")
-    }
+    coordinator.async_request_refresh.assert_awaited_once_with()
+    assert coordinator.data == {}
 
 
 @pytest.mark.asyncio
@@ -455,6 +480,7 @@ async def test_unavailable_register_prevents_write_and_readback(
     )
     coordinator._async_write_raw_pump_data = AsyncMock()
     coordinator._async_read_raw_pump_data = AsyncMock()
+    coordinator.async_request_refresh = AsyncMock()
 
     with pytest.raises(HomeAssistantError) as error:
         await coordinator.async_write_to_pump(definition, 40.0)
@@ -467,6 +493,7 @@ async def test_unavailable_register_prevents_write_and_readback(
     }
     coordinator._async_write_raw_pump_data.assert_not_awaited()
     coordinator._async_read_raw_pump_data.assert_not_awaited()
+    coordinator.async_request_refresh.assert_not_awaited()
     assert coordinator.data == {}
 
 
@@ -517,7 +544,7 @@ async def test_write_failures_are_translatable(
     translation_key: str,
     placeholders: dict[str, str],
 ) -> None:
-    """Melde Schreibfehler übersetzbar und veröffentliche nur bestätigte Werte."""
+    """Melde Schreibfehler übersetzbar und überspringe den Refresh."""
     coordinator.data = {}
     definition = NUMBERS[1]
     coordinator._async_write_raw_pump_data = AsyncMock(
@@ -526,6 +553,7 @@ async def test_write_failures_are_translatable(
     coordinator._async_read_raw_pump_data = AsyncMock(
         return_value={1082: readback} if readback is not None else None
     )
+    coordinator.async_request_refresh = AsyncMock()
     monkeypatch.setattr(
         "custom_components.remko_http.coordinator.SLEEP_TIME_AFTER_SET_REQ", 0
     )
@@ -536,6 +564,7 @@ async def test_write_failures_are_translatable(
     assert error.value.translation_domain == DOMAIN
     assert error.value.translation_key == translation_key
     assert error.value.translation_placeholders == placeholders
+    coordinator.async_request_refresh.assert_not_awaited()
     assert coordinator.data == {}
 
 
@@ -581,7 +610,7 @@ async def test_write_holds_lock_through_readback(
     coordinator: RemkoCoordinator,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Halte die Sperre vom Schreibzugriff bis einschließlich Rücklesen."""
+    """Halte die Sperre bis zum Rücklesen und gib sie vor dem Refresh frei."""
     coordinator.data = {}
     write_started = asyncio.Event()
     release_write = asyncio.Event()
@@ -607,8 +636,13 @@ async def test_write_holds_lock_through_readback(
             call_order.append("poll")
             competitor_acquired.set()
 
+    async def refresh_data() -> None:
+        async with coordinator._lock:
+            call_order.append("refresh")
+
     coordinator._async_write_raw_pump_data = write_value
     coordinator._async_read_raw_pump_data = read_value
+    coordinator.async_request_refresh = refresh_data
     monkeypatch.setattr(
         "custom_components.remko_http.coordinator.SLEEP_TIME_AFTER_SET_REQ", 0
     )
@@ -623,7 +657,7 @@ async def test_write_holds_lock_through_readback(
     release_write.set()
     await asyncio.wait_for(write_task, timeout=1)
     await asyncio.wait_for(poll_task, timeout=1)
-    assert call_order == ["write", "readback", "poll"]
+    assert call_order == ["write", "readback", "poll", "refresh"]
 
 
 @pytest.mark.parametrize("stored_is_null", [False, True], ids=["missing", "null"])

@@ -146,5 +146,16 @@ class RemkoClimateDef(RemkoBaseDef):
     set_hvac_mode_key: str
 
 
-# @dataclass(frozen=True, kw_only=True)
-# class RemkoMessageDef(RemkoBaseDef):
+@dataclass(frozen=True)
+class RemkoMessageDef:
+    register_id: int
+
+    @property
+    def translation_key(self) -> str:
+        return f"message_{self.register_id}"
+
+
+@dataclass(frozen=True, kw_only=True)
+class RemkoMessageSensorDef(RemkoSensorDef):
+    messages: tuple[RemkoMessageDef, ...]
+    data_type: RemkoDataType = RemkoDataType.INT8

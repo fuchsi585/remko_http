@@ -17,8 +17,7 @@ TO_REDACT = (CONF_HOST, "title", "unique_id", "serial_number", "5700")
 
 
 async def _async_get_return_diagnostic_ids(
-    coordinator: RemkoCoordinator,
-    entry: ConfigEntry,
+    coordinator: RemkoCoordinator, entry: ConfigEntry
 ) -> dict[str, Any]:
     result = {}
 
@@ -46,8 +45,7 @@ async def _async_get_return_diagnostic_ids(
 
 
 async def async_get_config_entry_diagnostics(
-    _hass: HomeAssistant,
-    entry: ConfigEntry,
+    _hass: HomeAssistant, entry: ConfigEntry
 ) -> dict[str, Any]:
     """Return diagnostics for a config entry."""
     coordinator: RemkoCoordinator = entry.runtime_data
