@@ -16,6 +16,9 @@ from .remko_enums import SwitchState
 
 _LOGGER = logging.getLogger(__name__)
 
+# Sequenzielle Updates
+PARALLEL_UPDATES = 1
+
 
 async def async_setup_entry(
     _hass: HomeAssistant,
@@ -50,6 +53,10 @@ class RemkoButtonEntity(RemkoBaseEntity[RemkoButtonDef], ButtonEntity):
     def available(self) -> bool:
         """Return whether pump data and the action's conditions allow a press."""
         if not super().available or self.coordinator.data is None:
+            return False
+
+        value = self.coordinator.data.get(self._read_key)
+        if value is None or value.phys_value is None:
             return False
 
         if self._definition.availability is None:

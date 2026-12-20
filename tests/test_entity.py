@@ -171,7 +171,7 @@ def heat_warm_water_button(
     ],
     ids=["sensor", "number", "select"],
 )
-def test_entity_availability_requires_successful_update_and_value(
+def test_entity_availability_requires_successful_update(
     coordinator: RemkoCoordinator,
     remko_entry: MockConfigEntry,
     entity_class: type[RemkoBaseEntity],
@@ -189,10 +189,10 @@ def test_entity_availability_requires_successful_update_and_value(
 
     coordinator.last_update_success = True
     coordinator.data = {}
-    assert entity.available is False
+    assert entity.available is True
 
     coordinator.data = {key: DeviceValue(key, None)}
-    assert entity.available is False
+    assert entity.available is True
 
     coordinator.data = None
     assert entity.available is False
@@ -354,6 +354,18 @@ def test_heat_warm_water_button_unavailable_when_dependency_is_missing(
     """Setze die Verfügbarkeit bei fehlenden benötigten Messwerten auf falsch."""
     coordinator, entity = heat_warm_water_button
     del coordinator.data[missing_key]
+
+    assert entity.available is False
+
+
+def test_heat_warm_water_button_unavailable_when_action_value_is_unknown(
+    heat_warm_water_button,
+) -> None:
+    """Setze den Button ohne bekannten Aktionswert auf nicht verfügbar."""
+    coordinator, entity = heat_warm_water_button
+    coordinator.data["action_heat_warm_water"] = DeviceValue(
+        "action_heat_warm_water", None
+    )
 
     assert entity.available is False
 

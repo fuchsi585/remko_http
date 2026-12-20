@@ -2,10 +2,13 @@
 
 from typing import Any
 
+from httpx import HTTPError, InvalidURL  # noqa: TID251
+
 from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
+from .api import RemkoResponseError
 from .const import CONF_DIAGNOSTIC_IDS, CONF_HOST, DOMAIN
 from .coordinator import RemkoCoordinator
 from .utils import parse_diagnostic_ids
@@ -27,7 +30,10 @@ async def _async_get_return_diagnostic_ids(
     if not register_ids:
         return result
 
-    response = await coordinator.async_real_all_raw_pump_data(register_ids)
+    try:
+        response = await coordinator.async_read_all_raw_pump_data(register_ids)
+    except (HTTPError, InvalidURL, RemkoResponseError):
+        response = None
 
     for register_id in register_ids:
         raw_value = (response or {}).get(register_id)

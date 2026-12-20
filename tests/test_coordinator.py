@@ -11,6 +11,7 @@ from httpx import HTTPStatusError, Request, RequestError, Response
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
+from custom_components.remko_http.api import RemkoResponseError
 from custom_components.remko_http.const import DOMAIN, NUMBERS, STORAGE_VERSION
 from custom_components.remko_http.coordinator import RemkoCoordinator
 from custom_components.remko_http.remko_enums import (
@@ -270,7 +271,7 @@ async def test_async_read_raw_pump_data_without_queries(
 async def test_async_read_raw_pump_data_http_error(
     coordinator: RemkoCoordinator,
 ) -> None:
-    """Behandle HTTP-Fehler beim Registerabruf mit None."""
+    """Reiche HTTP-Fehler beim Registerabruf an den Aufrufer weiter."""
     response = MagicMock()
     response.raise_for_status.side_effect = HTTPStatusError(
         "boom", request=Request("POST", "http://192.0.2.1"), response=Response(500)
@@ -280,7 +281,8 @@ async def test_async_read_raw_pump_data_http_error(
     session.post = AsyncMock(return_value=response)
     coordinator._session = session
 
-    assert await coordinator._async_read_raw_pump_data([5320]) is None
+    with pytest.raises(HTTPStatusError):
+        await coordinator._async_read_raw_pump_data([5320])
 
 
 @pytest.mark.asyncio
@@ -311,12 +313,6 @@ async def test_async_read_raw_pump_data_requires_requested_value_by_default(
             3,
             id="all-chunks-missing-values",
         ),
-        pytest.param(
-            [{"5034": "0000"}, None, {"5581": "00E1"}],
-            None,
-            2,
-            id="invalid-values-field",
-        ),
     ],
 )
 async def test_chunked_poll_handles_empty_register_blocks(
@@ -334,12 +330,24 @@ async def test_chunked_poll_handles_empty_register_blocks(
     post = AsyncMock(side_effect=responses)
     coordinator._session = MagicMock(post=post)
 
-    result = await coordinator.async_real_all_raw_pump_data(
+    result = await coordinator.async_read_all_raw_pump_data(
         [5034, 5039, 5581], chunk_size=1
     )
 
     assert result == expected
     assert post.await_count == requested_chunks
+
+@pytest.mark.asyncio
+async def test_chunked_poll_propagates_invalid_values_field(
+    coordinator: RemkoCoordinator,
+) -> None:
+    """Reiche ein ungültiges values-Feld als Antwortfehler weiter."""
+    response = MagicMock()
+    response.json.return_value = {"values": None}
+    coordinator._session = MagicMock(post=AsyncMock(return_value=response))
+
+    with pytest.raises(RemkoResponseError):
+        await coordinator.async_read_all_raw_pump_data([5034], chunk_size=1)
 
 
 @pytest.mark.asyncio
@@ -554,7 +562,7 @@ async def test_chunked_poll_holds_lock_for_complete_request(
 
     coordinator._async_read_raw_pump_data = read_chunk
     poll_task = asyncio.create_task(
-        coordinator.async_real_all_raw_pump_data([1, 2], chunk_size=1)
+        coordinator.async_read_all_raw_pump_data([1, 2], chunk_size=1)
     )
     await first_chunk_started.wait()
     writer_task = asyncio.create_task(competing_writer())

@@ -15,6 +15,9 @@ from .remko_enums import DeviceValue
 
 _LOGGER = logging.getLogger(__name__)
 
+# Sequenzielle Updates
+PARALLEL_UPDATES = 1
+
 
 async def async_setup_entry(
     _hass: HomeAssistant,

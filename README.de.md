@@ -262,9 +262,10 @@ sind auf Englisch.
   der lokalen Weboberfläche sowie Firewall- und VLAN-Regeln prüfen.
 - **Fehlende oder nicht verfügbare Werte:** Modell und Firmware mit den
   unterstützten Geräten abgleichen und die Home-Assistant-Protokolle prüfen.
-  Einzelne Parameter können modellabhängig sein. Liefert eine Registergruppe
-  keine Werte, bleiben diese Werte nicht verfügbar und die Abfrage läuft mit
-  den übrigen Gruppen weiter.
+  Einzelne Parameter können modellabhängig sein. Antwortet das Gerät erfolgreich,
+  fehlt aber ein Registerwert, bleibt die zugehörige Entität verfügbar und zeigt
+  `Unbekannt`. Scheitert die gesamte Datenabfrage, werden die Entitäten als
+  nicht verfügbar angezeigt.
 - **Unbekannter Status:** Ungültige Statuscodes, einschließlich negativer
   Werte für indexbasierte Statuswerte, werden als `Status N/A: <value>` dekodiert.
 - **Warmwasserbutton nicht verfügbar:** Warmwasseranforderung, Ist- und

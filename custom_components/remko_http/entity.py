@@ -81,14 +81,7 @@ class RemkoBaseEntity[DefinitionT: RemkoBaseDef](CoordinatorEntity[RemkoCoordina
     @property
     def available(self) -> bool:
         """Return Remko entity availability."""
-        # Nur verfügbar, wenn die letzte Abfrage erfolgreich war
-        # und für diese Entität ein gültiger Messwert vorliegt.
-        if not self.coordinator.last_update_success or self.coordinator.data is None:
-            return False
-
-        value = self.coordinator.data.get(self._read_key)
-
-        return value is not None and value.phys_value is not None
+        return super().available and self.coordinator.data is not None
 
     @property
     def extra_state_attributes(self) -> dict[str, int | str | None]:

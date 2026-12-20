@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 import logging
 from typing import Any
 
-from httpx import AsyncClient, HTTPError, InvalidURL  # noqa: TID251
+from httpx import AsyncClient, HTTPError, InvalidURL, RequestError  # noqa: TID251
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -16,6 +16,11 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.httpx_client import get_async_client
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+
+try:
+    from homeassistant.helpers.update_coordinator import UpdateFailedUnreachable
+except ImportError:
+    UpdateFailedUnreachable = UpdateFailed
 from homeassistant.util import dt as dt_util
 
 from .api import RemkoResponseError, async_read_device_info, async_read_registers
@@ -196,7 +201,7 @@ class RemkoCoordinator(DataUpdateCoordinator):
         if self._firmware and self._firmware != "unknown":
             self._device_info["sw_version"] = self._firmware
 
-    async def async_real_all_raw_pump_data(
+    async def async_read_all_raw_pump_data(
         self, queries: list[int], chunk_size: int = 30
     ) -> dict[int, str] | None:
         """Read registers in chunks while holding the pump lock."""
@@ -221,26 +226,16 @@ class RemkoCoordinator(DataUpdateCoordinator):
         self, queries: list[int], *, allow_empty: bool = False
     ) -> dict[int, str] | None:
         if not queries or not self._session:
-            _LOGGER.warning("HttpClient not initialized or queries is empty!")
             return None
 
-        try:
-            result, firmware = await async_read_registers(
-                self._session, self._url, queries
-            )
-        except RemkoResponseError:
-            _LOGGER.exception("Invalid REMKO read response")
-            return None
-        except (HTTPError, InvalidURL):
-            _LOGGER.exception("REMKO client error while reading registers")
-            return None
+        result, firmware = await async_read_registers(self._session, self._url, queries)
 
         if not result and not allow_empty:
-            _LOGGER.error("REMKO response contains no requested values")
             return None
 
         if result and self._firmware is None:
             self._firmware = firmware
+
         return result
 
     async def _async_write_raw_pump_data(
@@ -286,39 +281,51 @@ class RemkoCoordinator(DataUpdateCoordinator):
     def _decode_device_values(
         self, raw_data: dict[int, str], model: ModelType | str | None
     ) -> dict[str, DeviceValue]:
+        """Decode readable registers available for the given model."""
         data: dict = {}
-        for sensor_definition in READABLE_REGISTERS:
-            register_id = sensor_definition.get_register_id_for_model(model)
+
+        for definition in READABLE_REGISTERS:
+            register_id = definition.get_register_id_for_model(model)
+
             if register_id is None:
                 continue
-            if hex_value := raw_data.get(register_id):
-                entity_value = DeviceValue(sensor_definition.key)
-                entity_value.raw_value = hex_value
-                if sensor_definition.option:
-                    entity_value.phys_value = sensor_definition.option.from_hex(
-                        hex_value
-                    )
-                    data[entity_value.key] = entity_value
-                    continue
 
-                if sensor_definition.data_type:
-                    entity_value.phys_value = (
-                        decode(hex_value, sensor_definition.data_type)
-                        * sensor_definition.scale_type.scale
-                    )
-                    data[entity_value.key] = entity_value
-                    continue
-                data[entity_value.key] = entity_value
+            raw_value = raw_data.get(register_id)
+            if not raw_value:
+                continue
+
+            physical_value = None
+            if definition.option:
+                physical_value = definition.option.from_hex(raw_value)
+            elif definition.data_type:
+                physical_value = (
+                    decode(raw_value, definition.data_type)
+                    * definition.scale_type.scale
+                )
+
+            data[definition.key] = DeviceValue(
+                definition.key, physical_value, raw_value
+            )
 
         return data
 
     async def _async_update_data(self) -> dict[str, Any]:
-        model = self._device_info.get("model")
-        queries = get_register_ids(model)
-        raw_data = await self.async_real_all_raw_pump_data(queries)
+        try:
+            model = self._device_info.get("model")
+            raw_data = await self.async_read_all_raw_pump_data(get_register_ids(model))
+        except RequestError as err:
+            raise UpdateFailedUnreachable(
+                translation_domain=DOMAIN, translation_key="cannot_connect"
+            ) from err
+        except (HTTPError, InvalidURL, RemkoResponseError) as err:
+            raise UpdateFailed(
+                translation_domain=DOMAIN, translation_key="cannot_connect"
+            ) from err
 
         if raw_data is None:
-            raise UpdateFailed("Unable to retrieve data from Remko")
+            raise UpdateFailed(
+                translation_domain=DOMAIN, translation_key="cannot_connect"
+            )
 
         decoded_values = self._decode_device_values(raw_data, model)
         now = dt_util.now()
@@ -407,7 +414,12 @@ class RemkoCoordinator(DataUpdateCoordinator):
                 )
             await asyncio.sleep(SLEEP_TIME_AFTER_SET_REQ)
 
-            response = await self._async_read_raw_pump_data([register_id])
+            try:
+                response = await self._async_read_raw_pump_data([register_id])
+            except (HTTPError, InvalidURL, RemkoResponseError) as err:
+                raise HomeAssistantError(
+                    translation_domain=DOMAIN, translation_key="cannot_connect"
+                ) from err
             response_data = (response or {}).get(register_id)
             if not isinstance(response_data, str) or not response_data:
                 raise HomeAssistantError(

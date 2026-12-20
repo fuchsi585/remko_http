@@ -11,6 +11,9 @@ from .entity import RemkoBaseEntity
 from .models import RemkoSensorDef
 from .remko_enums import DeviceValue
 
+# Coordinator holt Daten zentral, kein Limit nötig
+PARALLEL_UPDATES = 0
+
 
 async def async_setup_entry(
     _hass: HomeAssistant,

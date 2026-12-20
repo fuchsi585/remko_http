@@ -86,12 +86,12 @@ async def test_sensor_model_support(
         coordinator._device_info["model"] = model
     # Include both register IDs to catch decoding of an excluded or wrong ID.
     raw_data = {5039: "00FA", 65000: "0064", 65001: "00C8"}
-    coordinator.async_real_all_raw_pump_data = AsyncMock(return_value=raw_data)
+    coordinator.async_read_all_raw_pump_data = AsyncMock(return_value=raw_data)
 
     values = await coordinator._async_update_data()
     coordinator.data = values
 
-    queries = coordinator.async_real_all_raw_pump_data.await_args.args[0]
+    queries = coordinator.async_read_all_raw_pump_data.await_args.args[0]
     assert 5039 in queries
     expected_ids = {expected_id} if expected_id is not None else set()
     assert set(queries) & {65000, 65001} == expected_ids
@@ -144,13 +144,13 @@ async def test_model_specific_return_temperature(
     if model is not None:
         coordinator._device_info["model"] = model
     # Distinct values catch decoding the default ID despite requesting the override.
-    coordinator.async_real_all_raw_pump_data = AsyncMock(
+    coordinator.async_read_all_raw_pump_data = AsyncMock(
         return_value={5476: "00FB", 5581: "00E2", 5039: "00FA"}
     )
 
     values = await coordinator._async_update_data()
 
-    queries = coordinator.async_real_all_raw_pump_data.await_args.args[0]
+    queries = coordinator.async_read_all_raw_pump_data.await_args.args[0]
     assert queries == get_register_ids(model)
     assert set(queries) & {5476, 5581} == {expected_id}
     assert values["mixed_return_temp"].raw_value == expected_raw

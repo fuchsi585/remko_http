@@ -39,6 +39,9 @@ HVAC_MODE_TO_ROOM_MODE: Final = {
     hvac_mode: room_mode for room_mode, hvac_mode in ROOM_MODE_TO_HVAC_MODE.items()
 }
 
+# Sequenzielle Updates
+PARALLEL_UPDATES = 1
+
 
 async def async_setup_entry(
     _hass: HomeAssistant,
@@ -88,13 +91,6 @@ class RemkoClimate(RemkoBaseEntity[RemkoClimateDef], ClimateEntity):
             ROOM_SETPOINT_AT_ZERO_OFFSET + self._temperature_offset.max_value
         )
         self._attr_target_temperature_step = self._temperature_offset.step
-
-    @property
-    def available(self) -> bool:
-        """Return Remko entity availability."""
-        return (
-            self.coordinator.last_update_success and self.coordinator.data is not None
-        )
 
     @property
     def extra_state_attributes(self) -> dict[str, int | str | None]:

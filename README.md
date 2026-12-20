@@ -258,8 +258,9 @@ when a translation is available. Technical log messages are in English.
   web interface, and firewall or VLAN rules.
 - **Missing or unavailable values:** Compare the model and firmware with the
   supported devices and check the Home Assistant logs. Individual parameters
-  may depend on the model. An empty register response for one group leaves
-  those values unavailable and polling continues with the remaining groups.
+  may depend on the model. If the device responds successfully but omits a
+  register value, the corresponding entity remains available with an unknown
+  state. If the complete data request fails, the entities become unavailable.
 - **Unknown status:** Invalid status codes, including negative values for
   indexed statuses, are decoded as `Status N/A: <value>`.
 - **Hot water button unavailable:** Check the hot water request state, actual
