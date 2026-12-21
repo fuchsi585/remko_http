@@ -174,6 +174,30 @@
       "runtime_hours": {
         "name": "Tempo di funzionamento (ore)"
       },
+      "operation_messages": {
+        "name": "Messaggi di funzionamento",
+        "state": {
+          "no_operation_messages": "Nessun messaggio",
+          "operation_message": "messaggio",
+          "operation_messages": "messaggi"
+        }
+      },
+      "warning_messages": {
+        "name": "Messaggi di avviso",
+        "state": {
+          "no_warning_messages": "Nessun avviso",
+          "warning_message": "avviso",
+          "warning_messages": "avvisi"
+        }
+      },
+      "error_messages": {
+        "name": "Messaggi di errore",
+        "state": {
+          "no_error_messages": "Nessun errore",
+          "error_message": "errore",
+          "error_messages": "errori"
+        }
+      },
       "fan_state": {
         "name": "Stato del ventilatore esterno",
         "state": {

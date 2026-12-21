@@ -148,7 +148,7 @@ class RemkoClimateDef(RemkoBaseDef):
 
 @dataclass(frozen=True)
 class RemkoMessageDef:
-    """Define one REMKO message register and its translation key."""
+    """Define one REMKO message register."""
 
     register_id: int
 
@@ -160,7 +160,10 @@ class RemkoMessageDef:
 
 @dataclass(frozen=True, kw_only=True)
 class RemkoMessageSensorDef(RemkoSensorDef):
-    """Describe a sensor that reports active REMKO messages."""
+    """Describe a sensor that counts active messages."""
 
     messages: tuple[RemkoMessageDef, ...]
-    data_type: RemkoDataType = RemkoDataType.INT8
+    zero_translation_key: str
+    singular_translation_key: str
+    plural_translation_key: str
+    display_precision: int | None = None

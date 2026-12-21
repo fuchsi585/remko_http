@@ -32,10 +32,12 @@ from .const import (
     DOMAIN,
     HTTP_SMT_ID,
     HTTP_TIMEOUT,
+    MESSAGE_SENSORS,
     READABLE_REGISTERS,
     SLEEP_TIME_AFTER_SET_REQ,
     STORAGE_KEYS,
     STORAGE_VERSION,
+    RemkoDataType,
     get_register_ids,
 )
 from .energy import calculate_energy
@@ -315,15 +317,30 @@ class RemkoCoordinator(DataUpdateCoordinator):
 
         return data
 
-    def _decode_messages(
-        self, message: DeviceValue, definition: RemkoMessageSensorDef
-    ) -> DeviceValue:
+    @staticmethod
+    def is_message_active(raw_value: str, register_id: int) -> bool:
+        """Check whether a message register reports its own ID as active."""
+        if raw_value is None:
+            return False
+
+        message_id = decode(raw_value[8:], RemkoDataType.UINT32)
+        return message_id == register_id
+
+    async def _async_count_messages(self, definition: RemkoMessageSensorDef) -> int:
         """Decode readable message registers available for the given definition."""
+        count: int = 0
+        queries = [msg.register_id for msg in definition.messages]
+        raw_data = await self._async_read_all_raw_pump_data(queries)
 
-        # auf aktiv setzen und Meldung als extra attributes speichern?
-        # oder Meldungen text z.B.: Meldung 1 | Meldung 2 | ....
+        for msg_definition in definition.messages:
+            raw_msg = raw_data.get(msg_definition.register_id)
+            # timestamp = decode(raw_msg[:8], RemkoDataType.UINT32)
+            # message_id = decode(raw_msg[8:], RemkoDataType.UINT32)
 
-        return message
+            if self.is_message_active(raw_msg, msg_definition.register_id):
+                count += 1
+
+        return count
 
     async def _async_update_data(self) -> dict[str, Any]:
         """Hold the pump lock until the poll result is ready for publication.
@@ -374,11 +391,18 @@ class RemkoCoordinator(DataUpdateCoordinator):
             polling_interval=self._polling,
         )
 
-        # for definiton in MESSAGE_SENSORS:
-        #     if result.get(definiton.key):
-        #         result[definiton.key] = self._decode_messages(
-        #             [definiton.key], definiton
-        #         )
+        for definition in MESSAGE_SENSORS:
+            value = result.get(definition.key)
+            if value is None:
+                continue
+            if value.phys_value == 1:
+                value.phys_value = await self._async_count_messages(definition)
+            elif value.phys_value == 0:
+                value.phys_value = 0
+            else:
+                value.phys_value = None
+
+            result[definition.key] = value
 
         self.last_snapshot = CoordinatorSnapshot(data=deepcopy(result), timestamp=now)
         self._storage_dirty = True

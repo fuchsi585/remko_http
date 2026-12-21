@@ -174,6 +174,30 @@
       "runtime_hours": {
         "name": "Laufzeit"
       },
+      "operation_messages": {
+        "name": "Betriebsmeldungen",
+        "state": {
+          "no_operation_messages": "Keine Meldung",
+          "operation_message": "Meldung",
+          "operation_messages": "Meldungen"
+        }
+      },
+      "warning_messages": {
+        "name": "Warnmeldungen",
+        "state": {
+          "no_warning_messages": "Keine Warnung",
+          "warning_message": "Warnung",
+          "warning_messages": "Warnungen"
+        }
+      },
+      "error_messages": {
+        "name": "Fehlermeldungen",
+        "state": {
+          "no_error_messages": "Keine Fehler",
+          "error_message": "Fehler",
+          "error_messages": "Fehler"
+        }
+      },
       "fan_state": {
         "name": "Lüfterstatus (außen)",
         "state": {

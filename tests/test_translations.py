@@ -14,6 +14,7 @@ from custom_components.remko_http.const import (
     ENERGY_SENSORS,
     ENERGY_SENSORS_DEVICE_RAW,
     HOT_WATER_SENSORS,
+    MESSAGE_SENSORS,
     NUMBERS,
     SELECTORS,
     SENSORS,
@@ -132,6 +133,7 @@ def test_entity_translation_keys_match_definitions() -> None:
                 *SENSORS,
                 *ENERGY_SENSORS,
                 *ENERGY_SENSORS_DEVICE_RAW,
+                *MESSAGE_SENSORS,
             )
         },
         "water_heater": {definition.key for definition in HOT_WATER_SENSORS},
