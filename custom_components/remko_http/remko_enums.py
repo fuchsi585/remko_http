@@ -136,7 +136,7 @@ class SwitchState(MappedStrEnum):
 
 
 class MessageState(MappedStrEnum):
-    """Represent the on and off values of a binary register."""
+    """Indicate whether a message category has active messages."""
 
     NO_MESSAGES = ("no_messages", "00")
     MESSAGES = ("messages", "01")

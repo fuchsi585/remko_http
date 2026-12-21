@@ -72,11 +72,10 @@ class RemkoButtonEntity(RemkoBaseEntity[RemkoButtonDef], ButtonEntity):
 
     async def async_press(self) -> None:
         """Handle button press by sending action command."""
-        _LOGGER.debug("Button pressed: %s", self._definition.key)
 
         reset_delay = self._definition.reset_delay
         await self.coordinator.async_write_to_pump(
-            self._definition, SwitchState.ON, refresh=reset_delay is None
+            self._definition, SwitchState.ON, publish=reset_delay is None
         )
         if self._definition.reset_delay is not None:
             await asyncio.sleep(self._definition.reset_delay)

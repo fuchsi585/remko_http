@@ -68,5 +68,4 @@ class RemkoNumber(RemkoBaseEntity[RemkoNumberDef], NumberEntity):
         """Send a new value and write it to the device via HTTP."""
         value = max(self._definition.min_value, min(self._definition.max_value, value))
 
-        _LOGGER.debug("Write value for %s with '%s'.", self._definition.read_key, value)
         await self.coordinator.async_write_to_pump(self._definition, value)

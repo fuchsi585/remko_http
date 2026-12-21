@@ -9,7 +9,7 @@ from httpx import RequestError
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.remko_http.const import BUTTONS, get_register_ids
+from custom_components.remko_http.const import BUTTONS
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 
@@ -25,7 +25,7 @@ async def test_registered_button_write_sequence(
     monkeypatch: pytest.MonkeyPatch,
     reset: bool,
 ) -> None:
-    """Schreibe Warmwasseraktion, optionalen Reset und anschließende Abfrage."""
+    """Schreibe die Warmwasseraktion und veröffentliche ihren finalen Wert."""
     if not reset:
         monkeypatch.setattr(
             "custom_components.remko_http.button.BUTTONS",
@@ -38,12 +38,22 @@ async def test_registered_button_write_sequence(
     assert await hass.config_entries.async_setup(remko_entry.entry_id)
     await hass.async_block_till_done()
     entity_id = remko_entity_id("button", "action_heat_warm_water")
+    coordinator = remko_entry.runtime_data
+    published: list[str | None] = []
+
+    def record_publication() -> None:
+        published.append(coordinator.data["action_heat_warm_water"].raw_value)
+
+    unsubscribe = coordinator.async_add_listener(record_publication)
     remko_http.reset_mock()
 
-    await hass.services.async_call(
-        "button", "press", {"entity_id": entity_id}, blocking=True
-    )
-    await hass.async_block_till_done()
+    try:
+        await hass.services.async_call(
+            "button", "press", {"entity_id": entity_id}, blocking=True
+        )
+        await hass.async_block_till_done()
+    finally:
+        unsubscribe()
 
     requests = [request.kwargs["json"] for request in remko_http.await_args_list]
     expected_writes = [{"5693": "01"}, {"5693": "00"}] if reset else [{"5693": "01"}]
@@ -54,13 +64,8 @@ async def test_registered_button_write_sequence(
         assert requests[2 * index]["values"] == values
         assert requests[2 * index + 1]["query_list"] == [5693]
         assert "values" not in requests[2 * index + 1]
-    poll_requests = requests[2 * len(expected_writes) :]
-    assert all("values" not in request for request in poll_requests)
-    assert [
-        register_id
-        for request in poll_requests
-        for register_id in request["query_list"]
-    ] == get_register_ids(remko_entry.runtime_data.device_info.get("model"))
+    assert len(requests) == 2 * len(expected_writes)
+    assert published == ["00" if reset else "01"]
     if reset:
         pause.assert_awaited_once_with(1)
     else:

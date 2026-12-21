@@ -65,7 +65,5 @@ class RemkoSelectEntity(RemkoBaseEntity[RemkoSelectDef], SelectEntity):
 
     async def async_select_option(self, option: str) -> None:
         """Select a new option and write it to the device via HTTP."""
-        _LOGGER.debug(
-            "Write value for %s with '%s'.", self._definition.read_key, option
-        )
+
         await self.coordinator.async_write_to_pump(self._definition, option)

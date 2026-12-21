@@ -148,14 +148,19 @@ class RemkoClimateDef(RemkoBaseDef):
 
 @dataclass(frozen=True)
 class RemkoMessageDef:
+    """Define one REMKO message register and its translation key."""
+
     register_id: int
 
     @property
     def translation_key(self) -> str:
+        """Return the translation key derived from the register ID."""
         return f"message_{self.register_id}"
 
 
 @dataclass(frozen=True, kw_only=True)
 class RemkoMessageSensorDef(RemkoSensorDef):
+    """Describe a sensor that reports active REMKO messages."""
+
     messages: tuple[RemkoMessageDef, ...]
     data_type: RemkoDataType = RemkoDataType.INT8

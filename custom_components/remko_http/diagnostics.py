@@ -1,5 +1,6 @@
 """Diagnostics support for Remko HTTP."""
 
+from dataclasses import asdict
 from typing import Any
 
 from httpx import HTTPError, InvalidURL  # noqa: TID251
@@ -11,6 +12,7 @@ from homeassistant.core import HomeAssistant
 from .api import RemkoResponseError
 from .const import CONF_DIAGNOSTIC_IDS, CONF_HOST, DOMAIN
 from .coordinator import RemkoCoordinator
+from .remko_enums import CoordinatorSnapshot
 from .utils import parse_diagnostic_ids
 
 TO_REDACT = (CONF_HOST, "title", "unique_id", "serial_number", "5700")
@@ -49,6 +51,7 @@ async def async_get_config_entry_diagnostics(
 ) -> dict[str, Any]:
     """Return diagnostics for a config entry."""
     coordinator: RemkoCoordinator = entry.runtime_data
+    snapshot: CoordinatorSnapshot = coordinator.last_snapshot
 
     return async_redact_data(
         {
@@ -58,6 +61,8 @@ async def async_get_config_entry_diagnostics(
             "return_diagnostic_ids": (
                 await _async_get_return_diagnostic_ids(coordinator, entry)
             ),
+            "last_snapshot": asdict(snapshot) if snapshot is not None else None,
+            "last_update_success": coordinator.last_update_success,
         },
         TO_REDACT,
     )
