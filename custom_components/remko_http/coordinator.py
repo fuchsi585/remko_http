@@ -2,7 +2,7 @@
 
 import asyncio
 from copy import deepcopy
-from dataclasses import asdict, replace
+from dataclasses import replace
 from datetime import datetime, timedelta
 import logging
 from typing import Any
@@ -132,7 +132,11 @@ class RemkoCoordinator(DataUpdateCoordinator):
             storage_data = {
                 "timestamp": snapshot.timestamp.isoformat(),
                 **{
-                    key: asdict(value)
+                    key: {
+                        "key": value.key,
+                        "phys_value": value.phys_value,
+                        "raw_value": value.raw_value,
+                    }
                     for key, value in snapshot.data.items()
                     if key in STORAGE_KEYS
                 },
@@ -326,21 +330,47 @@ class RemkoCoordinator(DataUpdateCoordinator):
         message_id = decode(raw_value[8:], RemkoDataType.UINT32)
         return message_id == register_id
 
-    async def _async_count_messages(self, definition: RemkoMessageSensorDef) -> int:
-        """Decode readable message registers available for the given definition."""
-        count: int = 0
+    async def _async_get_messages(
+        self, definition: RemkoMessageSensorDef
+    ) -> tuple[tuple[int, ...], tuple[int, ...]] | None:
+        """Return the confirmed active and inactive message register IDs."""
+
         queries = [msg.register_id for msg in definition.messages]
-        raw_data = await self._async_read_all_raw_pump_data(queries)
+        try:
+            raw_data = await self._async_read_all_raw_pump_data(queries)
+        except (HTTPError, InvalidURL, RemkoResponseError) as err:
+            _LOGGER.debug("Unable to read %s: %s", definition.key, err)
+            return None
+
+        if raw_data is None:
+            return None
+        active_messages = []
+        inactive_messages = []
 
         for msg_definition in definition.messages:
-            raw_msg = raw_data.get(msg_definition.register_id)
-            # timestamp = decode(raw_msg[:8], RemkoDataType.UINT32)
-            # message_id = decode(raw_msg[8:], RemkoDataType.UINT32)
+            register_id = msg_definition.register_id
+            raw_msg = raw_data.get(register_id)
 
-            if self.is_message_active(raw_msg, msg_definition.register_id):
-                count += 1
+            if raw_msg is None or raw_msg == "":
+                continue
 
-        return count
+            if not isinstance(raw_msg, str) or len(raw_msg) != 16:
+                _LOGGER.debug("Invalid message register %s: %r", register_id, raw_msg)
+                return None
+
+            try:
+                decode(raw_msg[:8], RemkoDataType.UINT32)
+                message_id = decode(raw_msg[8:], RemkoDataType.UINT32)
+            except ValueError as err:
+                _LOGGER.debug("Invalid message register %s: %s", register_id, err)
+                return None
+
+            if message_id == register_id:
+                active_messages.append(register_id)
+            elif message_id == 0:
+                inactive_messages.append(register_id)
+
+        return tuple(active_messages), tuple(inactive_messages)
 
     async def _async_update_data(self) -> dict[str, Any]:
         """Hold the pump lock until the poll result is ready for publication.
@@ -396,10 +426,23 @@ class RemkoCoordinator(DataUpdateCoordinator):
             if value is None:
                 continue
             if value.phys_value == 1:
-                value.phys_value = await self._async_count_messages(definition)
+                messages = await self._async_get_messages(definition)
+                if messages is None:
+                    value.active_messages = None
+                    value.inactive_messages = ()
+                    value.phys_value = None
+                else:
+                    value.active_messages, value.inactive_messages = messages
+                    value.phys_value = len(value.active_messages)
             elif value.phys_value == 0:
+                value.active_messages = ()
+                value.inactive_messages = tuple(
+                    msg.register_id for msg in definition.messages
+                )
                 value.phys_value = 0
             else:
+                value.active_messages = None
+                value.inactive_messages = ()
                 value.phys_value = None
 
             result[definition.key] = value

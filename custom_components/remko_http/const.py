@@ -61,6 +61,7 @@ TEMPERATURE_DELTA_DEVICE_CLASS: Final = getattr(
 )
 
 DOMAIN: Final = "remko_http"
+EVENT_MESSAGES_CHANGED: Final = f"{DOMAIN}_messages_changed"
 DEFAULT_SCAN_INTERVAL: Final = 20  # seconds
 SLEEP_TIME_AFTER_SET_REQ: Final = 0.4
 

@@ -15,6 +15,8 @@ class DeviceValue:
     key: str
     phys_value: int | float | str | None = None
     raw_value: str | None = None
+    active_messages: tuple[int, ...] | None = None
+    inactive_messages: tuple[int, ...] = ()
 
 
 @dataclass

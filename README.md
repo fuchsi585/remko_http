@@ -133,6 +133,7 @@ Not every model and firmware version supports every value.
 | Electrical energy (month) | `energy_electrical_month` | `5295` | kWh |
 | Electrical energy (week) | `energy_electrical_week` | `5294` | kWh |
 | Electrical energy (year) | `energy_electrical_year` | `5296` | kWh |
+| Error messages | `error_messages` | `5958` | Text (active message count) |
 | Fan state (outdoor) | `fan_state` | `5135` | On/off |
 | Heating water target temperature | `heating_req_temp` | `5085` | °C |
 | Heating water temperature | `heating_actual_temp` | `5190` | °C |
@@ -177,6 +178,7 @@ Not every model and firmware version supports every value.
 | Hydraulics: Target volume flow | `hydraulics_target_flow_rate` | `5073` | l/min |
 | Hydraulics: Thermal output | `hydraulics_thermal_power` | `5232` | W |
 | Mixed outdoor temperature | `mixed_temp` | `5055` | °C |
+| Operation messages | `operation_messages` | `5956` | Text (active message count) |
 | Outdoor temperature | `out_temp` | `5032` | °C |
 | Power | `power` | `5320` | W |
 | Pump speed (heating circuit) | `pump_speed` | `5576` | % |
@@ -193,6 +195,7 @@ Not every model and firmware version supports every value.
 | Unmixed HC: Status | `heating_circuit_unmixed_status` | `5710` | Enumerated |
 | Unmixed HC: Target temperature | `heating_circuit_unmixed_target_temperature` | `5033` | °C |
 | Warmer / cooler | `cold_hotter_state` | `1946` | K |
+| Warning messages | `warning_messages` | `5957` | Text (active message count) |
 
 - For `mixed_return_temp`, the **WKF 70 (F)** and **HTS 130** uses ID `5581`; other models use `5476`.
 - The integration currently provides sensors `5611`, `5612`, `5613`, `5614`,
@@ -204,6 +207,11 @@ Not every model and firmware version supports every value.
   `energy_electrical_raw` are disabled by default and can be enabled as needed.
 - Current draw, mains voltage, and the temporary hourly energy value are marked
   as diagnostic. The temporary hourly value has four decimal places.
+- The three message sensors show the number of active messages. In Home
+  Assistant's Activity details, the cause of a count change includes the
+  activated or cleared REMKO messages. Message changes can also appear in the
+  global Activity view. A change that leaves the count unchanged does not
+  create a new state-change entry in the entity's Activity view.
 
 ### Controls
 

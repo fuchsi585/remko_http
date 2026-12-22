@@ -12,7 +12,12 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.remko_http.api import RemkoResponseError
-from custom_components.remko_http.const import DOMAIN, NUMBERS, STORAGE_VERSION
+from custom_components.remko_http.const import (
+    DOMAIN,
+    NUMBERS,
+    OPERATION_MESSAGES,
+    STORAGE_VERSION,
+)
 from custom_components.remko_http.coordinator import (
     RemkoCoordinator,
     UpdateFailedUnreachable,
@@ -277,6 +282,63 @@ async def test_poll_releases_lock_on_update_failure(
     assert error.type is expected_exception
     assert error.value.__cause__ is failure
     assert not coordinator._lock.locked()
+
+
+@pytest.mark.parametrize(
+    ("summary", "details", "count", "active", "inactive"),
+    [
+        pytest.param(
+            "01",
+            {6001: "6B2534A200001771", 6002: "6B2534CA00000000"},
+            1,
+            (6001,),
+            (6002,),
+            id="partial-response-with-active-and-inactive-messages",
+        ),
+        pytest.param(
+            "00",
+            None,
+            0,
+            (),
+            tuple(message.register_id for message in OPERATION_MESSAGES),
+            id="cleared-summary-confirms-all-messages-inactive",
+        ),
+        pytest.param("02", None, None, None, (), id="unknown-summary"),
+        pytest.param("01", {6001: "000000000001"}, None, None, (), id="invalid-length"),
+        pytest.param(
+            "01", {6001: "ZZ2534A200001771"}, None, None, (), id="invalid-hex"
+        ),
+        pytest.param("01", {6001: 123}, None, None, (), id="invalid-type"),
+        pytest.param("01", None, None, None, (), id="missing-details"),
+        pytest.param(
+            "01", RequestError("Offline"), None, None, (), id="details-request-failed"
+        ),
+    ],
+)
+async def test_poll_message_states(
+    coordinator: RemkoCoordinator,
+    summary: str,
+    details: dict[int, str | int] | Exception | None,
+    count: int | None,
+    active: tuple[int, ...] | None,
+    inactive: tuple[int, ...],
+) -> None:
+    """Veröffentliche bestätigte Meldungszustände neben den übrigen Messwerten."""
+    responses: list[dict[int, str | int] | Exception | None] = [
+        {5956: summary, 5039: "00FA"}
+    ]
+    if summary == "01":
+        responses.append(details)
+    read = AsyncMock(side_effect=responses)
+    coordinator._async_read_all_raw_pump_data = read
+
+    result = await coordinator._async_update_data()
+
+    assert result["operation_messages"] == DeviceValue(
+        "operation_messages", count, summary, active, inactive
+    )
+    assert result["water_temp"] == DeviceValue("water_temp", 25.0, "00FA")
+    assert read.await_count == len(responses)
 
 
 @pytest.mark.asyncio

@@ -118,6 +118,7 @@ Nicht jeder Wert wird von jedem Modell und jeder Firmware unterstützt.
 |---|---|---:|---|
 | Aktuelle Betriebsart | `operating_status` | `5001` | Auswahlwert |
 | Außentemperatur | `out_temp` | `5032` | °C |
+| Betriebsmeldungen | `operation_messages` | `5956` | Text (Anzahl aktiver Meldungen) |
 | Elektr. Energie | `energy_electrical` | `5105` | kWh |
 | Elektr. Energie (Gerät) | `energy_electrical_raw` | `5105` | kWh |
 | Elektr. Energie (Jahr) | `energy_electrical_year` | `5296` | kWh |
@@ -126,6 +127,7 @@ Nicht jeder Wert wird von jedem Modell und jeder Firmware unterstützt.
 | Elektr. Energie (Stunde, temporär) | `energy_electrical_hour_temporary` | `5389` | kWh |
 | Elektr. Energie (Tag) | `energy_electrical_day` | `5293` | kWh |
 | Elektr. Energie (Woche) | `energy_electrical_week` | `5294` | kWh |
+| Fehlermeldungen | `error_messages` | `5958` | Text (Anzahl aktiver Fehler) |
 | Gemischte Außentemperatur | `mixed_temp` | `5055` | °C |
 | Heizwasser Isttemperatur | `heating_actual_temp` | `5190` | °C |
 | Heizwasser Solltemperatur | `heating_req_temp` | `5085` | °C |
@@ -160,6 +162,7 @@ Nicht jeder Wert wird von jedem Modell und jeder Firmware unterstützt.
 | Warmwasseranforderung | `hot_water_req_state` | `5064` | Auswahlwert |
 | Wassertank Isttemperatur | `water_temp` | `5039` | °C |
 | Wassertank Solltemperatur | `water_temp_req` | `1082` | °C |
+| Warnmeldungen | `warning_messages` | `5957` | Text (Anzahl aktiver Warnungen) |
 | WP: 4-Wege Ventil | `heat_pump_four_way_valve` | `5136` | An/Aus |
 | WP: Abtaustatus | `heat_pump_defrost_status` | `5626` | An/Aus |
 | WP: Betriebszustand | `heat_pump_sub_status` | `5473` | Auswahlwert |
@@ -207,6 +210,12 @@ Nicht jeder Wert wird von jedem Modell und jeder Firmware unterstützt.
   sind standardmäßig deaktiviert und können bei Bedarf aktiviert werden.
 - Stromaufnahme, Netzspannung und der temporäre Stundenenergiewert sind als
   Diagnosewerte markiert. Der temporäre Stundenwert hat vier Nachkommastellen.
+- Die drei Meldungssensoren zeigen die Anzahl aktiver Meldungen. In den
+  Aktivitätsdetails von Home Assistant erscheinen die aktivierten oder beendeten
+  REMKO-Meldungen als Ursache einer Änderung der Anzahl. Meldungsänderungen
+  können auch in der globalen Aktivitätsansicht erscheinen. Bleibt die Anzahl
+  gleich, entsteht in der Aktivitätsansicht der Entität kein neuer
+  Zustandswechseleintrag.
 
 ### Steuerung
 
