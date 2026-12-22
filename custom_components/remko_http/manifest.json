@@ -1,6 +1,7 @@
 {
     "domain": "remko_http",
     "name": "Remko HTTP",
+    "after_dependencies": ["logbook"],
     "categories": ["climate.heat_pumps_air_conditioning"],
     "codeowners": ["@fuchsi585"],
     "config_flow": true,
@@ -9,7 +10,6 @@
     "iot_class": "local_polling",
     "issue_tracker": "https://github.com/fuchsi585/remko_http/issues",
     "requirements": [],
-    "after_dependencies": ["logbook"],
     "single_config_entry": true,
     "version": "1.8.0"
 }

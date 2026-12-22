@@ -296,6 +296,22 @@ async def test_poll_releases_lock_on_update_failure(
             id="partial-response-with-active-and-inactive-messages",
         ),
         pytest.param(
+            "01",
+            {6002: "6B2534CA00000000"},
+            None,
+            None,
+            (),
+            id="active-summary-with-only-inactive-details",
+        ),
+        pytest.param(
+            "01",
+            {6001: "6B2534A200001772"},
+            None,
+            None,
+            (),
+            id="active-summary-with-mismatched-message-id",
+        ),
+        pytest.param(
             "00",
             None,
             0,

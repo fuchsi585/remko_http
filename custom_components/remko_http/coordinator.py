@@ -321,19 +321,10 @@ class RemkoCoordinator(DataUpdateCoordinator):
 
         return data
 
-    @staticmethod
-    def is_message_active(raw_value: str, register_id: int) -> bool:
-        """Check whether a message register reports its own ID as active."""
-        if raw_value is None:
-            return False
-
-        message_id = decode(raw_value[8:], RemkoDataType.UINT32)
-        return message_id == register_id
-
     async def _async_get_messages(
         self, definition: RemkoMessageSensorDef
     ) -> tuple[tuple[int, ...], tuple[int, ...]] | None:
-        """Return the confirmed active and inactive message register IDs."""
+        """Return confirmed message IDs for a category with an active summary."""
 
         queries = [msg.register_id for msg in definition.messages]
         try:
@@ -369,6 +360,13 @@ class RemkoCoordinator(DataUpdateCoordinator):
                 active_messages.append(register_id)
             elif message_id == 0:
                 inactive_messages.append(register_id)
+
+        if not active_messages:
+            _LOGGER.debug(
+                "Active summary for %s but no active detail registers",
+                definition.key,
+            )
+            return None
 
         return tuple(active_messages), tuple(inactive_messages)
 

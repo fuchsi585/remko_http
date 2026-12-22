@@ -138,6 +138,55 @@ async def test_message_changes_share_the_sensor_state_context(
     assert not direct_log_entries
 
 
+async def test_message_changes_with_unchanged_count_create_logbook_entry(
+    hass: HomeAssistant,
+    setup_remko: MockConfigEntry,
+    remko_entity_id: Callable[[str, str], str],
+) -> None:
+    """Protokolliere einen Meldungswechsel trotz unverändertem Sensorzustand."""
+    hass.config.components.add("logbook")
+    coordinator: RemkoCoordinator = setup_remko.runtime_data
+    key = "operation_messages"
+    entity_id = remko_entity_id("sensor", key)
+    events = async_capture_events(hass, EVENT_MESSAGES_CHANGED)
+    direct_log_entries = async_capture_events(hass, EVENT_LOGBOOK_ENTRY)
+
+    coordinator.async_set_updated_data({key: DeviceValue(key, 1, "01", (6001,))})
+    await hass.async_block_till_done()
+
+    assert hass.states.get(entity_id).state == "1 message"
+    assert not events
+    assert not direct_log_entries
+
+    replacement = DeviceValue(key, 1, "01", (6002,), (6001,))
+    coordinator.async_set_updated_data({key: replacement})
+    await hass.async_block_till_done()
+
+    assert len(events) == 1
+    assert events[0].data == {
+        "description": (
+            "Heat pump compressor start (6002) - active · "
+            "DHW demand (6001) - no longer active"
+        )
+    }
+
+    assert len(direct_log_entries) == 1
+    log_entry = direct_log_entries[0]
+    assert log_entry.data["entity_id"] == entity_id
+    assert log_entry.data["domain"] == DOMAIN
+    assert log_entry.data["message"] == "1 message"
+
+    state = hass.states.get(entity_id)
+    assert state.state == "1 message"
+    assert state.attributes["active_messages"] == [6002]
+    assert log_entry.context.id == events[0].context.id == state.context.id
+
+    coordinator.async_set_updated_data({key: replacement})
+    await hass.async_block_till_done()
+    assert len(events) == 1
+    assert len(direct_log_entries) == 1
+
+
 async def test_water_heater_exposes_temperatures_at_setup(
     hass: HomeAssistant,
     setup_remko: MockConfigEntry,

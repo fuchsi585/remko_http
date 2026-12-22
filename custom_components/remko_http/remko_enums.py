@@ -137,21 +137,6 @@ class SwitchState(MappedStrEnum):
     ON = ("on", "01")
 
 
-class MessageState(Enum):
-    """Indicate whether a message category has active messages."""
-
-    NO_MESSAGES = "00"
-    MESSAGES = "01"
-
-    @classmethod
-    def from_hex(cls, value: str) -> bool:
-        """Decode a message status, returning None for an unknown value."""
-        try:
-            return cls(value.strip().upper()) is cls.MESSAGES
-        except ValueError:
-            return None
-
-
 class OperatingState(MappedStrEnum):
     """Represent the current operating state reported by the controller."""
 

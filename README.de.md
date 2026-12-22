@@ -14,6 +14,7 @@ Home Assistant Custom Integration für REMKO Wärmepumpen mit lokaler HTTP-/CGI-
 
 - Einrichtung über die Home-Assistant-Oberfläche
 - Betriebs-, Temperatur-, Leistungs- und Energiewerte als Sensoren
+- Betriebs-, Warn- und Fehlermeldungen mit Anzahl und Aktivitätsprotokoll
 - Öffnungsgrad des Expansionsventils, Kältemittel- und Registertemperatur
 - Steuerung von Warmwasser-Solltemperatur, Temperaturanpassung und Raumklimamodus
 - Einmaliges Aufheizen des Warmwassers
@@ -126,6 +127,7 @@ Nicht jeder Wert wird von jedem Modell und jeder Firmware unterstützt.
 | Elektr. Energie (Stunde) | `energy_electrical_hour` | `5388` | kWh |
 | Elektr. Energie (Stunde, temporär) | `energy_electrical_hour_temporary` | `5389` | kWh |
 | Elektr. Energie (Tag) | `energy_electrical_day` | `5293` | kWh |
+| Elektr. Energie (Tag, temporär) | `energy_electrical_day_temporary` | `5332` | kWh |
 | Elektr. Energie (Woche) | `energy_electrical_week` | `5294` | kWh |
 | Fehlermeldungen | `error_messages` | `5958` | Text (Anzahl aktiver Fehler) |
 | Gemischte Außentemperatur | `mixed_temp` | `5055` | °C |
@@ -143,6 +145,7 @@ Nicht jeder Wert wird von jedem Modell und jeder Firmware unterstützt.
 | Hydraulik: Ist-Volumenstrom | `hydraulics_actual_flow_rate` | `5582` | l/min |
 | Hydraulik: Ist-Volumenstrom (gemischt) | `hydraulics_actual_flow_rate_mixed` | `5740` | l/min |
 | Hydraulik: Leistung therm. | `hydraulics_thermal_power` | `5232` | W |
+| Hydraulik: Position des Bypassventils | `bypass_position` | `5155` | % |
 | Hydraulik: Pumpendrehz. rel. | `hydraulics_pump_speed` | `5575` | % |
 | Hydraulik: Rücklauftemperatur (gemischt) | `mixed_return_temp` | `5476` / `5581` | °C |
 | Hydraulik: Soll-Volumenstrom | `hydraulics_target_flow_rate` | `5073` | l/min |
@@ -152,7 +155,10 @@ Nicht jeder Wert wird von jedem Modell und jeder Firmware unterstützt.
 | Kälter / Wärmer | `cold_hotter_state` | `1946` | K |
 | Laufzeit | `runtime_hours` | `5824` | h |
 | Leistung | `power` | `5320` | W |
+| Leistungsaufnahme (5579) | `power_input` | `5579` | W |
 | Lüfterstatus (außen) | `fan_state` | `5135` | An/Aus |
+| Mittlere elektr. Energie (Stunde) | `energy_electrical_hour_average` | `5685` | kWh |
+| Mittlere elektr. Energie (Tag) | `energy_electrical_day_average` | `5686` | kWh |
 | Pumpendrehzahl (Heizkreis) | `pump_speed` | `5576` | % |
 | Raum Isttemperatur | `room_temp_act` | `5050` | °C |
 | Raum Solltemperatur | `room_temp_req` | `5075` | °C |
@@ -197,6 +203,8 @@ Nicht jeder Wert wird von jedem Modell und jeder Firmware unterstützt.
 | WW: Zirk. Soll-Temp. | `hot_water_circulation_target_temperature` | `5041` | °C |
 | WW: Zirkulationspumpe | `circulation_pump_state` | `5151` | An/Aus |
 | WW: Zirkulationstemperatur | `circulation_temp` | `5027` | °C |
+| Zählerkonstante Wärmepumpe (Code) | `heat_pump_meter_constant_code` | `1848` | – |
+| Zählimpulse Wärmepumpe | `heat_pump_meter_pulse_count` | `5108` | – |
 | Zusatz-Wärmeerzeuger: Netzspannung | `auxiliary_heat_generator_mains_voltage` | `5796` | V |
 
 - Für `mixed_return_temp` wird bei der **WKF 70 (F)** und **HTS 130 ID** `5581` verwendet, sonst `5476`.
@@ -206,16 +214,45 @@ Nicht jeder Wert wird von jedem Modell und jeder Firmware unterstützt.
   abgefragt. Abfragen und Schreibzugriffe verwenden die modellspezifische
   Register-ID oder die Standard-ID. Schreibzugriffe werden abgelehnt, wenn
   für das Modell kein Register verfügbar ist.
-- Der Wassertank-Sollwertsensor und der direkte Gerätezähler `energy_electrical_raw`
-  sind standardmäßig deaktiviert und können bei Bedarf aktiviert werden.
-- Stromaufnahme, Netzspannung und der temporäre Stundenenergiewert sind als
-  Diagnosewerte markiert. Der temporäre Stundenwert hat vier Nachkommastellen.
-- Die drei Meldungssensoren zeigen die Anzahl aktiver Meldungen. In den
-  Aktivitätsdetails von Home Assistant erscheinen die aktivierten oder beendeten
-  REMKO-Meldungen als Ursache einer Änderung der Anzahl. Meldungsänderungen
-  können auch in der globalen Aktivitätsansicht erscheinen. Bleibt die Anzahl
-  gleich, entsteht in der Aktivitätsansicht der Entität kein neuer
-  Zustandswechseleintrag.
+- Der Wassertank-Sollwertsensor, der direkte Gerätezähler und die zusätzlichen
+  Diagnosewerte für Netzspannung, Leistungsaufnahme (5579), temporäre
+  Tagesenergie, mittlere Energiewerte und Zählerparameter sind standardmäßig
+  deaktiviert und können bei Bedarf aktiviert werden.
+- Stromaufnahme, Netzspannung, Leistungsaufnahme (5579), die temporären und
+  mittleren Energiewerte, der direkte Gerätezähler und die Zählerparameter sind
+  als Diagnosewerte markiert. Die temporären und mittleren Energiewerte
+  haben vier Nachkommastellen.
+
+### Betriebs-, Warn- und Fehlermeldungen
+
+Die drei Diagnosesensoren zeigen die Anzahl der aktiven Meldungen als
+übersetzten Text, zum Beispiel `Keine Meldung`, `1 Warnung` oder `2 Fehler`.
+Die Definitionen basieren auf der SMT-Version 4.25 und umfassen 18 Betriebs-,
+97 Warn- und 162 Fehlermeldungsregister.
+
+Die Register `5956`, `5957` und `5958` melden, ob in der jeweiligen Kategorie
+Meldungen aktiv sind. Bei einem aktiven Status (`01`) fragt die Integration
+die Detailregister der Kategorie ab und zählt die bestätigten aktiven Meldungen.
+Bei `00` beträgt die Anzahl null. Nicht gelieferte Einzelregister werden
+übersprungen, sodass die Anzahl von den lesbaren Registern abhängt. Bei einer
+fehlgeschlagenen Detailabfrage, ungültigen Detaildaten oder einem unbekannten
+Sammelstatus zeigt der Meldungssensor `Unbekannt`. Gleiches gilt, wenn der
+Sammelstatus `01` meldet, sich aber keine aktive Meldung bestätigen lässt.
+
+Das Entitätsattribut `active_messages` enthält die IDs der bestätigten aktiven
+Meldungen. Eine leere Liste steht für keine bestätigte aktive Meldung.
+Liegen keine auswertbaren Meldungsdaten vor, hat das Attribut den Wert `null`.
+
+Bei aktiviertem Home-Assistant-Aktivitätsprotokoll (Logbook) erscheinen neu
+aktivierte und bestätigte beendete Meldungen mit übersetztem Text und
+Register-ID unter **Was ist passiert** in den Aktivitätsdetails des Sensors.
+Ändert sich die Zusammensetzung der aktiven Meldungen bei gleichbleibender
+Anzahl, erzeugt die Integration einen zusätzlichen Aktivitätseintrag mit der
+aktuellen Anzahl. Mehrere gleichzeitig erkannte Änderungen werden in einem
+Kontexttext zusammengefasst, den das Frontend bei Bedarf kürzt.
+Meldungsänderungen können auch in der globalen Aktivitätsansicht erscheinen.
+Die erste gültige Meldungsabfrage dient als Ausgangszustand für spätere
+Änderungen.
 
 ### Steuerung
 
@@ -227,6 +264,13 @@ Nicht jeder Wert wird von jedem Modell und jeder Firmware unterstützt.
 | Kälter / Wärmer | `set_cold_hotter` | `1946` | Temperaturanpassung von −10 bis +10 K in Schritten von 0,5 K |
 | Raumklima-Modus | `set_room_climate_mode` | `1088` | Auto, Heizen, Standby oder Kühlen |
 | Wassertank Solltemperatur | `set_water_temp_req` | `1082` | Sollwert von 35 bis 80 °C in Schritten von 0,5 K |
+
+Die separaten Einstellentitäten `set_cold_hotter`, `set_room_climate_mode`
+und `set_water_temp_req` sind standardmäßig deaktiviert.
+
+Schreibzugriffe und die anschließende Kontrollabfrage werden gegenüber
+regulären Abfragen und anderen Gerätezugriffen serialisiert. Der bestätigte
+Wert wird nach erfolgreicher Kontrolle in Home Assistant übernommen.
 
 Der Button zum einmaligen Aufheizen ist nur bei gültigen Daten und
 Warmwasseranforderung **Standby** verfügbar. Die Temperaturfreigabe verwendet
@@ -261,6 +305,20 @@ fehlendem Gerätezähler kann nach einem unerwarteten Neustart ungespeicherter
 Verbrauch fehlen. Der direkte Gerätezähler ist separat als **Elektr. Energie
 (Gerät)** verfügbar.
 
+## Diagnose
+
+Der Diagnosedownload des Integrationseintrags enthält unter `last_snapshot`
+die zuletzt erfolgreich abgefragten und dekodierten Werte mit Zeitstempel.
+Für die Meldungssensoren sind dort auch die bestätigten aktiven und inaktiven
+Meldungs-IDs enthalten. `last_update_success` zeigt, ob die letzte
+Coordinator-Abfrage erfolgreich war.
+
+In den Optionen der Integration lassen sich zusätzliche REMKO-Register als
+kommagetrennte **Diagnose-IDs** eintragen. Diese werden erst beim Download
+abgefragt und unter `return_diagnostic_ids` als Rohwerte ausgegeben.
+Ein leerer Eintrag in den Optionen entfernt die zusätzlichen Diagnose-IDs.
+Host-Adresse und Seriennummer werden im Diagnosedownload anonymisiert.
+
 ## Fehlerbehebung
 
 Fehlermeldungen bei der Bedienung in Home Assistant erscheinen in der gewählten
@@ -272,11 +330,13 @@ sind auf Englisch.
 - **Fehlende oder nicht verfügbare Werte:** Modell und Firmware mit den
   unterstützten Geräten abgleichen und die Home-Assistant-Protokolle prüfen.
   Einzelne Parameter können modellabhängig sein. Antwortet das Gerät erfolgreich,
-  fehlt aber ein Registerwert, bleibt die zugehörige Entität verfügbar und zeigt
-  `Unbekannt`. Scheitert die gesamte Datenabfrage, werden die Entitäten als
-  nicht verfügbar angezeigt.
-- **Unbekannter Status:** Ungültige Statuscodes, einschließlich negativer
-  Werte für indexbasierte Statuswerte, werden als `Status N/A: <value>` dekodiert.
+  fehlt aber ein Registerwert, bleiben Sensoren und Einstellentitäten verfügbar
+  und zeigen bei fehlendem Zustand `Unbekannt`. Der Warmwasserbutton setzt
+  weiterhin gültige Daten für seine Freigabe voraus. Scheitert die gesamte
+  Datenabfrage, werden die Entitäten als nicht verfügbar angezeigt.
+- **Unbekannter Status:** Ungültige Codes von Auswahlwerten, einschließlich
+  negativer Werte für indexbasierte Statuswerte, werden als
+  `Status N/A: <value>` dekodiert.
 - **Warmwasserbutton nicht verfügbar:** Warmwasseranforderung, Ist- und
   Solltemperatur sowie die oben beschriebene Hysterese prüfen.
 
