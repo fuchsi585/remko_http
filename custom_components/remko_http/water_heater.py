@@ -15,6 +15,9 @@ from .entity import RemkoBaseEntity
 from .models import RemkoHotWaterDef
 from .remko_enums import HotWaterReqState
 
+# Sequenzielle Updates
+PARALLEL_UPDATES = 1
+
 
 async def async_setup_entry(
     _hass: HomeAssistant,
@@ -53,13 +56,6 @@ class RemkoWaterHeater(RemkoBaseEntity[RemkoHotWaterDef], WaterHeaterEntity):
         self._attr_min_temp = self._target_number.min_value
         self._attr_max_temp = self._target_number.max_value
         self._attr_target_temperature_step = self._target_number.step
-
-    @property
-    def available(self) -> bool:
-        """Return Remko entity availability."""
-        return (
-            self.coordinator.last_update_success and self.coordinator.data is not None
-        )
 
     @property
     def extra_state_attributes(self) -> dict[str, int | str | None]:

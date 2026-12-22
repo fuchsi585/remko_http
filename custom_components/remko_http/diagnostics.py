@@ -1,21 +1,25 @@
 """Diagnostics support for Remko HTTP."""
 
+from dataclasses import asdict
 from typing import Any
+
+from httpx import HTTPError, InvalidURL  # noqa: TID251
 
 from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
+from .api import RemkoResponseError
 from .const import CONF_DIAGNOSTIC_IDS, CONF_HOST, DOMAIN
 from .coordinator import RemkoCoordinator
+from .remko_enums import CoordinatorSnapshot
 from .utils import parse_diagnostic_ids
 
 TO_REDACT = (CONF_HOST, "title", "unique_id", "serial_number", "5700")
 
 
 async def _async_get_return_diagnostic_ids(
-    coordinator: RemkoCoordinator,
-    entry: ConfigEntry,
+    coordinator: RemkoCoordinator, entry: ConfigEntry
 ) -> dict[str, Any]:
     result = {}
 
@@ -27,7 +31,10 @@ async def _async_get_return_diagnostic_ids(
     if not register_ids:
         return result
 
-    response = await coordinator.async_real_all_raw_pump_data(register_ids)
+    try:
+        response = await coordinator.async_read_all_raw_pump_data(register_ids)
+    except (HTTPError, InvalidURL, RemkoResponseError):
+        response = None
 
     for register_id in register_ids:
         raw_value = (response or {}).get(register_id)
@@ -40,11 +47,11 @@ async def _async_get_return_diagnostic_ids(
 
 
 async def async_get_config_entry_diagnostics(
-    _hass: HomeAssistant,
-    entry: ConfigEntry,
+    _hass: HomeAssistant, entry: ConfigEntry
 ) -> dict[str, Any]:
     """Return diagnostics for a config entry."""
     coordinator: RemkoCoordinator = entry.runtime_data
+    snapshot: CoordinatorSnapshot = coordinator.last_snapshot
 
     return async_redact_data(
         {
@@ -54,6 +61,8 @@ async def async_get_config_entry_diagnostics(
             "return_diagnostic_ids": (
                 await _async_get_return_diagnostic_ids(coordinator, entry)
             ),
+            "last_snapshot": asdict(snapshot) if snapshot is not None else None,
+            "last_update_success": coordinator.last_update_success,
         },
         TO_REDACT,
     )

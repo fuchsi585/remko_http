@@ -5,7 +5,7 @@ from datetime import datetime
 from ipaddress import IPv6Address, ip_address
 from typing import Any
 
-from .remko_enums import DeviceValue, RemkoDataType
+from .remko_enums import RemkoDataType
 
 
 def decode(value: str, data_type: RemkoDataType) -> int:
@@ -36,24 +36,6 @@ def encode(value: int, data_type: RemkoDataType) -> str:
         raise ValueError(f"{value} does not fit into {data_type.name}") from err
 
     return raw.hex().upper()
-
-
-def format_decoded_data(data: dict[str, DeviceValue]) -> str:
-    """Format decoded and raw register values for logging, sorted by key."""
-    lines = ["Decoded data:"]
-
-    for key, value in sorted(data.items()):
-        physical_value = format_log_value(value.phys_value)
-        lines.append(f"  {key:<25} = {physical_value:<12} (raw: {value.raw_value})")
-
-    return "\n".join(lines)
-
-
-def format_log_value(value: Any) -> str:
-    """Render a value for logging using compact formatting for floats."""
-    if isinstance(value, float):
-        return f"{value:g}"
-    return str(value)
 
 
 def parse_datetime(raw: Any) -> datetime | None:

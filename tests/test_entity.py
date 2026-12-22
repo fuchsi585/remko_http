@@ -1,16 +1,18 @@
 """Tests für Anzeige, Sollwerte und Verfügbarkeit der REMKO-Entitäten."""
 
+from collections.abc import Callable
 from dataclasses import replace
 from unittest.mock import AsyncMock
 
 import pytest
-from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry, async_capture_events
 
 from custom_components.remko_http.button import RemkoButtonEntity
 from custom_components.remko_http.const import (
     BUTTONS,
     DOMAIN,
     ENERGY_SENSORS,
+    EVENT_MESSAGES_CHANGED,
     HOT_WATER_SENSORS,
     NUMBERS,
     SELECTORS,
@@ -24,7 +26,13 @@ from custom_components.remko_http.remko_enums import DeviceValue, HotWaterReqSta
 from custom_components.remko_http.select import RemkoSelectEntity
 from custom_components.remko_http.sensor import RemkoSensor
 from custom_components.remko_http.water_heater import RemkoWaterHeater
-from homeassistant.const import ATTR_TEMPERATURE, STATE_UNAVAILABLE, UnitOfTemperature
+from homeassistant.const import (
+    ATTR_TEMPERATURE,
+    EVENT_LOGBOOK_ENTRY,
+    STATE_UNAVAILABLE,
+    STATE_UNKNOWN,
+    UnitOfTemperature,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
@@ -68,6 +76,115 @@ def test_sensor_uses_zero_display_precision(
     )
 
     assert entity.suggested_display_precision == 0
+
+
+async def test_message_changes_share_the_sensor_state_context(
+    hass: HomeAssistant,
+    setup_remko: MockConfigEntry,
+    remko_entity_id: Callable[[str, str], str],
+) -> None:
+    """Ordne Meldungsänderungen dem Zustandswechsel der Entität zu."""
+    hass.config.components.add("logbook")
+    coordinator: RemkoCoordinator = setup_remko.runtime_data
+    key = "operation_messages"
+    entity_id = remko_entity_id("sensor", key)
+    events = async_capture_events(hass, EVENT_MESSAGES_CHANGED)
+    direct_log_entries = async_capture_events(hass, EVENT_LOGBOOK_ENTRY)
+
+    coordinator.async_set_updated_data({key: DeviceValue(key, 0, "00", ())})
+    await hass.async_block_till_done()
+    assert not events
+
+    active = DeviceValue(key, 2, "01", (6001, 6002))
+    coordinator.async_set_updated_data({key: active})
+    await hass.async_block_till_done()
+
+    assert len(events) == 1
+    assert events[0].data == {
+        "description": (
+            "DHW demand (6001) - active · Heat pump compressor start (6002) - active"
+        )
+    }
+    state = hass.states.get(entity_id)
+    assert state.state == "2 messages"
+    assert state.context.id == events[0].context.id
+
+    coordinator.async_set_updated_data({key: active})
+    await hass.async_block_till_done()
+    assert len(events) == 1
+
+    coordinator.async_set_updated_data(
+        {key: DeviceValue(key, 0, "00", (), (6001, 6002))}
+    )
+    await hass.async_block_till_done()
+    assert len(events) == 2
+    assert events[1].data == {
+        "description": (
+            "DHW demand (6001) - no longer active · "
+            "Heat pump compressor start (6002) - no longer active"
+        )
+    }
+    state = hass.states.get(entity_id)
+    assert state.state == "No messages"
+    assert state.context.id == events[1].context.id
+    assert events[1].context.id != events[0].context.id
+
+    coordinator.async_set_updated_data({key: DeviceValue(key, None, "02")})
+    await hass.async_block_till_done()
+    assert len(events) == 2
+    state = hass.states.get(entity_id)
+    assert state.state == STATE_UNKNOWN
+    assert state.context.id != events[1].context.id
+    assert not direct_log_entries
+
+
+async def test_message_changes_with_unchanged_count_create_logbook_entry(
+    hass: HomeAssistant,
+    setup_remko: MockConfigEntry,
+    remko_entity_id: Callable[[str, str], str],
+) -> None:
+    """Protokolliere einen Meldungswechsel trotz unverändertem Sensorzustand."""
+    hass.config.components.add("logbook")
+    coordinator: RemkoCoordinator = setup_remko.runtime_data
+    key = "operation_messages"
+    entity_id = remko_entity_id("sensor", key)
+    events = async_capture_events(hass, EVENT_MESSAGES_CHANGED)
+    direct_log_entries = async_capture_events(hass, EVENT_LOGBOOK_ENTRY)
+
+    coordinator.async_set_updated_data({key: DeviceValue(key, 1, "01", (6001,))})
+    await hass.async_block_till_done()
+
+    assert hass.states.get(entity_id).state == "1 message"
+    assert not events
+    assert not direct_log_entries
+
+    replacement = DeviceValue(key, 1, "01", (6002,), (6001,))
+    coordinator.async_set_updated_data({key: replacement})
+    await hass.async_block_till_done()
+
+    assert len(events) == 1
+    assert events[0].data == {
+        "description": (
+            "Heat pump compressor start (6002) - active · "
+            "DHW demand (6001) - no longer active"
+        )
+    }
+
+    assert len(direct_log_entries) == 1
+    log_entry = direct_log_entries[0]
+    assert log_entry.data["entity_id"] == entity_id
+    assert log_entry.data["domain"] == DOMAIN
+    assert log_entry.data["message"] == "1 message"
+
+    state = hass.states.get(entity_id)
+    assert state.state == "1 message"
+    assert state.attributes["active_messages"] == [6002]
+    assert log_entry.context.id == events[0].context.id == state.context.id
+
+    coordinator.async_set_updated_data({key: replacement})
+    await hass.async_block_till_done()
+    assert len(events) == 1
+    assert len(direct_log_entries) == 1
 
 
 async def test_water_heater_exposes_temperatures_at_setup(
@@ -171,7 +288,7 @@ def heat_warm_water_button(
     ],
     ids=["sensor", "number", "select"],
 )
-def test_entity_availability_requires_successful_update_and_value(
+def test_entity_availability_requires_successful_update(
     coordinator: RemkoCoordinator,
     remko_entry: MockConfigEntry,
     entity_class: type[RemkoBaseEntity],
@@ -189,10 +306,10 @@ def test_entity_availability_requires_successful_update_and_value(
 
     coordinator.last_update_success = True
     coordinator.data = {}
-    assert entity.available is False
+    assert entity.available is True
 
     coordinator.data = {key: DeviceValue(key, None)}
-    assert entity.available is False
+    assert entity.available is True
 
     coordinator.data = None
     assert entity.available is False
@@ -354,6 +471,18 @@ def test_heat_warm_water_button_unavailable_when_dependency_is_missing(
     """Setze die Verfügbarkeit bei fehlenden benötigten Messwerten auf falsch."""
     coordinator, entity = heat_warm_water_button
     del coordinator.data[missing_key]
+
+    assert entity.available is False
+
+
+def test_heat_warm_water_button_unavailable_when_action_value_is_unknown(
+    heat_warm_water_button,
+) -> None:
+    """Setze den Button ohne bekannten Aktionswert auf nicht verfügbar."""
+    coordinator, entity = heat_warm_water_button
+    coordinator.data["action_heat_warm_water"] = DeviceValue(
+        "action_heat_warm_water", None
+    )
 
     assert entity.available is False
 

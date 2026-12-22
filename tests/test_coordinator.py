@@ -11,8 +11,17 @@ from httpx import HTTPStatusError, Request, RequestError, Response
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.remko_http.const import DOMAIN, NUMBERS, STORAGE_VERSION
-from custom_components.remko_http.coordinator import RemkoCoordinator
+from custom_components.remko_http.api import RemkoResponseError
+from custom_components.remko_http.const import (
+    DOMAIN,
+    NUMBERS,
+    OPERATION_MESSAGES,
+    STORAGE_VERSION,
+)
+from custom_components.remko_http.coordinator import (
+    RemkoCoordinator,
+    UpdateFailedUnreachable,
+)
 from custom_components.remko_http.remko_enums import (
     CoordinatorSnapshot,
     DeviceValue,
@@ -21,6 +30,7 @@ from custom_components.remko_http.remko_enums import (
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
+from homeassistant.helpers.update_coordinator import UpdateFailed
 
 STORAGE_KEY = f"{DOMAIN}.energy_values"
 
@@ -191,18 +201,30 @@ def test_decode_device_values(coordinator: RemkoCoordinator) -> None:
         ({5155: "002D"}, DeviceValue("bypass_position", 45, "002D")),
         ({5155: "0064"}, DeviceValue("bypass_position", 100, "0064")),
         ({}, None),
+        ({5155: "ZZ"}, None),
+        ({5155: "00"}, None),
     ],
-    ids=["closed", "partially-open", "fully-open", "not-reported"],
+    ids=[
+        "closed",
+        "partially-open",
+        "fully-open",
+        "not-reported",
+        "invalid-hex",
+        "wrong-response-size",
+    ],
 )
 def test_decode_bypass_position(
     coordinator: RemkoCoordinator,
     raw_data: dict[int, str],
     expected: DeviceValue | None,
 ) -> None:
-    """Dekodiere Prozentwerte und unterscheide null von einem fehlenden Wert."""
-    result = coordinator._decode_device_values(raw_data, ModelType.WKF_120_F)
+    """Dekodiere gültige Register auch bei fehlenden oder ungültigen Werten."""
+    result = coordinator._decode_device_values(
+        {**raw_data, 5320: "0002"}, ModelType.WKF_120_F
+    )
 
     assert result.get("bypass_position") == expected
+    assert result["power"] == DeviceValue("power", 200, "0002")
 
 
 def test_decode_device_values_ignores_unknown_values(
@@ -213,6 +235,126 @@ def test_decode_device_values_ignores_unknown_values(
     result = coordinator._decode_device_values({9999: "0001"}, ModelType.WKF_120_F)
 
     assert result == {}
+
+
+@pytest.mark.asyncio
+async def test_update_fails_when_all_register_values_are_invalid(
+    coordinator: RemkoCoordinator,
+) -> None:
+    """Melde eine Abfrage ohne dekodierbare Registerwerte als fehlgeschlagen."""
+    coordinator._async_read_all_raw_pump_data = AsyncMock(return_value={5039: "ZZ"})
+
+    with pytest.raises(UpdateFailed):
+        await coordinator._async_update_data()
+
+    assert not coordinator._lock.locked()
+
+
+@pytest.mark.parametrize(
+    ("failure", "expected_exception"),
+    [
+        pytest.param(RequestError("Offline"), UpdateFailedUnreachable, id="offline"),
+        pytest.param(
+            HTTPStatusError(
+                "HTTP error",
+                request=Request("POST", "http://192.0.2.1"),
+                response=Response(500),
+            ),
+            UpdateFailed,
+            id="http-status-error",
+        ),
+        pytest.param(
+            RemkoResponseError("Invalid values"), UpdateFailed, id="invalid-response"
+        ),
+    ],
+)
+async def test_poll_releases_lock_on_update_failure(
+    coordinator: RemkoCoordinator,
+    failure: Exception,
+    expected_exception: type[UpdateFailed],
+) -> None:
+    """Reiche den Abfragefehler an HA weiter und gib die Sperre frei."""
+    coordinator._async_read_all_raw_pump_data = AsyncMock(side_effect=failure)
+
+    with pytest.raises(expected_exception) as error:
+        await coordinator._async_update_data()
+
+    assert error.type is expected_exception
+    assert error.value.__cause__ is failure
+    assert not coordinator._lock.locked()
+
+
+@pytest.mark.parametrize(
+    ("summary", "details", "count", "active", "inactive"),
+    [
+        pytest.param(
+            "01",
+            {6001: "6B2534A200001771", 6002: "6B2534CA00000000"},
+            1,
+            (6001,),
+            (6002,),
+            id="partial-response-with-active-and-inactive-messages",
+        ),
+        pytest.param(
+            "01",
+            {6002: "6B2534CA00000000"},
+            None,
+            None,
+            (),
+            id="active-summary-with-only-inactive-details",
+        ),
+        pytest.param(
+            "01",
+            {6001: "6B2534A200001772"},
+            None,
+            None,
+            (),
+            id="active-summary-with-mismatched-message-id",
+        ),
+        pytest.param(
+            "00",
+            None,
+            0,
+            (),
+            tuple(message.register_id for message in OPERATION_MESSAGES),
+            id="cleared-summary-confirms-all-messages-inactive",
+        ),
+        pytest.param("02", None, None, None, (), id="unknown-summary"),
+        pytest.param("01", {6001: "000000000001"}, None, None, (), id="invalid-length"),
+        pytest.param(
+            "01", {6001: "ZZ2534A200001771"}, None, None, (), id="invalid-hex"
+        ),
+        pytest.param("01", {6001: 123}, None, None, (), id="invalid-type"),
+        pytest.param("01", None, None, None, (), id="missing-details"),
+        pytest.param(
+            "01", RequestError("Offline"), None, None, (), id="details-request-failed"
+        ),
+    ],
+)
+async def test_poll_message_states(
+    coordinator: RemkoCoordinator,
+    summary: str,
+    details: dict[int, str | int] | Exception | None,
+    count: int | None,
+    active: tuple[int, ...] | None,
+    inactive: tuple[int, ...],
+) -> None:
+    """Veröffentliche bestätigte Meldungszustände neben den übrigen Messwerten."""
+    responses: list[dict[int, str | int] | Exception | None] = [
+        {5956: summary, 5039: "00FA"}
+    ]
+    if summary == "01":
+        responses.append(details)
+    read = AsyncMock(side_effect=responses)
+    coordinator._async_read_all_raw_pump_data = read
+
+    result = await coordinator._async_update_data()
+
+    assert result["operation_messages"] == DeviceValue(
+        "operation_messages", count, summary, active, inactive
+    )
+    assert result["water_temp"] == DeviceValue("water_temp", 25.0, "00FA")
+    assert read.await_count == len(responses)
 
 
 @pytest.mark.asyncio
@@ -270,7 +412,7 @@ async def test_async_read_raw_pump_data_without_queries(
 async def test_async_read_raw_pump_data_http_error(
     coordinator: RemkoCoordinator,
 ) -> None:
-    """Behandle HTTP-Fehler beim Registerabruf mit None."""
+    """Reiche HTTP-Fehler beim Registerabruf an den Aufrufer weiter."""
     response = MagicMock()
     response.raise_for_status.side_effect = HTTPStatusError(
         "boom", request=Request("POST", "http://192.0.2.1"), response=Response(500)
@@ -280,7 +422,8 @@ async def test_async_read_raw_pump_data_http_error(
     session.post = AsyncMock(return_value=response)
     coordinator._session = session
 
-    assert await coordinator._async_read_raw_pump_data([5320]) is None
+    with pytest.raises(HTTPStatusError):
+        await coordinator._async_read_raw_pump_data([5320])
 
 
 @pytest.mark.asyncio
@@ -311,12 +454,6 @@ async def test_async_read_raw_pump_data_requires_requested_value_by_default(
             3,
             id="all-chunks-missing-values",
         ),
-        pytest.param(
-            [{"5034": "0000"}, None, {"5581": "00E1"}],
-            None,
-            2,
-            id="invalid-values-field",
-        ),
     ],
 )
 async def test_chunked_poll_handles_empty_register_blocks(
@@ -334,12 +471,25 @@ async def test_chunked_poll_handles_empty_register_blocks(
     post = AsyncMock(side_effect=responses)
     coordinator._session = MagicMock(post=post)
 
-    result = await coordinator.async_real_all_raw_pump_data(
+    result = await coordinator.async_read_all_raw_pump_data(
         [5034, 5039, 5581], chunk_size=1
     )
 
     assert result == expected
     assert post.await_count == requested_chunks
+
+
+@pytest.mark.asyncio
+async def test_chunked_poll_propagates_invalid_values_field(
+    coordinator: RemkoCoordinator,
+) -> None:
+    """Reiche ein ungültiges values-Feld als Antwortfehler weiter."""
+    response = MagicMock()
+    response.json.return_value = {"values": None}
+    coordinator._session = MagicMock(post=AsyncMock(return_value=response))
+
+    with pytest.raises(RemkoResponseError):
+        await coordinator.async_read_all_raw_pump_data([5034], chunk_size=1)
 
 
 @pytest.mark.asyncio
@@ -390,7 +540,7 @@ async def test_write_and_readback_use_model_register_id(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Verwende beim Schreiben und Rücklesen dieselbe aufgelöste Register-ID."""
-    coordinator.data = {}
+    coordinator.data = {"water_temp": DeviceValue("water_temp", 25.0, "00FA")}
     if model is not None:
         coordinator._device_info["model"] = model
     definition = replace(
@@ -403,19 +553,76 @@ async def test_write_and_readback_use_model_register_id(
     coordinator._async_read_raw_pump_data = AsyncMock(
         return_value={expected_id: "0190"}
     )
+    coordinator.async_request_refresh = AsyncMock()
+    listener = MagicMock()
+    unsubscribe = coordinator.async_add_listener(listener)
+    scheduled_refresh = coordinator._unsub_refresh
     monkeypatch.setattr(
         "custom_components.remko_http.coordinator.SLEEP_TIME_AFTER_SET_REQ", 0
     )
 
-    await coordinator.async_write_to_pump(definition, 40.0)
+    try:
+        await coordinator.async_write_to_pump(definition, 40.0)
+        listener.assert_called_once_with()
+        assert coordinator._unsub_refresh is scheduled_refresh
+    finally:
+        unsubscribe()
 
     coordinator._async_write_raw_pump_data.assert_awaited_once_with(
         expected_id, requested_values
     )
     coordinator._async_read_raw_pump_data.assert_awaited_once_with([expected_id])
+    coordinator.async_request_refresh.assert_not_awaited()
     assert coordinator.data == {
-        definition.read_key: DeviceValue(definition.read_key, 40.0, "0190")
+        "water_temp": DeviceValue("water_temp", 25.0, "00FA"),
+        definition.read_key: DeviceValue(definition.read_key, 40.0, "0190"),
     }
+
+
+@pytest.mark.parametrize(
+    ("publish", "update_success", "has_data"),
+    [
+        pytest.param(False, True, True, id="publication-disabled"),
+        pytest.param(True, False, True, id="failed-update"),
+        pytest.param(True, True, False, id="no-data"),
+    ],
+)
+async def test_verified_write_skips_publication_when_unavailable_or_disabled(
+    coordinator: RemkoCoordinator,
+    monkeypatch: pytest.MonkeyPatch,
+    publish: bool,
+    update_success: bool,
+    has_data: bool,
+) -> None:
+    """Veröffentliche keinen Schreibwert ohne Freigabe und gültigen Poll."""
+    coordinator.data = (
+        {"water_temp_req": DeviceValue("water_temp_req", 50, "01F4")}
+        if has_data
+        else None
+    )
+    coordinator.last_update_success = update_success
+    coordinator._async_write_raw_pump_data = AsyncMock(return_value={"1082": "0190"})
+    coordinator._async_read_raw_pump_data = AsyncMock(return_value={1082: "0190"})
+    coordinator.async_update_listeners = MagicMock()
+    coordinator.async_request_refresh = AsyncMock()
+    monkeypatch.setattr(
+        "custom_components.remko_http.coordinator.SLEEP_TIME_AFTER_SET_REQ", 0
+    )
+
+    await coordinator.async_write_to_pump(NUMBERS[1], 40.0, publish=publish)
+
+    coordinator._async_write_raw_pump_data.assert_awaited_once_with(
+        1082, {"1082": "0190"}
+    )
+    coordinator._async_read_raw_pump_data.assert_awaited_once_with([1082])
+    coordinator.async_update_listeners.assert_not_called()
+    coordinator.async_request_refresh.assert_not_awaited()
+    assert coordinator.data == (
+        {"water_temp_req": DeviceValue("water_temp_req", 50, "01F4")}
+        if has_data
+        else None
+    )
+    assert coordinator.last_update_success is update_success
 
 
 @pytest.mark.asyncio
@@ -447,6 +654,8 @@ async def test_unavailable_register_prevents_write_and_readback(
     )
     coordinator._async_write_raw_pump_data = AsyncMock()
     coordinator._async_read_raw_pump_data = AsyncMock()
+    coordinator.async_request_refresh = AsyncMock()
+    coordinator.async_update_listeners = MagicMock()
 
     with pytest.raises(HomeAssistantError) as error:
         await coordinator.async_write_to_pump(definition, 40.0)
@@ -459,6 +668,8 @@ async def test_unavailable_register_prevents_write_and_readback(
     }
     coordinator._async_write_raw_pump_data.assert_not_awaited()
     coordinator._async_read_raw_pump_data.assert_not_awaited()
+    coordinator.async_request_refresh.assert_not_awaited()
+    coordinator.async_update_listeners.assert_not_called()
     assert coordinator.data == {}
 
 
@@ -509,7 +720,7 @@ async def test_write_failures_are_translatable(
     translation_key: str,
     placeholders: dict[str, str],
 ) -> None:
-    """Melde Schreibfehler übersetzbar und veröffentliche nur bestätigte Werte."""
+    """Melde Schreibfehler übersetzbar und veröffentliche keine Werte."""
     coordinator.data = {}
     definition = NUMBERS[1]
     coordinator._async_write_raw_pump_data = AsyncMock(
@@ -518,6 +729,8 @@ async def test_write_failures_are_translatable(
     coordinator._async_read_raw_pump_data = AsyncMock(
         return_value={1082: readback} if readback is not None else None
     )
+    coordinator.async_request_refresh = AsyncMock()
+    coordinator.async_update_listeners = MagicMock()
     monkeypatch.setattr(
         "custom_components.remko_http.coordinator.SLEEP_TIME_AFTER_SET_REQ", 0
     )
@@ -528,6 +741,8 @@ async def test_write_failures_are_translatable(
     assert error.value.translation_domain == DOMAIN
     assert error.value.translation_key == translation_key
     assert error.value.translation_placeholders == placeholders
+    coordinator.async_request_refresh.assert_not_awaited()
+    coordinator.async_update_listeners.assert_not_called()
     assert coordinator.data == {}
 
 
@@ -554,7 +769,7 @@ async def test_chunked_poll_holds_lock_for_complete_request(
 
     coordinator._async_read_raw_pump_data = read_chunk
     poll_task = asyncio.create_task(
-        coordinator.async_real_all_raw_pump_data([1, 2], chunk_size=1)
+        coordinator.async_read_all_raw_pump_data([1, 2], chunk_size=1)
     )
     await first_chunk_started.wait()
     writer_task = asyncio.create_task(competing_writer())
@@ -573,7 +788,7 @@ async def test_write_holds_lock_through_readback(
     coordinator: RemkoCoordinator,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Halte die Sperre vom Schreibzugriff bis einschließlich Rücklesen."""
+    """Halte die Sperre bis zum Rücklesen und zur Veröffentlichung."""
     coordinator.data = {}
     write_started = asyncio.Event()
     release_write = asyncio.Event()
@@ -599,8 +814,16 @@ async def test_write_holds_lock_through_readback(
             call_order.append("poll")
             competitor_acquired.set()
 
+    def publish_data() -> None:
+        assert coordinator._lock.locked()
+        assert coordinator.data["water_temp_req"] == DeviceValue(
+            "water_temp_req", 40.0, "0190"
+        )
+        call_order.append("publish")
+
     coordinator._async_write_raw_pump_data = write_value
     coordinator._async_read_raw_pump_data = read_value
+    coordinator.async_update_listeners = publish_data
     monkeypatch.setattr(
         "custom_components.remko_http.coordinator.SLEEP_TIME_AFTER_SET_REQ", 0
     )
@@ -615,7 +838,51 @@ async def test_write_holds_lock_through_readback(
     release_write.set()
     await asyncio.wait_for(write_task, timeout=1)
     await asyncio.wait_for(poll_task, timeout=1)
-    assert call_order == ["write", "readback", "poll"]
+    assert call_order == ["write", "readback", "publish", "poll"]
+
+
+@pytest.mark.asyncio
+async def test_write_waits_for_poll_publication_during_storage_save(
+    coordinator: RemkoCoordinator,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verhindere, dass ein älterer Poll einen bestätigten Schreibwert überschreibt."""
+    coordinator.data = {"water_temp_req": DeviceValue("water_temp_req", 50.0, "01F4")}
+    coordinator._async_read_all_raw_pump_data = AsyncMock(
+        return_value={1082: "01F4", 5105: "00000064"}
+    )
+    coordinator._async_write_raw_pump_data = AsyncMock(return_value={"1082": "0190"})
+    coordinator._async_read_raw_pump_data = AsyncMock(return_value={1082: "0190"})
+    monkeypatch.setattr(
+        "custom_components.remko_http.coordinator.SLEEP_TIME_AFTER_SET_REQ", 0
+    )
+    save_started = asyncio.Event()
+    finish_save = asyncio.Event()
+
+    async def save(_data: dict[str, Any]) -> None:
+        save_started.set()
+        await finish_save.wait()
+
+    coordinator._store.async_save = save
+    poll_task = asyncio.create_task(coordinator.async_refresh())
+    await asyncio.wait_for(save_started.wait(), timeout=1)
+    write_task = asyncio.create_task(coordinator.async_write_to_pump(NUMBERS[1], 40.0))
+    try:
+        await asyncio.sleep(0)
+        coordinator._async_write_raw_pump_data.assert_not_awaited()
+    finally:
+        finish_save.set()
+        await asyncio.wait_for(asyncio.gather(poll_task, write_task), timeout=1)
+
+    coordinator._async_write_raw_pump_data.assert_awaited_once_with(
+        1082, {"1082": "0190"}
+    )
+    assert coordinator.data["water_temp_req"] == DeviceValue(
+        "water_temp_req", 40.0, "0190"
+    )
+    assert coordinator.last_snapshot is not None
+    assert coordinator.last_snapshot.data["water_temp_req"].phys_value == 50.0
+    assert not coordinator._lock.locked()
 
 
 @pytest.mark.parametrize("stored_is_null", [False, True], ids=["missing", "null"])
@@ -758,7 +1025,7 @@ async def test_storage_flush_persists_snapshot_and_clears_dirty_flag(
         data["energy_electrical_raw"] = DeviceValue(
             "energy_electrical_raw", raw_counter
         )
-    coordinator._last_snapshot = CoordinatorSnapshot(data, timestamp)
+    coordinator.last_snapshot = CoordinatorSnapshot(data, timestamp)
 
     await coordinator._async_storage_flush(timestamp)
 
@@ -791,7 +1058,7 @@ async def test_storage_flush_keeps_new_snapshot_dirty_during_save(
     # Der erste Speichervorgang beginnt mit 42,0 kWh und wird künstlich angehalten.
     coordinator._storage_dirty = True
     timestamp = datetime(2026, 9, 11, 12, 0, tzinfo=UTC)
-    coordinator._last_snapshot = CoordinatorSnapshot(
+    coordinator.last_snapshot = CoordinatorSnapshot(
         {"energy_electrical": DeviceValue("energy_electrical", 42.0)}, timestamp
     )
     save_started = asyncio.Event()
@@ -809,7 +1076,7 @@ async def test_storage_flush_keeps_new_snapshot_dirty_during_save(
     try:
         await asyncio.wait_for(save_started.wait(), timeout=1)
         # Während des Speicherns liefert der nächste Abruf bereits 42,1 kWh.
-        coordinator._last_snapshot = CoordinatorSnapshot(
+        coordinator.last_snapshot = CoordinatorSnapshot(
             {"energy_electrical": DeviceValue("energy_electrical", 42.1)},
             timestamp + timedelta(seconds=20),
         )
@@ -854,7 +1121,7 @@ async def test_storage_flush_keeps_dirty_flag_when_save_fails(
     coordinator._store.async_save = AsyncMock(side_effect=OSError("disk full"))
     coordinator._storage_dirty = True
     timestamp = datetime(2026, 9, 11, 12, 0, tzinfo=UTC)
-    coordinator._last_snapshot = CoordinatorSnapshot(
+    coordinator.last_snapshot = CoordinatorSnapshot(
         {"energy_electrical": DeviceValue("energy_electrical", 42.5)}, timestamp
     )
 
