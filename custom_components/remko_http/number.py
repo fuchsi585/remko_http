@@ -15,6 +15,9 @@ from .remko_enums import DeviceValue
 
 _LOGGER = logging.getLogger(__name__)
 
+# Sequenzielle Updates
+PARALLEL_UPDATES = 1
+
 
 async def async_setup_entry(
     _hass: HomeAssistant,
@@ -65,5 +68,4 @@ class RemkoNumber(RemkoBaseEntity[RemkoNumberDef], NumberEntity):
         """Send a new value and write it to the device via HTTP."""
         value = max(self._definition.min_value, min(self._definition.max_value, value))
 
-        _LOGGER.debug("Write value for %s with '%s'.", self._definition.read_key, value)
         await self.coordinator.async_write_to_pump(self._definition, value)

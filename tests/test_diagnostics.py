@@ -49,7 +49,7 @@ async def test_diagnostics_export_configured_ids(
     expected_register_ids: tuple[int, ...] | list[int],
 ) -> None:
     """Exportiere Rohregister aus aktuellen und alten Diagnoseoptionen."""
-    coordinator.async_real_all_raw_pump_data = AsyncMock(return_value=response)
+    coordinator.async_read_all_raw_pump_data = AsyncMock(return_value=response)
     hass.config_entries.async_update_entry(
         remko_entry, options={CONF_DIAGNOSTIC_IDS: register_ids}
     )
@@ -57,7 +57,7 @@ async def test_diagnostics_export_configured_ids(
     result = await async_get_config_entry_diagnostics(hass, remko_entry)
 
     assert result["return_diagnostic_ids"] == expected
-    coordinator.async_real_all_raw_pump_data.assert_awaited_once_with(
+    coordinator.async_read_all_raw_pump_data.assert_awaited_once_with(
         expected_register_ids
     )
 
@@ -88,10 +88,10 @@ async def test_diagnostics_skip_read_when_no_ids_are_configured(
 ) -> None:
     """Überspringe den Geräteabruf ohne konfigurierte Diagnose-IDs."""
     hass.config_entries.async_update_entry(remko_entry, options=options)
-    coordinator.async_real_all_raw_pump_data = AsyncMock()
+    coordinator.async_read_all_raw_pump_data = AsyncMock()
 
     assert await _async_get_return_diagnostic_ids(coordinator, remko_entry) == {}
-    coordinator.async_real_all_raw_pump_data.assert_not_awaited()
+    coordinator.async_read_all_raw_pump_data.assert_not_awaited()
 
 
 async def test_diagnostics_redacts_device_identifiers(

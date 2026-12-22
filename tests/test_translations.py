@@ -14,6 +14,7 @@ from custom_components.remko_http.const import (
     ENERGY_SENSORS,
     ENERGY_SENSORS_DEVICE_RAW,
     HOT_WATER_SENSORS,
+    MESSAGE_SENSORS,
     NUMBERS,
     SELECTORS,
     SENSORS,
@@ -132,6 +133,7 @@ def test_entity_translation_keys_match_definitions() -> None:
                 *SENSORS,
                 *ENERGY_SENSORS,
                 *ENERGY_SENSORS_DEVICE_RAW,
+                *MESSAGE_SENSORS,
             )
         },
         "water_heater": {definition.key for definition in HOT_WATER_SENSORS},
@@ -193,3 +195,15 @@ def test_room_climate_translations_match_the_mode_selector(language: str) -> Non
     }
     for attribute in ("current_temperature", "temperature"):
         assert climate["state_attributes"][attribute]["name"].strip()
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_message_translations_are_complete(language: str) -> None:
+    """Prüfe übereinstimmende Meldungen in den drei Entitäten."""
+    translations = _load_json(INTEGRATION_DIR / "translations" / f"{language}.json")[
+        "common"
+    ]
+
+    for definition in MESSAGE_SENSORS:
+        for message in definition.messages:
+            assert translations[message.translation_key].strip()

@@ -1,7 +1,7 @@
 prek==0.6.1
-homeassistant==2026.12.2
 pytest==9.2.0
 pytest-asyncio==1.5.0
 pytest-cov==7.1.0
-pytest-homeassistant==2026.12.2
-ruff==0.17.7
+pytest-homeassistant==2026.12.3
+ruff==0.17.8
+habluetooth<10
