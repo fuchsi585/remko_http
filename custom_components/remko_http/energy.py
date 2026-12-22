@@ -1,6 +1,6 @@
 """Electrical energy calculation."""
 
-from copy import deepcopy
+from dataclasses import replace
 from datetime import datetime, timedelta
 import logging
 
@@ -19,7 +19,7 @@ def calculate_energy(
 ) -> dict[str, DeviceValue]:
     """Calculate accumulated electrical energy."""
 
-    result = deepcopy(data)
+    result = {key: replace(value) for key, value in data.items()}
     max_diff_time = timedelta(seconds=polling_interval * MAX_DIFF_TIME_ENERGY_FACTOR)
     for definition in ENERGY_SENSORS:
         if not definition.integrated_power:

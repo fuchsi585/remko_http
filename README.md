@@ -14,6 +14,7 @@ Home Assistant custom integration for REMKO heat pumps using the local HTTP/CGI 
 
 - Configuration through the Home Assistant UI
 - Operating, temperature, power, and energy sensors
+- Operation, warning, and error messages with active counts and activity logging
 - Expansion valve opening, refrigerant temperature, and register temperature
 - Control of the domestic hot water target temperature, temperature offset, and room climate mode
 - One-time domestic hot water heating
@@ -115,6 +116,8 @@ Not every model and firmware version supports every value.
 | Display name | Internal key | REMKO ID | Unit / value type |
 |---|---|---:|---|
 | Auxiliary heat generator: Mains voltage | `auxiliary_heat_generator_mains_voltage` | `5796` | V |
+| Average electrical energy (day) | `energy_electrical_day_average` | `5686` | kWh |
+| Average electrical energy (hour) | `energy_electrical_hour_average` | `5685` | kWh |
 | Calculated energy | `energy_electrical` | `5105` | kWh |
 | Compressor starts | `compressor_starts` | `5822` | – |
 | Current operating mode | `operating_status` | `5001` | Enumerated |
@@ -127,12 +130,14 @@ Not every model and firmware version supports every value.
 | DHW: Switch valve | `hot_water_diverter_valve` | `5162` | On/off |
 | DHW: Tank target temp. | `hot_water_target_temperature` | `5038` | °C |
 | Electrical energy (day) | `energy_electrical_day` | `5293` | kWh |
+| Electrical energy (day, temporary) | `energy_electrical_day_temporary` | `5332` | kWh |
 | Electrical energy (Device) | `energy_electrical_raw` | `5105` | kWh |
 | Electrical energy (hour) | `energy_electrical_hour` | `5388` | kWh |
 | Electrical energy (hour, temporary) | `energy_electrical_hour_temporary` | `5389` | kWh |
 | Electrical energy (month) | `energy_electrical_month` | `5295` | kWh |
 | Electrical energy (week) | `energy_electrical_week` | `5294` | kWh |
 | Electrical energy (year) | `energy_electrical_year` | `5296` | kWh |
+| Error messages | `error_messages` | `5958` | Text (active message count) |
 | Fan state (outdoor) | `fan_state` | `5135` | On/off |
 | Heating water target temperature | `heating_req_temp` | `5085` | °C |
 | Heating water temperature | `heating_actual_temp` | `5190` | °C |
@@ -166,6 +171,7 @@ Not every model and firmware version supports every value.
 | HP: Superheat | `heat_pump_superheat` | `5619` | K |
 | HP: Superheat setpoint | `heat_pump_superheat_target` | `5621` | K |
 | Hydraulics: Actual flow rate | `hydraulics_actual_flow_rate` | `5582` | l/min |
+| Hydraulics: Bypass valve position | `bypass_position` | `5155` | % |
 | Hydraulics: Cooling energy | `hydraulics_cooling_energy` | `5010` | kWh |
 | Hydraulics: Heating energy | `hydraulics_heating_energy` | `5374` | kWh |
 | Hydraulics: Mixed actual flow rate | `hydraulics_actual_flow_rate_mixed` | `5740` | l/min |
@@ -176,9 +182,13 @@ Not every model and firmware version supports every value.
 | Hydraulics: Switch valve cooling | `hydraulics_cooling_diverter_valve` | `5166` | On/off |
 | Hydraulics: Target volume flow | `hydraulics_target_flow_rate` | `5073` | l/min |
 | Hydraulics: Thermal output | `hydraulics_thermal_power` | `5232` | W |
+| Meter pulse configuration (code) | `heat_pump_meter_constant_code` | `1848` | – |
+| Meter pulse count | `heat_pump_meter_pulse_count` | `5108` | – |
 | Mixed outdoor temperature | `mixed_temp` | `5055` | °C |
+| Operation messages | `operation_messages` | `5956` | Text (active message count) |
 | Outdoor temperature | `out_temp` | `5032` | °C |
 | Power | `power` | `5320` | W |
+| Power input (5579) | `power_input` | `5579` | W |
 | Pump speed (heating circuit) | `pump_speed` | `5576` | % |
 | Room climate mode | `room_climate_mode` | `1088` | Enumerated |
 | Room humidity | `room_humidity` | `5066` | % |
@@ -193,6 +203,7 @@ Not every model and firmware version supports every value.
 | Unmixed HC: Status | `heating_circuit_unmixed_status` | `5710` | Enumerated |
 | Unmixed HC: Target temperature | `heating_circuit_unmixed_target_temperature` | `5033` | °C |
 | Warmer / cooler | `cold_hotter_state` | `1946` | K |
+| Warning messages | `warning_messages` | `5957` | Text (active message count) |
 
 - For `mixed_return_temp`, the **WKF 70 (F)** and **HTS 130** uses ID `5581`; other models use `5476`.
 - The integration currently provides sensors `5611`, `5612`, `5613`, `5614`,
@@ -200,10 +211,42 @@ Not every model and firmware version supports every value.
 - Model-specific entities are created and polled only for supported models.
   Polling and writes use the configured model-specific register ID or the
   default ID. Writes are rejected if no register is available for that model.
-- The hot water target temperature sensor and the direct device counter
-  `energy_electrical_raw` are disabled by default and can be enabled as needed.
-- Current draw, mains voltage, and the temporary hourly energy value are marked
-  as diagnostic. The temporary hourly value has four decimal places.
+- The hot water target temperature sensor, the direct device counter, and
+  additional diagnostic values for mains voltage, power input (5579),
+  temporary daily energy, average energy values, and meter parameters are
+  disabled by default and can be enabled as needed.
+- Current draw, mains voltage, power input (5579), temporary and average
+  energy values, the direct device counter, and meter parameters are marked
+  as diagnostic. Temporary and average energy values have four decimal places.
+
+### Operation, warning, and error messages
+
+The three diagnostic sensors display the number of active messages as
+translated text, for example `No messages`, `1 warning`, or `2 errors`.
+The definitions are based on SMT version 4.25 and cover 18 operation,
+97 warning, and 162 error message registers.
+
+Registers `5956`, `5957`, and `5958` indicate whether messages are active
+in the respective category. When the flag is active (`01`), the integration
+reads the category's detail registers and counts confirmed active messages.
+With a flag of `00`, the count is zero. Omitted individual registers are
+skipped, so the count depends on the readable registers. If the detail
+request fails, the detail data is invalid, or the summary flag is unknown,
+the message sensor reports an unknown state. This also applies when the
+summary flag is `01` but no active message can be confirmed.
+
+The `active_messages` entity attribute contains the IDs of confirmed active
+messages. An empty list indicates that no active messages have been confirmed.
+If no usable message data is available, the attribute is `null`.
+
+With the Home Assistant Logbook enabled, newly activated and confirmed
+cleared messages appear with their translated text and register ID under
+**What happened** in the sensor's Activity details. When the active messages
+change but their count stays the same, the integration creates an additional
+Activity entry with the current count. Simultaneous changes are combined
+into one context description, which the frontend may truncate.
+Message changes can also appear in the global Activity view.
+The first valid message reading establishes the baseline for later changes.
 
 ### Controls
 
@@ -215,6 +258,13 @@ Not every model and firmware version supports every value.
 | Warmer / cooler | `set_cold_hotter` | `1946` | Temperature offset from −10 to +10 K in 0.5 K steps |
 | Room climate mode | `set_room_climate_mode` | `1088` | Auto, heating, standby, or cooling |
 | Hot water target temperature | `set_water_temp_req` | `1082` | Target from 35 to 80 °C in 0.5 K steps |
+
+The separate setting entities `set_cold_hotter`, `set_room_climate_mode`,
+and `set_water_temp_req` are disabled by default.
+
+Write requests and their verification reads are serialized with regular polling
+and other device access. Home Assistant receives the confirmed value after
+successful verification.
 
 The one-time heating button requires valid data and a domestic hot water request
 state of **Standby**. Temperature availability uses a 0.5 °C hysteresis band:
@@ -249,6 +299,20 @@ missing, unsaved consumption may be lost after an unexpected restart.
 The direct device counter is available separately as **Electrical energy
 (Device)**.
 
+## Diagnostics
+
+The integration's diagnostics download includes the most recent successfully
+polled and decoded values with a timestamp under `last_snapshot`. For the
+message sensors, this includes the confirmed active and inactive message IDs.
+`last_update_success` indicates whether the most recent coordinator update
+completed successfully.
+
+The integration options accept additional REMKO registers as comma-separated
+**Diagnostic IDs**. These registers are read when diagnostics are downloaded,
+and their raw values are listed under `return_diagnostic_ids`. Clear the
+options field to remove the additional diagnostic IDs. The host address and
+serial number are redacted in the diagnostics download.
+
 ## Troubleshooting
 
 Control errors shown in the Home Assistant interface use the selected language
@@ -258,10 +322,13 @@ when a translation is available. Technical log messages are in English.
   web interface, and firewall or VLAN rules.
 - **Missing or unavailable values:** Compare the model and firmware with the
   supported devices and check the Home Assistant logs. Individual parameters
-  may depend on the model. An empty register response for one group leaves
-  those values unavailable and polling continues with the remaining groups.
-- **Unknown status:** Invalid status codes, including negative values for
-  indexed statuses, are decoded as `Status N/A: <value>`.
+  may depend on the model. If the device responds successfully but omits a
+  register value, sensors and setting entities remain available and report an
+  unknown state when the state value is missing. The hot water button still
+  requires valid data for its availability checks. If the complete data request
+  fails, the entities become unavailable.
+- **Unknown status:** Invalid codes for enumerated states, including negative
+  values for indexed statuses, are decoded as `Status N/A: <value>`.
 - **Hot water button unavailable:** Check the hot water request state, actual
   and target temperatures, and the hysteresis described above.
 

@@ -16,11 +16,12 @@ from .remko_enums import SwitchState
 
 _LOGGER = logging.getLogger(__name__)
 
+# Sequenzielle Updates
+PARALLEL_UPDATES = 1
+
 
 async def async_setup_entry(
-    _hass: HomeAssistant,
-    entry: ConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    _hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
     """Set up Remko buttons from a config entry."""
     coordinator: RemkoCoordinator = entry.runtime_data
@@ -52,6 +53,10 @@ class RemkoButtonEntity(RemkoBaseEntity[RemkoButtonDef], ButtonEntity):
         if not super().available or self.coordinator.data is None:
             return False
 
+        value = self.coordinator.data.get(self._read_key)
+        if value is None or value.phys_value is None:
+            return False
+
         if self._definition.availability is None:
             return True
 
@@ -67,11 +72,13 @@ class RemkoButtonEntity(RemkoBaseEntity[RemkoButtonDef], ButtonEntity):
 
     async def async_press(self) -> None:
         """Handle button press by sending action command."""
-        _LOGGER.debug("Button pressed: %s", self._definition.key)
-        await self.coordinator.async_write_to_pump(self._definition, SwitchState.ON)
+
+        reset_delay = self._definition.reset_delay
+        await self.coordinator.async_write_to_pump(
+            self._definition, SwitchState.ON, publish=reset_delay is None
+        )
         if self._definition.reset_delay is not None:
             await asyncio.sleep(self._definition.reset_delay)
             await self.coordinator.async_write_to_pump(
                 self._definition, SwitchState.OFF
             )
-        await self.coordinator.async_request_refresh()

@@ -146,5 +146,24 @@ class RemkoClimateDef(RemkoBaseDef):
     set_hvac_mode_key: str
 
 
-# @dataclass(frozen=True, kw_only=True)
-# class RemkoMessageDef(RemkoBaseDef):
+@dataclass(frozen=True)
+class RemkoMessageDef:
+    """Define one REMKO message register."""
+
+    register_id: int
+
+    @property
+    def translation_key(self) -> str:
+        """Return the translation key derived from the register ID."""
+        return f"message_{self.register_id}"
+
+
+@dataclass(frozen=True, kw_only=True)
+class RemkoMessageSensorDef(RemkoSensorDef):
+    """Describe a sensor that counts active messages."""
+
+    messages: tuple[RemkoMessageDef, ...]
+    zero_translation_key: str
+    singular_translation_key: str
+    plural_translation_key: str
+    display_precision: int | None = None

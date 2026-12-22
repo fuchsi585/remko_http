@@ -2,12 +2,12 @@
 
 import asyncio
 from copy import deepcopy
-from dataclasses import asdict, replace
+from dataclasses import replace
 from datetime import datetime, timedelta
 import logging
 from typing import Any
 
-from httpx import AsyncClient, HTTPError, InvalidURL  # noqa: TID251
+from httpx import AsyncClient, HTTPError, InvalidURL, RequestError  # noqa: TID251
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -16,6 +16,11 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.httpx_client import get_async_client
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+
+try:
+    from homeassistant.helpers.update_coordinator import UpdateFailedUnreachable
+except ImportError:
+    UpdateFailedUnreachable = UpdateFailed
 from homeassistant.util import dt as dt_util
 
 from .api import RemkoResponseError, async_read_device_info, async_read_registers
@@ -27,19 +32,20 @@ from .const import (
     DOMAIN,
     HTTP_SMT_ID,
     HTTP_TIMEOUT,
+    MESSAGE_SENSORS,
     READABLE_REGISTERS,
     SLEEP_TIME_AFTER_SET_REQ,
     STORAGE_KEYS,
     STORAGE_VERSION,
+    RemkoDataType,
     get_register_ids,
 )
 from .energy import calculate_energy
-from .models import RemkoWritableDef
+from .models import RemkoMessageSensorDef, RemkoWritableDef
 from .remko_enums import CoordinatorSnapshot, DeviceValue, ModelType
 from .utils import (
     decode,
     encode,
-    format_decoded_data,
     normalize_serial_number,
     normalize_url_host,
     parse_datetime,
@@ -59,15 +65,11 @@ def get_scan_interval(entry: ConfigEntry) -> int:
 class RemkoCoordinator(DataUpdateCoordinator):
     """Fetches data from Remko via HTTP request."""
 
-    def __init__(
-        self,
-        hass: HomeAssistant,
-        entry: ConfigEntry,
-    ) -> None:
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         """Set up polling, the heat pump endpoint, and storage for energy data."""
         self._polling = get_scan_interval(entry)
         self._firmware: str | None = None
-        self._last_snapshot: CoordinatorSnapshot | None = None
+        self.last_snapshot: CoordinatorSnapshot | None = None
         self._session: AsyncClient | None = None
         self._store: Store[dict[str, Any]] = Store(
             hass, STORAGE_VERSION, f"{DOMAIN}.energy_values"
@@ -118,19 +120,23 @@ class RemkoCoordinator(DataUpdateCoordinator):
         )
 
     async def _async_storage_flush(self, _now: datetime) -> None:
-        """Persist current values every 10 minutes."""
+        """Persist the latest energy snapshot under the storage lock."""
 
         async with self._storage_lock:
             if not self._storage_dirty:
                 return
 
-            if (snapshot := self._last_snapshot) is None:
+            if (snapshot := self.last_snapshot) is None:
                 return
 
             storage_data = {
                 "timestamp": snapshot.timestamp.isoformat(),
                 **{
-                    key: asdict(value)
+                    key: {
+                        "key": value.key,
+                        "phys_value": value.phys_value,
+                        "raw_value": value.raw_value,
+                    }
                     for key, value in snapshot.data.items()
                     if key in STORAGE_KEYS
                 },
@@ -148,7 +154,7 @@ class RemkoCoordinator(DataUpdateCoordinator):
             )
 
             # Ein neuer Poll während async_save() bleibt zum Speichern vorgemerkt.
-            self._storage_dirty = self._last_snapshot is not snapshot
+            self._storage_dirty = self.last_snapshot is not snapshot
             _LOGGER.debug(
                 "Save last snapshot of energies at %s",
                 snapshot.timestamp.isoformat(),
@@ -177,8 +183,7 @@ class RemkoCoordinator(DataUpdateCoordinator):
                 )
         except (HTTPError, InvalidURL, RemkoResponseError) as err:
             raise ConfigEntryNotReady(
-                translation_domain=DOMAIN,
-                translation_key="cannot_connect",
+                translation_domain=DOMAIN, translation_key="cannot_connect"
             ) from err
 
         if self._firmware is None:
@@ -196,88 +201,82 @@ class RemkoCoordinator(DataUpdateCoordinator):
         if self._firmware and self._firmware != "unknown":
             self._device_info["sw_version"] = self._firmware
 
-    async def async_real_all_raw_pump_data(
+        _LOGGER.debug(
+            "Detected model %s, firmware %s, polling interval %s seconds",
+            self._device_info.get("model"),
+            self._firmware,
+            self._polling,
+        )
+
+    async def async_read_all_raw_pump_data(
         self, queries: list[int], chunk_size: int = 30
     ) -> dict[int, str] | None:
-        """Read registers in chunks while holding the pump lock."""
-        result = {}
+        """Read all requested register groups under the pump lock."""
         async with self._lock:
-            for start in range(0, len(queries), chunk_size):
-                chunk = queries[start : start + chunk_size]
-                response = await self._async_read_raw_pump_data(chunk, allow_empty=True)
+            return await self._async_read_all_raw_pump_data(queries, chunk_size)
 
-                if response is None:
-                    return None
+    async def _async_read_all_raw_pump_data(
+        self, queries: list[int], chunk_size: int = 30
+    ) -> dict[int, str] | None:
+        """Read register groups with the pump lock already held by the caller."""
+        result = {}
 
-                result.update(
-                    (register_id, value)
-                    for register_id, value in response.items()
-                    if value
-                )
+        for start in range(0, len(queries), chunk_size):
+            chunk = queries[start : start + chunk_size]
+            response = await self._async_read_raw_pump_data(chunk, allow_empty=True)
+
+            if response is None:
+                return None
+
+            result.update(
+                (register_id, value) for register_id, value in response.items() if value
+            )
 
         return result or None
 
     async def _async_read_raw_pump_data(
         self, queries: list[int], *, allow_empty: bool = False
     ) -> dict[int, str] | None:
+        """Read one register group with the pump lock already held."""
         if not queries or not self._session:
-            _LOGGER.warning("HttpClient not initialized or queries is empty!")
             return None
 
-        try:
-            result, firmware = await async_read_registers(
-                self._session, self._url, queries
-            )
-        except RemkoResponseError:
-            _LOGGER.exception("Invalid REMKO read response")
-            return None
-        except (HTTPError, InvalidURL):
-            _LOGGER.exception("REMKO client error while reading registers")
-            return None
+        result, firmware = await async_read_registers(self._session, self._url, queries)
 
         if not result and not allow_empty:
-            _LOGGER.error("REMKO response contains no requested values")
             return None
 
         if result and self._firmware is None:
             self._firmware = firmware
+
         return result
 
     async def _async_write_raw_pump_data(
         self, remko_id: int, values: dict
     ) -> dict[str, str] | None:
-
+        """Write one register with the pump lock already held."""
         if not self._session:
-            _LOGGER.warning("HttpClient not initialized!")
             return None
 
-        payload = {
-            "SMT_ID": HTTP_SMT_ID,
-            "query_list": [remko_id],
-            "values": values,
-        }
+        payload = {"SMT_ID": HTTP_SMT_ID, "query_list": [remko_id], "values": values}
         try:
             response = await self._session.post(
                 self._url, json=payload, timeout=HTTP_TIMEOUT
             )
             response.raise_for_status()
         except (HTTPError, InvalidURL):
-            _LOGGER.exception("REMKO client error while writing register %s", remko_id)
             return None
 
         try:
             data = response.json()
         except ValueError:
-            _LOGGER.exception("Invalid REMKO write response")
             return None
 
         if not isinstance(data, dict):
-            _LOGGER.error("Invalid REMKO write response: expected an object")
             return None
 
         response_values = data.pop("values", {})
         if not isinstance(response_values, dict):
-            _LOGGER.error("Invalid REMKO write response: invalid values")
             return None
 
         data.update(response_values)
@@ -286,52 +285,167 @@ class RemkoCoordinator(DataUpdateCoordinator):
     def _decode_device_values(
         self, raw_data: dict[int, str], model: ModelType | str | None
     ) -> dict[str, DeviceValue]:
+        """Decode readable registers available for the given model."""
         data: dict = {}
-        for sensor_definition in READABLE_REGISTERS:
-            register_id = sensor_definition.get_register_id_for_model(model)
+
+        for definition in READABLE_REGISTERS:
+            register_id = definition.get_register_id_for_model(model)
+
             if register_id is None:
                 continue
-            if hex_value := raw_data.get(register_id):
-                entity_value = DeviceValue(sensor_definition.key)
-                entity_value.raw_value = hex_value
-                if sensor_definition.option:
-                    entity_value.phys_value = sensor_definition.option.from_hex(
-                        hex_value
-                    )
-                    data[entity_value.key] = entity_value
-                    continue
 
-                if sensor_definition.data_type:
-                    entity_value.phys_value = (
-                        decode(hex_value, sensor_definition.data_type)
-                        * sensor_definition.scale_type.scale
+            raw_value = raw_data.get(register_id)
+            if not isinstance(raw_value, str) or not raw_value:
+                continue
+
+            physical_value = None
+            if definition.option:
+                physical_value = definition.option.from_hex(raw_value)
+            elif definition.data_type:
+                try:
+                    decoded = decode(raw_value, definition.data_type)
+                except ValueError as err:
+                    _LOGGER.debug(
+                        "Ignoring invalid register %s (%s): %r (%s)",
+                        register_id,
+                        definition.key,
+                        raw_value,
+                        err,
                     )
-                    data[entity_value.key] = entity_value
                     continue
-                data[entity_value.key] = entity_value
+                physical_value = decoded * definition.scale_type.scale
+
+            data[definition.key] = DeviceValue(
+                definition.key, physical_value, raw_value
+            )
 
         return data
 
-    async def _async_update_data(self) -> dict[str, Any]:
-        model = self._device_info.get("model")
-        queries = get_register_ids(model)
-        raw_data = await self.async_real_all_raw_pump_data(queries)
+    async def _async_get_messages(
+        self, definition: RemkoMessageSensorDef
+    ) -> tuple[tuple[int, ...], tuple[int, ...]] | None:
+        """Return confirmed message IDs for a category with an active summary."""
+
+        queries = [msg.register_id for msg in definition.messages]
+        try:
+            raw_data = await self._async_read_all_raw_pump_data(queries)
+        except (HTTPError, InvalidURL, RemkoResponseError) as err:
+            _LOGGER.debug("Unable to read %s: %s", definition.key, err)
+            return None
 
         if raw_data is None:
-            raise UpdateFailed("Unable to retrieve data from Remko")
+            return None
+        active_messages = []
+        inactive_messages = []
+
+        for msg_definition in definition.messages:
+            register_id = msg_definition.register_id
+            raw_msg = raw_data.get(register_id)
+
+            if raw_msg is None or raw_msg == "":
+                continue
+
+            if not isinstance(raw_msg, str) or len(raw_msg) != 16:
+                _LOGGER.debug("Invalid message register %s: %r", register_id, raw_msg)
+                return None
+
+            try:
+                decode(raw_msg[:8], RemkoDataType.UINT32)
+                message_id = decode(raw_msg[8:], RemkoDataType.UINT32)
+            except ValueError as err:
+                _LOGGER.debug("Invalid message register %s: %s", register_id, err)
+                return None
+
+            if message_id == register_id:
+                active_messages.append(register_id)
+            elif message_id == 0:
+                inactive_messages.append(register_id)
+
+        if not active_messages:
+            _LOGGER.debug(
+                "Active summary for %s but no active detail registers",
+                definition.key,
+            )
+            return None
+
+        return tuple(active_messages), tuple(inactive_messages)
+
+    async def _async_update_data(self) -> dict[str, Any]:
+        """Hold the pump lock until the poll result is ready for publication.
+
+        Prevent an older poll from overwriting a verified write.
+        """
+        async with self._lock:
+            return await self._async_update_data_locked()
+
+    async def _async_update_data_locked(self) -> dict[str, Any]:
+        """Read, decode and store the poll result with the pump lock held."""
+        try:
+            model = self._device_info.get("model")
+            queries = get_register_ids(model)
+            raw_data = await self._async_read_all_raw_pump_data(queries)
+        except RequestError as err:
+            raise UpdateFailedUnreachable(
+                translation_domain=DOMAIN, translation_key="cannot_connect"
+            ) from err
+        except (HTTPError, InvalidURL, RemkoResponseError) as err:
+            raise UpdateFailed(
+                translation_domain=DOMAIN, translation_key="cannot_connect"
+            ) from err
+
+        if raw_data is None:
+            raise UpdateFailed(
+                translation_domain=DOMAIN, translation_key="cannot_connect"
+            )
 
         decoded_values = self._decode_device_values(raw_data, model)
+        if not decoded_values:
+            raise UpdateFailed(
+                translation_domain=DOMAIN, translation_key="cannot_connect"
+            )
+        _LOGGER.debug(
+            "Received %d of %d requested registers, decoded %d entity values",
+            len(raw_data),
+            len(queries),
+            len(decoded_values),
+        )
+
         now = dt_util.now()
         result = calculate_energy(
             data=decoded_values,
-            previous=self._last_snapshot,
+            previous=self.last_snapshot,
             stored=self._last_stored_energies,
             now=now,
             polling_interval=self._polling,
         )
 
-        self._last_snapshot = CoordinatorSnapshot(data=deepcopy(result), timestamp=now)
-        _LOGGER.debug("%s", format_decoded_data(result))
+        for definition in MESSAGE_SENSORS:
+            value = result.get(definition.key)
+            if value is None:
+                continue
+            if value.phys_value == 1:
+                messages = await self._async_get_messages(definition)
+                if messages is None:
+                    value.active_messages = None
+                    value.inactive_messages = ()
+                    value.phys_value = None
+                else:
+                    value.active_messages, value.inactive_messages = messages
+                    value.phys_value = len(value.active_messages)
+            elif value.phys_value == 0:
+                value.active_messages = ()
+                value.inactive_messages = tuple(
+                    msg.register_id for msg in definition.messages
+                )
+                value.phys_value = 0
+            else:
+                value.active_messages = None
+                value.inactive_messages = ()
+                value.phys_value = None
+
+            result[definition.key] = value
+
+        self.last_snapshot = CoordinatorSnapshot(data=deepcopy(result), timestamp=now)
         self._storage_dirty = True
 
         # Den ersten gültigen Energiewert sofort speichern.
@@ -355,12 +469,15 @@ class RemkoCoordinator(DataUpdateCoordinator):
                 timedelta(seconds=self._polling * 3),
                 cancel_on_shutdown=True,
             )
-        return deepcopy(result)
+
+        return result
 
     async def async_write_to_pump(
         self,
         definition: RemkoWritableDef,
         phys_value: str | float,
+        *,
+        publish: bool = True,
     ) -> None:
         """Write a model-specific register and publish its verified value.
 
@@ -368,9 +485,9 @@ class RemkoCoordinator(DataUpdateCoordinator):
         when no override applies. Raise a localized error before issuing an HTTP
         request if the model is unsupported or no register ID is available.
 
-        Encode the requested physical value and use the resolved ID for both
-        the write and its readback under the same lock. Publish the value under
-        the definition's read key only after the readback has been verified.
+        Hold the pump lock for the write, readback and publication so no poll
+        can interleave with them. Use the resolved ID for both requests and
+        publish only the verified value under the definition's read key.
         """
         model = self._device_info.get("model")
         register_id = definition.get_register_id_for_model(model)
@@ -378,10 +495,7 @@ class RemkoCoordinator(DataUpdateCoordinator):
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
                 translation_key="register_unavailable",
-                translation_placeholders={
-                    "key": definition.key,
-                    "model": str(model),
-                },
+                translation_placeholders={"key": definition.key, "model": str(model)},
             )
 
         if definition.option:
@@ -393,6 +507,14 @@ class RemkoCoordinator(DataUpdateCoordinator):
             )
 
         values = {str(register_id): raw_value}
+
+        _LOGGER.debug(
+            "Writing %s (register %s): %s (raw: %s)",
+            definition.key,
+            register_id,
+            phys_value,
+            raw_value,
+        )
 
         async with self._lock:
             written = await self._async_write_raw_pump_data(register_id, values)
@@ -407,7 +529,12 @@ class RemkoCoordinator(DataUpdateCoordinator):
                 )
             await asyncio.sleep(SLEEP_TIME_AFTER_SET_REQ)
 
-            response = await self._async_read_raw_pump_data([register_id])
+            try:
+                response = await self._async_read_raw_pump_data([register_id])
+            except (HTTPError, InvalidURL, RemkoResponseError) as err:
+                raise HomeAssistantError(
+                    translation_domain=DOMAIN, translation_key="cannot_connect"
+                ) from err
             response_data = (response or {}).get(register_id)
             if not isinstance(response_data, str) or not response_data:
                 raise HomeAssistantError(
@@ -443,12 +570,19 @@ class RemkoCoordinator(DataUpdateCoordinator):
                         "actual": str(decoded_value),
                     },
                 )
+            _LOGGER.debug(
+                "Verified %s (register %s): %s (raw: %s)",
+                definition.key,
+                register_id,
+                decoded_value,
+                response_data,
+            )
 
-            response_value = DeviceValue(
-                key=definition.read_key,
-                phys_value=decoded_value,
-                raw_value=response_data,
-            )
-            self.async_set_updated_data(
-                {**(self.data or {}), definition.read_key: response_value}
-            )
+            if publish and self.last_update_success and self.data is not None:
+                response_value = DeviceValue(
+                    key=definition.read_key,
+                    phys_value=decoded_value,
+                    raw_value=response_data,
+                )
+                self.data = {**self.data, definition.read_key: response_value}
+                self.async_update_listeners()
