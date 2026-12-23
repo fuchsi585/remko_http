@@ -5,7 +5,7 @@ from dataclasses import replace
 from unittest.mock import AsyncMock
 
 import pytest
-from pytest_homeassistant.common import MockConfigEntry, async_capture_events
+from tests.ha_test_helpers import MockConfigEntry, async_capture_events
 
 from custom_components.remko_http.button import RemkoButtonEntity
 from custom_components.remko_http.const import (

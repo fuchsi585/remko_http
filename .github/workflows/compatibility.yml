@@ -22,13 +22,11 @@ jobs:
         include:
           - name: 2024.6.0
             python-version: "3.12"
-            homeassistant: homeassistant==2024.6.0
-            josepy: "josepy<2"
-            full_suite: false
+            requirements: requirements_test_2024.6.txt
 
           - name: latest stable
             python-version: "3.14"
-            full_suite: true
+            requirements: requirements_test.txt
 
     steps:
       - name: Check out repository
@@ -42,17 +40,10 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
 
-      - name: Install legacy dependencies
-        if: ${{ !matrix.full_suite }}
+      - name: Install test dependencies
         run: |
-          python -m pip install \
-            "${{ matrix.homeassistant }}" \
-            "${{ matrix.josepy }}" \
-            pytest pytest-asyncio
-
-      - name: Install latest test environment
-        if: matrix.full_suite
-        run: python -m pip install --upgrade pytest-homeassistant
+          python -m pip install --upgrade pip
+          python -m pip install -r "${{ matrix.requirements }}"
 
       - name: Show tested versions
         run: python -m pip list
@@ -60,16 +51,5 @@ jobs:
       - name: Check imports against Home Assistant
         run: python -m scripts.check_home_assistant_imports
 
-      - name: Run pure unit tests
-        if: ${{ !matrix.full_suite }}
-        run: |
-          python -m pytest --noconftest \
-            tests/test_const.py \
-            tests/test_models.py \
-            tests/test_utils.py \
-            tests/test_energy.py \
-            tests/test_translations.py
-
       - name: Run complete test suite
-        if: matrix.full_suite
         run: python -m pytest

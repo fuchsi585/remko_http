@@ -6,13 +6,17 @@ from unittest.mock import AsyncMock
 
 from httpx import Request, Response
 import pytest
-from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.remko_http.const import DOMAIN
 from custom_components.remko_http.coordinator import RemkoCoordinator
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
+from tests.ha_test_helpers import MockConfigEntry
 
+@pytest.fixture(autouse=True)
+def enable_custom_integration_for_all_tests(enable_custom_integrations):
+    """Aktiviere Custom Integrations für alle Tests."""
+    yield
 
 @pytest.fixture
 def remko_entry(hass: HomeAssistant) -> MockConfigEntry:
