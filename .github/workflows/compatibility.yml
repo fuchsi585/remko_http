@@ -54,4 +54,4 @@ jobs:
         run: python -m scripts.check_home_assistant_imports
 
       - name: Run complete test suite
-        run: python -m pytest
+        run: python -m pytest -c "${{ matrix.pytest-config }}"
