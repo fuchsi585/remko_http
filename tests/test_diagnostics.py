@@ -4,8 +4,6 @@ from unittest.mock import AsyncMock
 
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
-from pytest_homeassistant.components.diagnostics import get_diagnostics_for_config_entry
-from pytest_homeassistant.typing import ClientSessionGenerator
 
 from custom_components.remko_http.const import CONF_DIAGNOSTIC_IDS
 from custom_components.remko_http.coordinator import RemkoCoordinator
@@ -95,15 +93,13 @@ async def test_diagnostics_skip_read_when_no_ids_are_configured(
 
 
 async def test_diagnostics_redacts_device_identifiers(
-    hass: HomeAssistant,
-    hass_client: ClientSessionGenerator,
-    setup_remko: MockConfigEntry,
+    hass: HomeAssistant, setup_remko: MockConfigEntry
 ) -> None:
     """Prüfe die Anonymisierung auch für einzeln angeforderte Seriennummern."""
     hass.config_entries.async_update_entry(
         setup_remko, options={CONF_DIAGNOSTIC_IDS: (5700, 5039), "scan_interval": 20}
     )
-    result = await get_diagnostics_for_config_entry(hass, hass_client, setup_remko)
+    result = await async_get_config_entry_diagnostics(hass, setup_remko)
 
     assert result["entry"]["data"]["host"] == REDACTED
     assert result["entry"]["unique_id"] == REDACTED
