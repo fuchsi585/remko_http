@@ -227,8 +227,9 @@ Nicht jeder Wert wird von jedem Modell und jeder Firmware unterstützt.
 
 Die drei Diagnosesensoren zeigen die Anzahl der aktiven Meldungen als
 übersetzten Text, zum Beispiel `Keine Meldung`, `1 Warnung` oder `2 Fehler`.
-Die Definitionen basieren auf der SMT-Version 4.25 und umfassen 18 Betriebs-,
-97 Warn- und 162 Fehlermeldungsregister.
+Die Definitionen basieren auf den SMT-Versionen 4.24 und 4.25 und umfassen
+20 Betriebs-, 97 Warn- und 162 Fehlermeldungsregister. Für Firmware 4.23
+liegt keine vollständige Meldungsübersicht zur Überprüfung vor.
 
 Die Register `5956`, `5957` und `5958` melden, ob in der jeweiligen Kategorie
 Meldungen aktiv sind. Bei einem aktiven Status (`01`) fragt die Integration
@@ -244,8 +245,8 @@ Meldungen. Eine leere Liste steht für keine bestätigte aktive Meldung.
 Liegen keine auswertbaren Meldungsdaten vor, hat das Attribut den Wert `null`.
 
 Bei aktiviertem Home-Assistant-Aktivitätsprotokoll (Logbook) erscheinen neu
-aktivierte und bestätigte beendete Meldungen mit übersetztem Text und
-Register-ID unter **Was ist passiert** in den Aktivitätsdetails des Sensors.
+aktivierte und bestätigte beendete Meldungen mit übersetztem Text unter
+**Was ist passiert** in den Aktivitätsdetails des Sensors.
 Ändert sich die Zusammensetzung der aktiven Meldungen bei gleichbleibender
 Anzahl, erzeugt die Integration einen zusätzlichen Aktivitätseintrag mit der
 aktuellen Anzahl. Mehrere gleichzeitig erkannte Änderungen werden in einem
@@ -309,8 +310,9 @@ Verbrauch fehlen. Der direkte Gerätezähler ist separat als **Elektr. Energie
 
 Der Diagnosedownload des Integrationseintrags enthält unter `last_snapshot`
 die zuletzt erfolgreich abgefragten und dekodierten Werte mit Zeitstempel.
-Für die Meldungssensoren sind dort auch die bestätigten aktiven und inaktiven
-Meldungs-IDs enthalten. `last_update_success` zeigt, ob die letzte
+Für die Meldungssensoren enthält er die Meldungsanzahl und den Rohwert des
+Sammelstatus. Die IDs der bestätigten aktiven Meldungen sind im Entitätsattribut
+`active_messages` verfügbar. `last_update_success` zeigt, ob die letzte
 Coordinator-Abfrage erfolgreich war.
 
 In den Optionen der Integration lassen sich zusätzliche REMKO-Register als

@@ -134,6 +134,7 @@ class RemkoHotWaterDef(RemkoBaseDef):
     target_temperature_key: str
     current_temperature_key: str
     set_target_temperature_key: str
+    icon: str | None = None
 
 
 @dataclass(frozen=True, kw_only=True)

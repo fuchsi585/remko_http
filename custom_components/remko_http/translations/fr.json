@@ -540,11 +540,13 @@
     "message_6001": "Demande en eau chaude",
     "message_6002": "TP - démarrage du compresseur",
     "message_6003": "Blocage des commutat.",
+    "message_6005": "Temps de préfonctionnement de la pompe interne",
     "message_6006": "Blocage des commutations",
     "message_6007": "Temps d'attente min.",
     "message_6008": "Signal de blocage",
     "message_6010": "TP - démarrage du compr.",
     "message_6012": "Dégivrage de la TP",
+    "message_6020": "Temps de postfonctionnement de la pompe interne",
     "message_6022": "Temps d’attente min.",
     "message_6105": "Dégivrage de la thermopompe",
     "message_6107": "Mode de veille actif",
@@ -813,7 +815,7 @@
     "message_8226": "Temp. aller min. pas atteinte",
     "message_8227": "Fonct. Hyg.: val. cons. pas attein.",
     "message_8229": "2. générateur de chaleur actif",
-    "message_activated": "{message} ({id}) - actif",
-    "message_deactivated": "{message} ({id}) - inactif"
+    "message_activated": "{message} - actif",
+    "message_deactivated": "{message} - inactif"
   }
 }

@@ -223,8 +223,9 @@ Not every model and firmware version supports every value.
 
 The three diagnostic sensors display the number of active messages as
 translated text, for example `No messages`, `1 warning`, or `2 errors`.
-The definitions are based on SMT version 4.25 and cover 18 operation,
-97 warning, and 162 error message registers.
+The definitions are based on SMT versions 4.24 and 4.25 and cover
+20 operation, 97 warning, and 162 error message registers. A complete
+message register list for firmware 4.23 is not available for verification.
 
 Registers `5956`, `5957`, and `5958` indicate whether messages are active
 in the respective category. When the flag is active (`01`), the integration
@@ -240,7 +241,7 @@ messages. An empty list indicates that no active messages have been confirmed.
 If no usable message data is available, the attribute is `null`.
 
 With the Home Assistant Logbook enabled, newly activated and confirmed
-cleared messages appear with their translated text and register ID under
+cleared messages appear with their translated text under
 **What happened** in the sensor's Activity details. When the active messages
 change but their count stays the same, the integration creates an additional
 Activity entry with the current count. Simultaneous changes are combined
@@ -303,7 +304,9 @@ The direct device counter is available separately as **Electrical energy
 
 The integration's diagnostics download includes the most recent successfully
 polled and decoded values with a timestamp under `last_snapshot`. For the
-message sensors, this includes the confirmed active and inactive message IDs.
+message sensors, this includes the message count and raw summary status.
+Confirmed active message IDs are available in the `active_messages` entity
+attribute.
 `last_update_success` indicates whether the most recent coordinator update
 completed successfully.
 

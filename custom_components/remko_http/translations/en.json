@@ -540,11 +540,13 @@
     "message_6001": "DHW demand",
     "message_6002": "Heat pump compressor start",
     "message_6003": "Operating cycle block",
+    "message_6005": "Internal pump run-in time",
     "message_6006": "Operating cycle block",
     "message_6007": "Min. off time",
     "message_6008": "Blocking signal",
     "message_6010": "Heat pump compressor start",
     "message_6012": "Defrost heat pump",
+    "message_6020": "Internal pump run-on time",
     "message_6022": "Min. off time",
     "message_6105": "Defrost heat pump",
     "message_6107": "Standby mode is active",
@@ -813,7 +815,7 @@
     "message_8226": "Falls below min. flow temp",
     "message_8227": "Hygienefunction: Setpoint not reached",
     "message_8229": "2nd heatgenerator active",
-    "message_activated": "{message} ({id}) - active",
-    "message_deactivated": "{message} ({id}) - no longer active"
+    "message_activated": "{message} - active",
+    "message_deactivated": "{message} - no longer active"
   }
 }

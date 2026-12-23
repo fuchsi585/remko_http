@@ -53,6 +53,12 @@ async def async_get_config_entry_diagnostics(
     coordinator: RemkoCoordinator = entry.runtime_data
     snapshot: CoordinatorSnapshot = coordinator.last_snapshot
 
+    snapshot_data = asdict(snapshot) if snapshot is not None else None
+    if snapshot_data is not None:
+        for value in snapshot_data["data"].values():
+            value.pop("active_messages", None)
+            value.pop("inactive_messages", None)
+
     return async_redact_data(
         {
             "entry": entry.as_dict(),
@@ -61,7 +67,7 @@ async def async_get_config_entry_diagnostics(
             "return_diagnostic_ids": (
                 await _async_get_return_diagnostic_ids(coordinator, entry)
             ),
-            "last_snapshot": asdict(snapshot) if snapshot is not None else None,
+            "last_snapshot": snapshot_data,
             "last_update_success": coordinator.last_update_success,
         },
         TO_REDACT,
