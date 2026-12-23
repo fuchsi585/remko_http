@@ -3,7 +3,6 @@
 from unittest.mock import AsyncMock
 
 import pytest
-from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.remko_http.const import CONF_DIAGNOSTIC_IDS
 from custom_components.remko_http.coordinator import RemkoCoordinator
@@ -13,6 +12,7 @@ from custom_components.remko_http.diagnostics import (
 )
 from homeassistant.components.diagnostics import REDACTED
 from homeassistant.core import HomeAssistant
+from tests.ha_test_helpers import MockConfigEntry
 
 
 @pytest.mark.asyncio

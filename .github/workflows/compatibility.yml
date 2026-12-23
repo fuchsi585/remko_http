@@ -20,13 +20,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: 2024.6.0
+          - name: 2024.12.0
             python-version: "3.12"
-            requirements: requirements_test_2024.6.txt
+            requirements: requirements_test_2024.12.txt
+            pytest-config: pytest_ha_2024.12.ini
 
           - name: latest stable
             python-version: "3.14"
             requirements: requirements_test.txt
+            pytest-config: pytest.ini
 
     steps:
       - name: Check out repository
@@ -52,4 +54,4 @@ jobs:
         run: python -m scripts.check_home_assistant_imports
 
       - name: Run complete test suite
-        run: python -m pytest
+        run: python -m pytest -c "${{ matrix.pytest-config }}"

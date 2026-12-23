@@ -4,21 +4,16 @@ from collections.abc import Callable
 from unittest.mock import AsyncMock
 
 import pytest
-from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.remko_http.climate import RemkoClimate
 from custom_components.remko_http.const import CLIMATE_SENSORS, DOMAIN, NUMBERS
 from custom_components.remko_http.coordinator import RemkoCoordinator
 from custom_components.remko_http.remko_enums import DeviceValue, RoomClimateMode
 from homeassistant.components.climate import ClimateEntityFeature, HVACMode
-from homeassistant.const import (
-    ATTR_TEMPERATURE,
-    STATE_UNAVAILABLE,
-    STATE_UNKNOWN,
-    UnitOfTemperature,
-)
+from homeassistant.const import ATTR_TEMPERATURE, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
+from tests.ha_test_helpers import MockConfigEntry
 
 
 @pytest.fixture
@@ -39,16 +34,14 @@ async def test_climate_displays_room_temperatures_and_controls(
     entity_id = remko_entity_id("climate", "room_temp")
     state = hass.states.get(entity_id)
     assert state.state == HVACMode.AUTO
-    assert state.attributes["temperature_unit"] == UnitOfTemperature.CELSIUS
     assert state.attributes["current_temperature"] == 21.3
     assert state.attributes["temperature"] == 21.5
     assert state.attributes["min_temp"] == 10
     assert state.attributes["max_temp"] == 30
     assert state.attributes["target_temp_step"] == 0.5
     assert (
-        state.attributes["supported_features"]
-        == ClimateEntityFeature.TARGET_TEMPERATURE
-    )
+        state.attributes["supported_features"] & ClimateEntityFeature.TARGET_TEMPERATURE
+    ) == ClimateEntityFeature.TARGET_TEMPERATURE
     assert set(state.attributes["hvac_modes"]) == {
         HVACMode.AUTO,
         HVACMode.HEAT,

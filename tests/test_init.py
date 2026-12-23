@@ -4,7 +4,6 @@ from unittest.mock import AsyncMock, patch
 
 from httpx import RequestError
 import pytest
-from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.remko_http import async_migrate_entry, async_unload_entry
 from custom_components.remko_http.const import DOMAIN
@@ -12,6 +11,7 @@ from custom_components.remko_http.coordinator import RemkoCoordinator, get_scan_
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
+from tests.ha_test_helpers import MockConfigEntry
 
 
 @pytest.mark.parametrize(
