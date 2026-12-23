@@ -5,7 +5,6 @@ from dataclasses import replace
 from unittest.mock import AsyncMock
 
 import pytest
-from tests.ha_test_helpers import MockConfigEntry, async_capture_events
 
 from custom_components.remko_http.button import RemkoButtonEntity
 from custom_components.remko_http.const import (
@@ -35,6 +34,7 @@ from homeassistant.const import (
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
+from tests.ha_test_helpers import MockConfigEntry, async_capture_events
 
 
 @pytest.mark.parametrize(

@@ -13,10 +13,12 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from tests.ha_test_helpers import MockConfigEntry
 
+
 @pytest.fixture(autouse=True)
 def enable_custom_integration_for_all_tests(enable_custom_integrations):
     """Aktiviere Custom Integrations für alle Tests."""
-    yield
+    return
+
 
 @pytest.fixture
 def remko_entry(hass: HomeAssistant) -> MockConfigEntry:
