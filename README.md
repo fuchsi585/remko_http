@@ -33,7 +33,7 @@ and their REMKO IDs may differ by model and firmware.
 
 ## Requirements
 
-- Home Assistant 2024.6.0 or newer
+- Home Assistant 2024.12.0 or newer
 - REMKO heat pump with an accessible local HTTP/CGI interface
 - Network connectivity between Home Assistant and the heat pump
 - One heat pump per Home Assistant instance

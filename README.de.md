@@ -33,7 +33,7 @@ Parameter und deren REMKO-IDs können je nach Modell und Firmware abweichen.
 
 ## Voraussetzungen
 
-- Home Assistant 2024.6.0 oder neuer
+- Home Assistant 2024.12.0 oder neuer
 - REMKO Wärmepumpe mit erreichbarer lokaler HTTP-/CGI-Schnittstelle
 - Netzwerkverbindung zwischen Home Assistant und Wärmepumpe
 - Eine Wärmepumpe pro Home-Assistant-Instanz
