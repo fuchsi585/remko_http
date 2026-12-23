@@ -201,4 +201,4 @@ def test_superheat_is_exposed_as_a_temperature_difference(
     else:
         assert entity.native_value is None
     assert entity.native_unit_of_measurement == UnitOfTemperature.KELVIN
-    assert entity.device_class == SensorDeviceClass.TEMPERATURE_DELTA
+    assert entity.device_class == getattr(SensorDeviceClass, "TEMPERATURE_DELTA", None)

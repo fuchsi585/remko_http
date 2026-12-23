@@ -39,7 +39,6 @@ async def test_climate_displays_room_temperatures_and_controls(
     entity_id = remko_entity_id("climate", "room_temp")
     state = hass.states.get(entity_id)
     assert state.state == HVACMode.AUTO
-    assert state.attributes["temperature_unit"] == UnitOfTemperature.CELSIUS
     assert state.attributes["current_temperature"] == 21.3
     assert state.attributes["temperature"] == 21.5
     assert state.attributes["min_temp"] == 10

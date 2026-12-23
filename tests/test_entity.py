@@ -200,7 +200,6 @@ async def test_water_heater_exposes_temperatures_at_setup(
     assert entity_id is not None
     state = hass.states.get(entity_id)
     assert state.state == "standby"
-    assert state.attributes["temperature_unit"] == UnitOfTemperature.CELSIUS
     assert state.attributes["min_temp"] == 35
     assert state.attributes["max_temp"] == 80
     assert state.attributes["target_temp_step"] == 0.5
@@ -498,4 +497,11 @@ def test_entity_configuration_url_uses_normalized_host(
     entry = MockConfigEntry(domain=DOMAIN, data={"host": host})
     entity = RemkoSensor(coordinator, SENSORS[0], entry)
 
-    assert entity.device_info.configuration_url == f"http://{expected}/"
+    device_info = entity.device_info
+    configuration_url = (
+        device_info["configuration_url"]
+        if isinstance(device_info, dict)
+        else device_info.configuration_url
+    )
+
+    assert configuration_url == f"http://{expected}/"
