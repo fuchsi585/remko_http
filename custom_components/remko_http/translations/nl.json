@@ -540,11 +540,13 @@
     "message_6001": "SWW vraag",
     "message_6002": "Warmtepomp compressor start",
     "message_6003": "Schakelspelingsblokkage",
+    "message_6005": "Interne pomp voorlooptijd",
     "message_6006": "Schakelvertragingsblokkage",
     "message_6007": "Min. Standtijd",
     "message_6008": "Blokkeersignaal",
     "message_6010": "Warmte pompcompressor start",
     "message_6012": "Ontdooiïng warmtepomp",
+    "message_6020": "Interne pomp nalooptijd",
     "message_6022": "Min. Standtijd",
     "message_6105": "Ontdooiïng warmtepomp",
     "message_6107": "Vorstbeveiliging actief",
@@ -813,7 +815,7 @@
     "message_8226": "Min. vertrektemp. te laag",
     "message_8227": "Hygiënefunctie : Verwachet temp. Niet bereikt",
     "message_8229": "2. Verwarmingsbron actief",
-    "message_activated": "{message} ({id}) - actief",
-    "message_deactivated": "{message} ({id}) - niet meer actief"
+    "message_activated": "{message} - actief",
+    "message_deactivated": "{message} - niet meer actief"
   }
 }

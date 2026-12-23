@@ -540,11 +540,13 @@
     "message_6001": "WW-Anforderung",
     "message_6002": "Kompressorstart",
     "message_6003": "Schaltspielsperre",
+    "message_6005": "Pumpe intern Vorlaufzeit",
     "message_6006": "Schaltspielsperre",
     "message_6007": "Min. Standzeit",
     "message_6008": "Sperrsignal",
     "message_6010": "Wärmepumpe Kompressorstart",
     "message_6012": "Abtauung Wärmepumpe",
+    "message_6020": "Pumpe intern Nachlaufzeit",
     "message_6022": "Min. Standzeit",
     "message_6105": "Abtauung Wärmepumpe",
     "message_6107": "Standby Modus aktiv",
@@ -813,7 +815,7 @@
     "message_8226": "Min. Vorlauftemp. unterschritten",
     "message_8227": "Hygienefunktion: Sollwert nicht erreicht",
     "message_8229": "2. Wärmeerzeuger aktiv",
-    "message_activated": "{message} ({id}) - aktiv",
-    "message_deactivated": "{message} ({id}) - nicht mehr aktiv"
+    "message_activated": "{message} - aktiv",
+    "message_deactivated": "{message} - nicht mehr aktiv"
   }
 }

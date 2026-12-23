@@ -9,8 +9,8 @@ from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import HOT_WATER_SENSORS, NUMBERS
 from .coordinator import RemkoCoordinator
+from .definitions import HOT_WATER_SENSORS, NUMBERS
 from .entity import RemkoBaseEntity
 from .models import RemkoHotWaterDef
 from .remko_enums import HotWaterReqState
@@ -56,6 +56,8 @@ class RemkoWaterHeater(RemkoBaseEntity[RemkoHotWaterDef], WaterHeaterEntity):
         self._attr_min_temp = self._target_number.min_value
         self._attr_max_temp = self._target_number.max_value
         self._attr_target_temperature_step = self._target_number.step
+        if definition.icon:
+            self._attr_icon = definition.icon
 
     @property
     def extra_state_attributes(self) -> dict[str, int | str | None]:

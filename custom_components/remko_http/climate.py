@@ -21,8 +21,9 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import CLIMATE_SENSORS, DOMAIN, NUMBERS, SELECTORS
+from .const import DOMAIN
 from .coordinator import RemkoCoordinator
+from .definitions import CLIMATE_SENSORS, NUMBERS, SELECTORS
 from .entity import RemkoBaseEntity
 from .models import RemkoClimateDef
 from .remko_enums import RoomClimateMode

@@ -32,17 +32,15 @@ from .const import (
     DOMAIN,
     HTTP_SMT_ID,
     HTTP_TIMEOUT,
-    MESSAGE_SENSORS,
-    READABLE_REGISTERS,
     SLEEP_TIME_AFTER_SET_REQ,
     STORAGE_KEYS,
     STORAGE_VERSION,
-    RemkoDataType,
-    get_register_ids,
 )
+from .definitions import READABLE_REGISTERS, get_register_ids
 from .energy import calculate_energy
+from .messages import MESSAGE_SENSORS
 from .models import RemkoMessageSensorDef, RemkoWritableDef
-from .remko_enums import CoordinatorSnapshot, DeviceValue, ModelType
+from .remko_enums import CoordinatorSnapshot, DeviceValue, ModelType, RemkoDataType
 from .utils import (
     decode,
     encode,

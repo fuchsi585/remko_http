@@ -16,10 +16,10 @@ behavior. Integration code lives in `custom_components/remko_http/`.
   relevant model and firmware before adding or reassigning a register. Verify
   the register ID, data type, signedness, scale, and unit. A mapping for one
   model does not establish support on another.
-- Keep definitions in `const.py` and reuse the types in `models.py`, the enums
-  in `remko_enums.py`, and the codecs in `utils.py`. Use `register_id` for the
-  protocol ID and `key` for the entity. Definitions sharing a register ID must
-  use consistent decoding.
+- Keep entity definitions in `definitions.py` and message definitions in
+  `messages.py`. Reuse the types in `models.py`, the enums in `remko_enums.py`,
+  and the codecs in `utils.py`. Use `register_id` for the protocol ID and `key`
+  for the entity. Definitions sharing a register ID must use consistent decoding.
 - Use `supported_models` to limit entity setup and `register_id_by_model` when
   the same sensor uses different IDs. Polling, decoding, and entity attributes
   must resolve the same ID.
@@ -53,8 +53,9 @@ behavior. Integration code lives in `custom_components/remko_http/`.
 - Rely on Home Assistant's existing validation for action inputs. Add checks
   when data bypasses that validation or when later transformations can make
   previously valid data invalid.
-- Put constants used by multiple modules in `const.py`. Keep constants used by
-  a single module in that module.
+- Put general constants used by multiple modules in `const.py`. Keep constants
+  specific to entity definitions or messages in their corresponding module.
+  Keep constants used by a single module in that module.
 - Write short comments that explain why.
 
 ## Checks and tests
@@ -68,7 +69,7 @@ behavior. Integration code lives in `custom_components/remko_http/`.
   other pure functions directly. For Home Assistant API changes, follow
   `.github/workflows/compatibility.yml` and run
   `python -m scripts.check_home_assistant_imports` with Home Assistant installed.
-  The matrix covers Home Assistant 2024.6.0 with Python 3.12 and latest stable
+  The matrix covers Home Assistant 2024.12.0 with Python 3.12 and latest stable
   with Python 3.14. The regular test workflow uses Python 3.14.
 - Keep the consistency checks for register decoding, entity keys, and
   translations. Fix the underlying mismatch when one fails.

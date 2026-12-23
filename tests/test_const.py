@@ -5,21 +5,23 @@ from collections import defaultdict
 import pytest
 
 from custom_components.remko_http.const import (
-    BUTTONS,
     CONF_HOST,
     CONF_SCAN_INTERVAL,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
+    HTTP_REQ_SERIAL_NUMBER,
+    SLEEP_TIME_AFTER_SET_REQ,
+)
+from custom_components.remko_http.definitions import (
+    BUTTONS,
     ENERGY_SENSORS,
     ENERGY_SENSORS_DEVICE_RAW,
-    HTTP_REQ_SERIAL_NUMBER,
-    MESSAGE_SENSORS,
     NUMBERS,
     SELECTORS,
     SENSORS,
-    SLEEP_TIME_AFTER_SET_REQ,
     get_register_ids,
 )
+from custom_components.remko_http.messages import MESSAGE_SENSORS
 from custom_components.remko_http.remko_enums import (
     CirculationDemandState,
     HeatingCircuitStatus,

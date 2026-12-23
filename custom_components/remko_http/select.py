@@ -7,8 +7,8 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import SELECTORS
 from .coordinator import RemkoCoordinator
+from .definitions import SELECTORS
 from .entity import RemkoBaseEntity
 from .models import RemkoSelectDef
 from .remko_enums import DeviceValue

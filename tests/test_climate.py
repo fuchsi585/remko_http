@@ -6,8 +6,9 @@ from unittest.mock import AsyncMock
 import pytest
 
 from custom_components.remko_http.climate import RemkoClimate
-from custom_components.remko_http.const import CLIMATE_SENSORS, DOMAIN, NUMBERS
+from custom_components.remko_http.const import DOMAIN
 from custom_components.remko_http.coordinator import RemkoCoordinator
+from custom_components.remko_http.definitions import CLIMATE_SENSORS, NUMBERS
 from custom_components.remko_http.remko_enums import DeviceValue, RoomClimateMode
 from homeassistant.components.climate import ClimateEntityFeature, HVACMode
 from homeassistant.const import ATTR_TEMPERATURE, STATE_UNAVAILABLE, STATE_UNKNOWN

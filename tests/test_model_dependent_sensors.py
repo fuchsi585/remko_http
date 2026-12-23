@@ -4,12 +4,12 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from custom_components.remko_http.const import (
+from custom_components.remko_http.coordinator import RemkoCoordinator
+from custom_components.remko_http.definitions import (
     READABLE_REGISTERS,
     SENSORS,
     get_register_ids,
 )
-from custom_components.remko_http.coordinator import RemkoCoordinator
 from custom_components.remko_http.models import RemkoSensorDef
 from custom_components.remko_http.remko_enums import ModelType
 from custom_components.remko_http.sensor import RemkoSensor, async_setup_entry
@@ -73,7 +73,7 @@ async def test_sensor_model_support(
     )
     readable = (*READABLE_REGISTERS, sensor)
     monkeypatch.setattr(
-        "custom_components.remko_http.const.READABLE_REGISTERS", readable
+        "custom_components.remko_http.definitions.READABLE_REGISTERS", readable
     )
     monkeypatch.setattr(
         "custom_components.remko_http.coordinator.READABLE_REGISTERS", readable

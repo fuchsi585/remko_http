@@ -6,7 +6,8 @@ from typing import Any
 from homeassistant.components.logbook import LOGBOOK_ENTRY_NAME, LazyEventPartialState
 from homeassistant.core import HomeAssistant, callback
 
-from .const import DOMAIN, EVENT_MESSAGES_CHANGED
+from .const import DOMAIN
+from .messages import EVENT_MESSAGES_CHANGED
 
 
 @callback

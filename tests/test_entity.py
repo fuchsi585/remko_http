@@ -7,18 +7,18 @@ from unittest.mock import AsyncMock
 import pytest
 
 from custom_components.remko_http.button import RemkoButtonEntity
-from custom_components.remko_http.const import (
+from custom_components.remko_http.const import DOMAIN
+from custom_components.remko_http.coordinator import RemkoCoordinator
+from custom_components.remko_http.definitions import (
     BUTTONS,
-    DOMAIN,
     ENERGY_SENSORS,
-    EVENT_MESSAGES_CHANGED,
     HOT_WATER_SENSORS,
     NUMBERS,
     SELECTORS,
     SENSORS,
 )
-from custom_components.remko_http.coordinator import RemkoCoordinator
 from custom_components.remko_http.entity import RemkoBaseEntity
+from custom_components.remko_http.messages import EVENT_MESSAGES_CHANGED
 from custom_components.remko_http.models import RemkoBaseDef, RemkoSensorDef
 from custom_components.remko_http.number import RemkoNumber
 from custom_components.remko_http.remko_enums import DeviceValue, HotWaterReqState
@@ -100,9 +100,7 @@ async def test_message_changes_share_the_sensor_state_context(
 
     assert len(events) == 1
     assert events[0].data == {
-        "description": (
-            "DHW demand (6001) - active · Heat pump compressor start (6002) - active"
-        )
+        "description": ("DHW demand - active · Heat pump compressor start - active")
     }
     state = hass.states.get(entity_id)
     assert state.state == "2 messages"
@@ -119,8 +117,8 @@ async def test_message_changes_share_the_sensor_state_context(
     assert len(events) == 2
     assert events[1].data == {
         "description": (
-            "DHW demand (6001) - no longer active · "
-            "Heat pump compressor start (6002) - no longer active"
+            "DHW demand - no longer active · "
+            "Heat pump compressor start - no longer active"
         )
     }
     state = hass.states.get(entity_id)
@@ -164,8 +162,7 @@ async def test_message_changes_with_unchanged_count_create_logbook_entry(
     assert len(events) == 1
     assert events[0].data == {
         "description": (
-            "Heat pump compressor start (6002) - active · "
-            "DHW demand (6001) - no longer active"
+            "Heat pump compressor start - active · DHW demand - no longer active"
         )
     }
 

@@ -11,16 +11,13 @@ from httpx import HTTPStatusError, Request, RequestError, Response
 import pytest
 
 from custom_components.remko_http.api import RemkoResponseError
-from custom_components.remko_http.const import (
-    DOMAIN,
-    NUMBERS,
-    OPERATION_MESSAGES,
-    STORAGE_VERSION,
-)
+from custom_components.remko_http.const import DOMAIN, STORAGE_VERSION
 from custom_components.remko_http.coordinator import (
     RemkoCoordinator,
     UpdateFailedUnreachable,
 )
+from custom_components.remko_http.definitions import NUMBERS
+from custom_components.remko_http.messages import OPERATION_MESSAGES
 from custom_components.remko_http.remko_enums import (
     CoordinatorSnapshot,
     DeviceValue,
@@ -294,6 +291,14 @@ async def test_poll_releases_lock_on_update_failure(
             (6001,),
             (6002,),
             id="partial-response-with-active-and-inactive-messages",
+        ),
+        pytest.param(
+            "01",
+            {6005: "6B2534A200001775", 6020: "6B2534CA00001784"},
+            2,
+            (6005, 6020),
+            (),
+            id="smt-4-24-pump-operation-messages",
         ),
         pytest.param(
             "01",

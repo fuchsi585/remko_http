@@ -540,11 +540,13 @@
     "message_6001": "Příprava teplé vody",
     "message_6002": "Tepelné čerpadlo, start kompresoru",
     "message_6003": "Min. životnost",
+    "message_6005": "Doba předstihu interního čerpadla",
     "message_6006": "Blokování přepínání",
     "message_6007": "Min. životnost",
     "message_6008": "Blokovací signál",
     "message_6010": "Tepelné čerpadlo, start kompresoru",
     "message_6012": "Odtávání - tepelné čerpadlo",
+    "message_6020": "Následná doba interního čerpadla",
     "message_6022": "Min. životnost",
     "message_6105": "Odtávání - tepelné čerpadlo",
     "message_6107": "Pohotovostní režim aktivní",
@@ -813,7 +815,7 @@
     "message_8226": "Minimální teplota v náběhu nedosažena",
     "message_8227": "Hygienická funkce: Požadovaná hodnota není dosažena",
     "message_8229": "2. Aktivní zdroj tepla",
-    "message_activated": "{message} ({id}) - aktivní",
-    "message_deactivated": "{message} ({id}) - již není aktivní"
+    "message_activated": "{message} - aktivní",
+    "message_deactivated": "{message} - již není aktivní"
   }
 }

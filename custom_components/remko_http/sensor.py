@@ -7,16 +7,11 @@ from homeassistant.core import Context, HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.translation import async_get_translations
 
-from .const import (
-    DOMAIN,
-    ENERGY_SENSORS,
-    ENERGY_SENSORS_DEVICE_RAW,
-    EVENT_MESSAGES_CHANGED,
-    MESSAGE_SENSORS,
-    SENSORS,
-)
+from .const import DOMAIN
 from .coordinator import RemkoCoordinator
+from .definitions import ENERGY_SENSORS, ENERGY_SENSORS_DEVICE_RAW, SENSORS
 from .entity import RemkoBaseEntity
+from .messages import EVENT_MESSAGES_CHANGED, MESSAGE_SENSORS
 from .models import RemkoMessageSensorDef, RemkoSensorDef
 from .remko_enums import DeviceValue
 
@@ -204,6 +199,5 @@ class RemkoSensor(RemkoBaseEntity[RemkoSensorDef], SensorEntity):
         key = "message_activated" if active else "message_deactivated"
 
         return self._translations[f"component.{DOMAIN}.common.{key}"].format(
-            id=register_id,
             message=self._translate_message(register_id),
         )

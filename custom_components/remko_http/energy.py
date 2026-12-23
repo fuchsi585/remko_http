@@ -4,7 +4,8 @@ from dataclasses import replace
 from datetime import datetime, timedelta
 import logging
 
-from .const import ENERGY_SENSORS, MAX_DIFF_TIME_ENERGY_FACTOR
+from .const import MAX_DIFF_TIME_ENERGY_FACTOR
+from .definitions import ENERGY_SENSORS
 from .remko_enums import CoordinatorSnapshot, DeviceValue
 
 _LOGGER = logging.getLogger(__name__)

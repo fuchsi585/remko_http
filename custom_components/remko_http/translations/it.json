@@ -540,11 +540,13 @@
     "message_6001": "Operazioni preliminari DHW",
     "message_6002": "Start compressore pompa di calore",
     "message_6003": "Blocco ciclo di operazioni",
+    "message_6005": "Tempo di mandata pompa interna",
     "message_6006": "Blocco ciclo di operazioni",
     "message_6007": "Durata di funzionamento min.",
     "message_6008": "Blocco società elettrica",
     "message_6010": "Start compressore pompa di calore",
     "message_6012": "Sbrinamento",
+    "message_6020": "Disatt. ritardata pompa interna",
     "message_6022": "Durata di funzionamento min.",
     "message_6105": "Sbrinamento",
     "message_6107": "Standby",
@@ -813,7 +815,7 @@
     "message_8226": "Punto di rugiada superato",
     "message_8227": "Setpoint antilegionella non raggiunto",
     "message_8229": "Gen. Cal. Ausiliario attivo",
-    "message_activated": "{message} ({id}) - attivo",
-    "message_deactivated": "{message} ({id}) - non più attivo"
+    "message_activated": "{message} - attivo",
+    "message_deactivated": "{message} - non più attivo"
   }
 }

@@ -8,17 +8,17 @@ from typing import Any
 import pytest
 
 from custom_components.remko_http.climate import ROOM_MODE_TO_HVAC_MODE
-from custom_components.remko_http.const import (
+from custom_components.remko_http.definitions import (
     BUTTONS,
     CLIMATE_SENSORS,
     ENERGY_SENSORS,
     ENERGY_SENSORS_DEVICE_RAW,
     HOT_WATER_SENSORS,
-    MESSAGE_SENSORS,
     NUMBERS,
     SELECTORS,
     SENSORS,
 )
+from custom_components.remko_http.messages import MESSAGE_SENSORS
 from custom_components.remko_http.remko_enums import HeatPumpSubStatus, HotWaterReqState
 
 INTEGRATION_DIR = Path(__file__).parents[1] / "custom_components" / "remko_http"

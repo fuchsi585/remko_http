@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock
 from httpx import RequestError
 import pytest
 
-from custom_components.remko_http.const import BUTTONS
+from custom_components.remko_http.definitions import BUTTONS
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from tests.ha_test_helpers import MockConfigEntry
