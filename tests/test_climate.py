@@ -10,12 +10,7 @@ from custom_components.remko_http.const import CLIMATE_SENSORS, DOMAIN, NUMBERS
 from custom_components.remko_http.coordinator import RemkoCoordinator
 from custom_components.remko_http.remko_enums import DeviceValue, RoomClimateMode
 from homeassistant.components.climate import ClimateEntityFeature, HVACMode
-from homeassistant.const import (
-    ATTR_TEMPERATURE,
-    STATE_UNAVAILABLE,
-    STATE_UNKNOWN,
-    UnitOfTemperature,
-)
+from homeassistant.const import ATTR_TEMPERATURE, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from tests.ha_test_helpers import MockConfigEntry
@@ -45,8 +40,7 @@ async def test_climate_displays_room_temperatures_and_controls(
     assert state.attributes["max_temp"] == 30
     assert state.attributes["target_temp_step"] == 0.5
     assert (
-        state.attributes["supported_features"]
-        & ClimateEntityFeature.TARGET_TEMPERATURE
+        state.attributes["supported_features"] & ClimateEntityFeature.TARGET_TEMPERATURE
     ) == ClimateEntityFeature.TARGET_TEMPERATURE
     assert set(state.attributes["hvac_modes"]) == {
         HVACMode.AUTO,

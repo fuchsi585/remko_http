@@ -30,7 +30,6 @@ from homeassistant.const import (
     EVENT_LOGBOOK_ENTRY,
     STATE_UNAVAILABLE,
     STATE_UNKNOWN,
-    UnitOfTemperature,
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
