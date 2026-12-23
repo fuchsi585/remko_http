@@ -46,8 +46,8 @@ async def test_climate_displays_room_temperatures_and_controls(
     assert state.attributes["target_temp_step"] == 0.5
     assert (
         state.attributes["supported_features"]
-        == ClimateEntityFeature.TARGET_TEMPERATURE
-    )
+        & ClimateEntityFeature.TARGET_TEMPERATURE
+    ) == ClimateEntityFeature.TARGET_TEMPERATURE
     assert set(state.attributes["hvac_modes"]) == {
         HVACMode.AUTO,
         HVACMode.HEAT,

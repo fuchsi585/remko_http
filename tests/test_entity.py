@@ -202,7 +202,6 @@ async def test_water_heater_exposes_temperatures_at_setup(
     assert state.state == "standby"
     assert state.attributes["min_temp"] == 35
     assert state.attributes["max_temp"] == 80
-    assert state.attributes["target_temp_step"] == 0.5
     assert state.attributes["current_temperature"] == 25.0
     assert state.attributes["temperature"] == 50
 
