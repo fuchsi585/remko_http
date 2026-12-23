@@ -3,7 +3,6 @@
 from unittest.mock import AsyncMock
 
 import pytest
-from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.remko_http.const import (
     READABLE_REGISTERS,
@@ -17,6 +16,7 @@ from custom_components.remko_http.sensor import RemkoSensor, async_setup_entry
 from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.const import UnitOfTemperature
 from homeassistant.core import HomeAssistant
+from tests.ha_test_helpers import MockConfigEntry
 
 
 @pytest.mark.parametrize(

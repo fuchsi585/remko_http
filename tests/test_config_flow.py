@@ -4,7 +4,6 @@ from unittest.mock import AsyncMock, Mock
 
 from httpx import Request, RequestError, Response
 import pytest
-from pytest_homeassistant.common import MockConfigEntry
 import voluptuous as vol
 
 from custom_components.remko_http.config_flow import RemkoHeatPumpConfigFlow
@@ -14,6 +13,7 @@ from homeassistant.config_entries import SOURCE_USER, ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
+from tests.ha_test_helpers import MockConfigEntry
 
 HOST = "192.0.2.1"
 NEW_HOST = "192.0.2.2"

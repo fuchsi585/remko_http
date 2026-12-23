@@ -7,11 +7,11 @@ from unittest.mock import AsyncMock
 
 from httpx import RequestError
 import pytest
-from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.remko_http.const import BUTTONS
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from tests.ha_test_helpers import MockConfigEntry
 
 
 @pytest.mark.parametrize(

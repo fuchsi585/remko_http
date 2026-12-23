@@ -9,7 +9,6 @@ from unittest.mock import AsyncMock, MagicMock
 from freezegun.api import FrozenDateTimeFactory
 from httpx import HTTPStatusError, Request, RequestError, Response
 import pytest
-from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.remko_http.api import RemkoResponseError
 from custom_components.remko_http.const import (
@@ -31,6 +30,7 @@ from custom_components.remko_http.remko_enums import (
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
 from homeassistant.helpers.update_coordinator import UpdateFailed
+from tests.ha_test_helpers import MockConfigEntry
 
 STORAGE_KEY = f"{DOMAIN}.energy_values"
 

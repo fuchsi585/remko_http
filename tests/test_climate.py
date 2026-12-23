@@ -4,7 +4,6 @@ from collections.abc import Callable
 from unittest.mock import AsyncMock
 
 import pytest
-from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.remko_http.climate import RemkoClimate
 from custom_components.remko_http.const import CLIMATE_SENSORS, DOMAIN, NUMBERS
@@ -19,6 +18,7 @@ from homeassistant.const import (
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
+from tests.ha_test_helpers import MockConfigEntry
 
 
 @pytest.fixture
