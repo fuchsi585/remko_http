@@ -95,6 +95,6 @@ class RemkoBaseEntity[DefinitionT: RemkoBaseDef](CoordinatorEntity[RemkoCoordina
         value = data.get(self._read_key)
 
         return {
-            "REMKO-Datenpunkt-ID": str(register_id),
-            "Rohwert": value.raw_value if value is not None else None,
+            "register_id": str(register_id),  # REMKO-Datenpunkt-ID
+            "raw_value": value.raw_value if value is not None else None,
         }

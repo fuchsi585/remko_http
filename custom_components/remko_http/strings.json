@@ -87,92 +87,358 @@
   "entity": {
     "button": {
       "action_heat_warm_water": {
-        "name": "1 x DHW heating"
+        "name": "1 x DHW heating",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       }
     },
     "sensor": {
       "cold_hotter_state": {
-        "name": "Warmer / cooler"
+        "name": "Warmer / cooler",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "water_temp_req": {
-        "name": "Hot water target temperature"
+        "name": "Hot water target temperature",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "water_temp": {
-        "name": "Hot water temperature"
+        "name": "Hot water temperature",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "heating_req_temp": {
-        "name": "Heating water target temperature"
+        "name": "Heating water target temperature",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "mixed_return_temp": {
-        "name": "Hydraulics: Mixed return temperature"
+        "name": "Hydraulics: Mixed return temperature",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "mixed_flow_temp": {
-        "name": "Hydraulics: Mixed flow temperature"
+        "name": "Hydraulics: Mixed flow temperature",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "heating_actual_temp": {
-        "name": "Heating water temperature"
+        "name": "Heating water temperature",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "circulation_temp": {
-        "name": "DHW: Circulation temperature"
+        "name": "DHW: Circulation temperature",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "out_temp": {
-        "name": "Outdoor temperature"
+        "name": "Outdoor temperature",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "mixed_temp": {
-        "name": "Mixed outdoor temperature"
+        "name": "Mixed outdoor temperature",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "room_temp_req": {
-        "name": "Room target temperature"
+        "name": "Room target temperature",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "room_temp_act": {
-        "name": "Room temperature"
+        "name": "Room temperature",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "room_humidity": {
-        "name": "Room humidity"
+        "name": "Room humidity",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "power": {
-        "name": "Power"
+        "name": "Power",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "power_input": {
-        "name": "Power input (5579)"
+        "name": "Power input (5579)",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "power_thermal": {
-        "name": "Thermal power"
+        "name": "Thermal power",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "energy_electrical_raw": {
-        "name": "Electrical energy (Device)"
+        "name": "Electrical energy (Device)",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "energy_electrical": {
-        "name": "Calculated energy"
+        "name": "Calculated energy",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
-      "energy_electrical_hour": {"name": "Electrical energy (hour)"},
-      "energy_electrical_day": {"name": "Electrical energy (day)"},
-      "energy_electrical_week": {"name": "Electrical energy (week)"},
-      "energy_electrical_month": {"name": "Electrical energy (month)"},
-      "energy_electrical_year": {"name": "Electrical energy (year)"},
+      "energy_electrical_hour": {
+        "name": "Electrical energy (hour)",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
+      },
+      "energy_electrical_day": {
+        "name": "Electrical energy (day)",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
+      },
+      "energy_electrical_week": {
+        "name": "Electrical energy (week)",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
+      },
+      "energy_electrical_month": {
+        "name": "Electrical energy (month)",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
+      },
+      "energy_electrical_year": {
+        "name": "Electrical energy (year)",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
+      },
       "energy_electrical_hour_temporary": {
-        "name": "Electrical energy (hour, temporary)"
+        "name": "Electrical energy (hour, temporary)",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "energy_electrical_day_temporary": {
-        "name": "Electrical energy (day, temporary)"
+        "name": "Electrical energy (day, temporary)",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "energy_electrical_hour_average": {
-        "name": "Average electrical energy (hour)"
+        "name": "Average electrical energy (hour)",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "energy_electrical_day_average": {
-        "name": "Average electrical energy (day)"
+        "name": "Average electrical energy (day)",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "heat_pump_meter_pulse_count": {
-        "name": "Meter pulse count"
+        "name": "Meter pulse count",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "heat_pump_meter_constant_code": {
-        "name": "Meter pulse configuration (code)"
+        "name": "Meter pulse configuration (code)",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "compressor_starts": {
-        "name": "Compressor starts"
+        "name": "Compressor starts",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "runtime_hours": {
-        "name": "Runtime"
+        "name": "Runtime",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "operation_messages": {
         "name": "Operation messages",
@@ -180,6 +446,17 @@
           "no_operation_messages": "No messages",
           "operation_message": "message",
           "operation_messages": "messages"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          },
+          "active_messages": {
+            "name": "Active messages"
+          }
         }
       },
       "warning_messages": {
@@ -188,6 +465,17 @@
           "no_warning_messages": "No warnings",
           "warning_message": "warning",
           "warning_messages": "warnings"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          },
+          "active_messages": {
+            "name": "Active messages"
+          }
         }
       },
       "error_messages": {
@@ -196,6 +484,17 @@
           "no_error_messages": "No errors",
           "error_message": "error",
           "error_messages": "errors"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          },
+          "active_messages": {
+            "name": "Active messages"
+          }
         }
       },
       "fan_state": {
@@ -203,10 +502,26 @@
         "state": {
           "off": "Off",
           "on": "On"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
         }
       },
       "pump_speed": {
-        "name": "Pump speed (heating circuit)"
+        "name": "Pump speed (heating circuit)",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "operating_status": {
         "name": "Current operating mode",
@@ -223,6 +538,14 @@
           "standby": "Standby",
           "frost_protection": "Frost Protection",
           "ready": "Ready"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
         }
       },
       "hot_water_req_state": {
@@ -230,6 +553,14 @@
         "state": {
           "active": "Active",
           "standby": "Standby"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
         }
       },
       "circulation_pump_state": {
@@ -237,6 +568,14 @@
         "state": {
           "off": "Off",
           "on": "On"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
         }
       },
       "room_climate_mode": {
@@ -246,26 +585,66 @@
           "heating": "Heating",
           "standby": "Standby",
           "cooling": "Cooling"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
         }
       },
       "hot_water_target_temperature": {
-        "name": "DHW: Tank target temp."
+        "name": "DHW: Tank target temp.",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "hot_water_diverter_valve": {
         "name": "DHW: Switch valve",
         "state": {
           "off": "Off",
           "on": "On"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
         }
       },
       "hot_water_energy": {
-        "name": "DHW: Heating energy"
+        "name": "DHW: Heating energy",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "hot_water_hygiene_function": {
         "name": "DHW: hygiene function",
         "state": {
           "active": "Active",
           "standby": "Standby"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
         }
       },
       "hot_water_circulation_demand": {
@@ -274,10 +653,26 @@
           "standby": "Standby",
           "active": "Active",
           "blocked": "Blocked"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
         }
       },
       "hot_water_circulation_target_temperature": {
-        "name": "DHW: Circulation target temp."
+        "name": "DHW: Circulation target temp.",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "hydraulics_demand": {
         "name": "Hydraulics: Requirement",
@@ -286,31 +681,95 @@
           "heating": "Heating",
           "standby": "Standby",
           "cooling": "Cooling"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
         }
       },
       "hydraulics_thermal_power": {
-        "name": "Hydraulics: Thermal output"
+        "name": "Hydraulics: Thermal output",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "hydraulics_target_flow_rate": {
-        "name": "Hydraulics: Target volume flow"
+        "name": "Hydraulics: Target volume flow",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "hydraulics_actual_flow_rate": {
-        "name": "Hydraulics: Actual flow rate"
+        "name": "Hydraulics: Actual flow rate",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "hydraulics_actual_flow_rate_mixed": {
-        "name": "Hydraulics: Mixed actual flow rate"
+        "name": "Hydraulics: Mixed actual flow rate",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "hydraulics_pump_speed": {
-        "name": "Hydraulics: Pump speed rel."
+        "name": "Hydraulics: Pump speed rel.",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "bypass_position": {
-        "name": "Hydraulics: Bypass valve position"
+        "name": "Hydraulics: Bypass valve position",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "hydraulics_cooling_diverter_valve": {
         "name": "Hydraulics: Switch valve cooling",
         "state": {
           "off": "Off",
           "on": "On"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
         }
       },
       "heat_pump_status": {
@@ -322,6 +781,14 @@
           "lockout_time": "Lockout time",
           "locked": "Locked",
           "disabled": "Disabled"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
         }
       },
       "heat_pump_sub_status": {
@@ -340,16 +807,40 @@
           "manual": "Manual",
           "start": "Start",
           "evu_block": "Utility lockout"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
         }
       },
       "heat_pump_lockout_time": {
-        "name": "HP: Remaining blocking time"
+        "name": "HP: Remaining blocking time",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "heat_pump_defrost_status": {
         "name": "HP: Defrost status",
         "state": {
           "off": "Off",
           "on": "On"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
         }
       },
       "heat_pump_compressor_status": {
@@ -357,6 +848,14 @@
         "state": {
           "off": "Off",
           "on": "On"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
         }
       },
       "heat_pump_error_status": {
@@ -364,6 +863,14 @@
         "state": {
           "off": "Off",
           "on": "On"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
         }
       },
       "heat_pump_enable_signal": {
@@ -371,6 +878,14 @@
         "state": {
           "off": "Off",
           "on": "On"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
         }
       },
       "heat_pump_compressor_lock": {
@@ -378,6 +893,14 @@
         "state": {
           "off": "Off",
           "on": "On"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
         }
       },
       "heat_pump_mode": {
@@ -385,6 +908,14 @@
         "state": {
           "cooling": "Cooling",
           "heating": "Heating"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
         }
       },
       "heat_pump_lock_signal": {
@@ -392,28 +923,84 @@
         "state": {
           "blocked": "Blocked",
           "released": "Released"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
         }
       },
       "heat_pump_compressor_frequency": {
-        "name": "HP: Compressor frequency"
+        "name": "HP: Compressor frequency",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "heat_pump_current": {
-        "name": "HP: Current draw"
+        "name": "HP: Current draw",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "auxiliary_heat_generator_mains_voltage": {
-        "name": "Auxiliary heat generator: Mains voltage"
+        "name": "Auxiliary heat generator: Mains voltage",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "heat_pump_hot_gas_temperature": {
-        "name": "HP: Discharge pipe temp."
+        "name": "HP: Discharge pipe temp.",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "heat_pump_runtime_minutes": {
-        "name": "HP: Runtime (minutes)"
+        "name": "HP: Runtime (minutes)",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "heat_pump_four_way_valve": {
         "name": "HP: 4-way valve",
         "state": {
           "off": "Off",
           "on": "On"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
         }
       },
       "heating_circuit_unmixed_operating_mode": {
@@ -423,16 +1010,48 @@
           "heating": "Heating",
           "standby": "Standby",
           "cooling": "Cooling"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
         }
       },
       "heating_circuit_unmixed_target_temperature": {
-        "name": "Unmixed HC: Target temperature"
+        "name": "Unmixed HC: Target temperature",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "heating_circuit_unmixed_actual_temperature": {
-        "name": "Unmixed HC: Actual temperature"
+        "name": "Unmixed HC: Actual temperature",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "heating_circuit_unmixed_dew_point": {
-        "name": "Unmixed HC: Dew point"
+        "name": "Unmixed HC: Dew point",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "heating_circuit_unmixed_status": {
         "name": "Unmixed HC: Status",
@@ -442,57 +1061,193 @@
           "standby": "Standby",
           "eco": "Eco",
           "protection": "Protection"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
         }
       },
       "heating_circuit_unmixed_setpoint_adjustment": {
-        "name": "Unmixed HC: Setpoint adjustment"
+        "name": "Unmixed HC: Setpoint adjustment",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "hydraulics_heating_energy": {
-        "name": "Hydraulics: Heating energy"
+        "name": "Hydraulics: Heating energy",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "hydraulics_cooling_energy": {
-        "name": "Hydraulics: Cooling energy"
+        "name": "Hydraulics: Cooling energy",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "heat_pump_refrigerant_temperature": {
-        "name": "HP: Refrigerant temperature"
+        "name": "HP: Refrigerant temperature",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "heat_pump_register_temperature": {
-        "name": "HP: Register temperature"
+        "name": "HP: Register temperature",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "heat_pump_expansion_valve_opening": {
-        "name": "HP: Opening expansion valve"
+        "name": "HP: Opening expansion valve",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "heat_pump_outdoor_unit_air_temp": {
-        "name": "HP: Outdoor unit air temperature"
+        "name": "HP: Outdoor unit air temperature",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "heat_pump_suction_gas_temp": {
-        "name": "HP: Suction gas temperature"
+        "name": "HP: Suction gas temperature",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "heat_pump_evaporation_temp": {
-        "name": "HP: Evaporating temperature"
+        "name": "HP: Evaporating temperature",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "heat_pump_condensation_temp": {
-        "name": "HP: Condensing temperature"
+        "name": "HP: Condensing temperature",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "heat_pump_superheat": {
-        "name": "HP: Superheat"
+        "name": "HP: Superheat",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "heat_pump_superheat_target": {
-        "name": "HP: Superheat setpoint"
+        "name": "HP: Superheat setpoint",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "heat_pump_evaporation_pressure": {
-        "name": "HP: Evaporating pressure"
+        "name": "HP: Evaporating pressure",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "heat_pump_condensation_pressure": {
-        "name": "HP: Condensing pressure"
+        "name": "HP: Condensing pressure",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       }
     },
     "number": {
       "set_cold_hotter": {
-        "name": "Warmer / cooler"
+        "name": "Warmer / cooler",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       },
       "set_water_temp_req": {
-        "name": "Hot water target temperature"
+        "name": "Hot water target temperature",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
+        }
       }
     },
     "select": {
@@ -503,6 +1258,14 @@
           "heating": "Heating",
           "standby": "Standby",
           "cooling": "Cooling"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO register"
+          },
+          "raw_value": {
+            "name": "Raw value"
+          }
         }
       }
     },

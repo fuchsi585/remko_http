@@ -52,6 +52,42 @@ def test_translation_keys_match_strings(language: str) -> None:
     assert _leaf_keys(translation) == _leaf_keys(source)
 
 
+@pytest.mark.parametrize("language", ["strings", *LANGUAGES])
+def test_extra_state_attribute_translations(language: str) -> None:
+    """Prüfe die Attributnamen aller REMKO-Entitäten je Sprache."""
+    path = (
+        INTEGRATION_DIR / "strings.json"
+        if language == "strings"
+        else INTEGRATION_DIR / "translations" / f"{language}.json"
+    )
+    labels = {
+        "strings": ("REMKO register", "Raw value", "Active messages"),
+        "en": ("REMKO register", "Raw value", "Active messages"),
+        "de": ("REMKO-Register", "Rohwert", "Aktive Meldungen"),
+        "cs": ("Registr REMKO", "Surová hodnota", "Aktivní zprávy"),
+        "fr": ("Registre REMKO", "Valeur brute", "Messages actifs"),
+        "it": ("Registro REMKO", "Valore grezzo", "Messaggi attivi"),
+        "nl": ("REMKO-register", "Ruwe waarde", "Actieve meldingen"),
+    }
+    register, raw, active = labels[language]
+    entities = _load_json(path)["entity"]
+    message_keys = {definition.key for definition in MESSAGE_SENSORS}
+
+    for domain in ("button", "sensor", "number", "select"):
+        for key, entity in entities[domain].items():
+            expected = {"register_id": register, "raw_value": raw}
+            if domain == "sensor" and key in message_keys:
+                expected["active_messages"] = active
+            attributes = entity.get("state_attributes", {})
+            for attribute, name in expected.items():
+                assert attributes.get(attribute, {}).get("name") == name, (
+                    language,
+                    domain,
+                    key,
+                    attribute,
+                )
+
+
 @pytest.mark.parametrize("language", LANGUAGES)
 @pytest.mark.parametrize(
     ("section", "key"),

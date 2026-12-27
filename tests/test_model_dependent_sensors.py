@@ -166,8 +166,8 @@ async def test_model_specific_return_temperature(
     entity = entities_by_key["mixed_return_temp"]
     assert entity.native_value == pytest.approx(expected_temperature)
     assert entity.extra_state_attributes == {
-        "REMKO-Datenpunkt-ID": str(expected_id),
-        "Rohwert": expected_raw,
+        "register_id": str(expected_id),
+        "raw_value": expected_raw,
     }
     # Resolving one model must not mutate the shared definition's default.
     assert entity._definition.register_id == 5476

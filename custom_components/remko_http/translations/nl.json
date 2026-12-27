@@ -87,92 +87,358 @@
   "entity": {
     "button": {
       "action_heat_warm_water": {
-        "name": "Warm water eenmalig opwarmen"
+        "name": "Warm water eenmalig opwarmen",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       }
     },
     "sensor": {
       "cold_hotter_state": {
-        "name": "Kouder / Warmer"
+        "name": "Kouder / Warmer",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "water_temp_req": {
-        "name": "Gewenste warmwatertemperatuur"
+        "name": "Gewenste warmwatertemperatuur",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "water_temp": {
-        "name": "Warmwatertemperatuur"
+        "name": "Warmwatertemperatuur",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "heating_req_temp": {
-        "name": "Gewenste temperatuur van het verwarmingswater"
+        "name": "Gewenste temperatuur van het verwarmingswater",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "heating_actual_temp": {
-        "name": "Temperatuur van het verwarmingswater"
+        "name": "Temperatuur van het verwarmingswater",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "mixed_return_temp": {
-        "name": "Hydrauliek: gemengde retourtemperatuur"
+        "name": "Hydrauliek: gemengde retourtemperatuur",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "mixed_flow_temp": {
-        "name": "Hydrauliek: gemengde aanvoertemperatuur"
+        "name": "Hydrauliek: gemengde aanvoertemperatuur",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "circulation_temp": {
-        "name": "SWW: circulatietemperatuur"
+        "name": "SWW: circulatietemperatuur",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "out_temp": {
-        "name": "Buitentemperatuur"
+        "name": "Buitentemperatuur",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "mixed_temp": {
-        "name": "Gemengde buitentemperatuur"
+        "name": "Gemengde buitentemperatuur",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "room_temp_req": {
-        "name": "Gewenste kamertemperatuur"
+        "name": "Gewenste kamertemperatuur",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "room_temp_act": {
-        "name": "Kamertemperatuur"
+        "name": "Kamertemperatuur",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "room_humidity": {
-        "name": "Luchtvochtigheid in de kamer"
+        "name": "Luchtvochtigheid in de kamer",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "power": {
-        "name": "Elektrisch vermogen"
+        "name": "Elektrisch vermogen",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "power_input": {
-        "name": "Opgenomen vermogen (5579)"
+        "name": "Opgenomen vermogen (5579)",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "power_thermal": {
-        "name": "Thermisch vermogen"
+        "name": "Thermisch vermogen",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "energy_electrical_raw": {
-        "name": "Elektrische energie (apparaat)"
+        "name": "Elektrische energie (apparaat)",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "energy_electrical": {
-        "name": "Berekende elektrische energie"
+        "name": "Berekende elektrische energie",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
-      "energy_electrical_hour": {"name": "Elektrische energie (uur)"},
-      "energy_electrical_day": {"name": "Elektrische energie (dag)"},
-      "energy_electrical_week": {"name": "Elektrische energie (week)"},
-      "energy_electrical_month": {"name": "Elektrische energie (maand)"},
-      "energy_electrical_year": {"name": "Elektrische energie (jaar)"},
+      "energy_electrical_hour": {
+        "name": "Elektrische energie (uur)",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
+      },
+      "energy_electrical_day": {
+        "name": "Elektrische energie (dag)",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
+      },
+      "energy_electrical_week": {
+        "name": "Elektrische energie (week)",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
+      },
+      "energy_electrical_month": {
+        "name": "Elektrische energie (maand)",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
+      },
+      "energy_electrical_year": {
+        "name": "Elektrische energie (jaar)",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
+      },
       "energy_electrical_hour_temporary": {
-        "name": "Elektrische energie (uur, tijdelijk)"
+        "name": "Elektrische energie (uur, tijdelijk)",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "energy_electrical_day_temporary": {
-        "name": "Elektrische energie (dag, tijdelijk)"
+        "name": "Elektrische energie (dag, tijdelijk)",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "energy_electrical_hour_average": {
-        "name": "Gemiddelde elektrische energie (uur)"
+        "name": "Gemiddelde elektrische energie (uur)",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "energy_electrical_day_average": {
-        "name": "Gemiddelde elektrische energie (dag)"
+        "name": "Gemiddelde elektrische energie (dag)",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "heat_pump_meter_pulse_count": {
-        "name": "Aantal meterimpulsen"
+        "name": "Aantal meterimpulsen",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "heat_pump_meter_constant_code": {
-        "name": "Meterconstante (code)"
+        "name": "Meterconstante (code)",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "compressor_starts": {
-        "name": "Compressorstarts"
+        "name": "Compressorstarts",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "runtime_hours": {
-        "name": "Draaitijd (uren)"
+        "name": "Draaitijd (uren)",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "operation_messages": {
         "name": "Bedrijfsmeldingen",
@@ -180,6 +446,17 @@
           "no_operation_messages": "Geen meldingen",
           "operation_message": "melding",
           "operation_messages": "meldingen"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          },
+          "active_messages": {
+            "name": "Actieve meldingen"
+          }
         }
       },
       "warning_messages": {
@@ -188,6 +465,17 @@
           "no_warning_messages": "Geen waarschuwingen",
           "warning_message": "waarschuwing",
           "warning_messages": "waarschuwingen"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          },
+          "active_messages": {
+            "name": "Actieve meldingen"
+          }
         }
       },
       "error_messages": {
@@ -196,6 +484,17 @@
           "no_error_messages": "Geen fouten",
           "error_message": "fout",
           "error_messages": "fouten"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          },
+          "active_messages": {
+            "name": "Actieve meldingen"
+          }
         }
       },
       "fan_state": {
@@ -203,10 +502,26 @@
         "state": {
           "off": "Uit",
           "on": "Aan"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
         }
       },
       "pump_speed": {
-        "name": "Pomptoerental (verwarmingscircuit)"
+        "name": "Pomptoerental (verwarmingscircuit)",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "operating_status": {
         "name": "Actuele bedrijfsmodus",
@@ -223,6 +538,14 @@
           "standby": "Stand-by",
           "frost_protection": "Vorstbeveiliging",
           "ready": "Gereed"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
         }
       },
       "hot_water_req_state": {
@@ -230,6 +553,14 @@
         "state": {
           "active": "Actief",
           "standby": "Stand-by"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
         }
       },
       "circulation_pump_state": {
@@ -237,6 +568,14 @@
         "state": {
           "off": "Uit",
           "on": "Aan"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
         }
       },
       "room_climate_mode": {
@@ -246,26 +585,66 @@
           "heating": "Verwarmen",
           "standby": "Stand-by",
           "cooling": "Koelen"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
         }
       },
       "hot_water_target_temperature": {
-        "name": "SWW: gewenste boilertemperatuur"
+        "name": "SWW: gewenste boilertemperatuur",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "hot_water_diverter_valve": {
         "name": "SWW: omschakelventiel",
         "state": {
           "off": "Uit",
           "on": "Aan"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
         }
       },
       "hot_water_energy": {
-        "name": "SWW: energie voor warm water"
+        "name": "SWW: energie voor warm water",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "hot_water_hygiene_function": {
         "name": "SWW: hygiënefunctie",
         "state": {
           "active": "Actief",
           "standby": "Stand-by"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
         }
       },
       "hot_water_circulation_demand": {
@@ -274,10 +653,26 @@
           "standby": "Stand-by",
           "active": "Actief",
           "blocked": "Geblokkeerd"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
         }
       },
       "hot_water_circulation_target_temperature": {
-        "name": "SWW: gewenste circulatietemperatuur"
+        "name": "SWW: gewenste circulatietemperatuur",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "hydraulics_demand": {
         "name": "Hydrauliek: vraag",
@@ -286,31 +681,95 @@
           "heating": "Verwarmen",
           "standby": "Stand-by",
           "cooling": "Koelen"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
         }
       },
       "hydraulics_thermal_power": {
-        "name": "Hydrauliek: thermisch vermogen"
+        "name": "Hydrauliek: thermisch vermogen",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "hydraulics_target_flow_rate": {
-        "name": "Hydrauliek: gewenst debiet"
+        "name": "Hydrauliek: gewenst debiet",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "hydraulics_actual_flow_rate": {
-        "name": "Hydrauliek: actueel debiet"
+        "name": "Hydrauliek: actueel debiet",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "hydraulics_actual_flow_rate_mixed": {
-        "name": "Hydrauliek: actueel debiet (gemengd)"
+        "name": "Hydrauliek: actueel debiet (gemengd)",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "hydraulics_pump_speed": {
-        "name": "Hydrauliek: relatief pomptoerental"
+        "name": "Hydrauliek: relatief pomptoerental",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "bypass_position": {
-        "name": "Hydrauliek: stand bypassventiel"
+        "name": "Hydrauliek: stand bypassventiel",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "hydraulics_cooling_diverter_valve": {
         "name": "Hydrauliek: omschakelventiel koeling",
         "state": {
           "off": "Uit",
           "on": "Aan"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
         }
       },
       "heat_pump_status": {
@@ -322,6 +781,14 @@
           "lockout_time": "Blokkeertijd",
           "locked": "Vergrendeld",
           "disabled": "Uitgeschakeld"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
         }
       },
       "heat_pump_sub_status": {
@@ -340,16 +807,40 @@
           "manual": "Handmatig",
           "start": "Start",
           "evu_block": "Blokkering door de netbeheerder"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
         }
       },
       "heat_pump_lockout_time": {
-        "name": "WP: resterende blokkeertijd"
+        "name": "WP: resterende blokkeertijd",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "heat_pump_defrost_status": {
         "name": "WP: ontdooistatus",
         "state": {
           "off": "Uit",
           "on": "Aan"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
         }
       },
       "heat_pump_compressor_status": {
@@ -357,6 +848,14 @@
         "state": {
           "off": "Uit",
           "on": "Aan"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
         }
       },
       "heat_pump_error_status": {
@@ -364,6 +863,14 @@
         "state": {
           "off": "Uit",
           "on": "Aan"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
         }
       },
       "heat_pump_enable_signal": {
@@ -371,6 +878,14 @@
         "state": {
           "off": "Uit",
           "on": "Aan"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
         }
       },
       "heat_pump_compressor_lock": {
@@ -378,6 +893,14 @@
         "state": {
           "off": "Uit",
           "on": "Aan"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
         }
       },
       "heat_pump_mode": {
@@ -385,6 +908,14 @@
         "state": {
           "cooling": "Koelen",
           "heating": "Verwarmen"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
         }
       },
       "heat_pump_lock_signal": {
@@ -392,28 +923,84 @@
         "state": {
           "blocked": "Geblokkeerd",
           "released": "Vrijgegeven"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
         }
       },
       "heat_pump_compressor_frequency": {
-        "name": "WP: compressorfrequentie"
+        "name": "WP: compressorfrequentie",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "heat_pump_current": {
-        "name": "WP: opgenomen stroom"
+        "name": "WP: opgenomen stroom",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "auxiliary_heat_generator_mains_voltage": {
-        "name": "Hulpwarmtegenerator: netspanning"
+        "name": "Hulpwarmtegenerator: netspanning",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "heat_pump_hot_gas_temperature": {
-        "name": "WP: persgastemperatuur"
+        "name": "WP: persgastemperatuur",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "heat_pump_runtime_minutes": {
-        "name": "WP: draaitijd (minuten)"
+        "name": "WP: draaitijd (minuten)",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "heat_pump_four_way_valve": {
         "name": "WP: vierwegventiel",
         "state": {
           "off": "Uit",
           "on": "Aan"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
         }
       },
       "heating_circuit_unmixed_operating_mode": {
@@ -423,16 +1010,48 @@
           "heating": "Verwarmen",
           "standby": "Stand-by",
           "cooling": "Koelen"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
         }
       },
       "heating_circuit_unmixed_target_temperature": {
-        "name": "Ongemengd verwarmingscircuit: gewenste temperatuur"
+        "name": "Ongemengd verwarmingscircuit: gewenste temperatuur",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "heating_circuit_unmixed_actual_temperature": {
-        "name": "Ongemengd verwarmingscircuit: actuele temperatuur"
+        "name": "Ongemengd verwarmingscircuit: actuele temperatuur",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "heating_circuit_unmixed_dew_point": {
-        "name": "Ongemengd verwarmingscircuit: dauwpunt"
+        "name": "Ongemengd verwarmingscircuit: dauwpunt",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "heating_circuit_unmixed_status": {
         "name": "Ongemengd verwarmingscircuit: status",
@@ -442,57 +1061,193 @@
           "standby": "Stand-by",
           "eco": "Eco",
           "protection": "Beveiliging"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
         }
       },
       "heating_circuit_unmixed_setpoint_adjustment": {
-        "name": "Ongemengd verwarmingscircuit: setpointcorrectie"
+        "name": "Ongemengd verwarmingscircuit: setpointcorrectie",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "hydraulics_heating_energy": {
-        "name": "Hydrauliek: verwarmingsenergie"
+        "name": "Hydrauliek: verwarmingsenergie",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "hydraulics_cooling_energy": {
-        "name": "Hydrauliek: koelenergie"
+        "name": "Hydrauliek: koelenergie",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "heat_pump_refrigerant_temperature": {
-        "name": "WP: koelmiddeltemperatuur"
+        "name": "WP: koelmiddeltemperatuur",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "heat_pump_register_temperature": {
-        "name": "WP: registertemperatuur"
+        "name": "WP: registertemperatuur",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "heat_pump_expansion_valve_opening": {
-        "name": "WP: openingsgraad expansieventiel"
+        "name": "WP: openingsgraad expansieventiel",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "heat_pump_outdoor_unit_air_temp": {
-        "name": "WP: luchttemperatuur buitenunit"
+        "name": "WP: luchttemperatuur buitenunit",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "heat_pump_suction_gas_temp": {
-        "name": "WP: zuiggastemperatuur"
+        "name": "WP: zuiggastemperatuur",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "heat_pump_evaporation_temp": {
-        "name": "WP: verdampingstemperatuur"
+        "name": "WP: verdampingstemperatuur",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "heat_pump_condensation_temp": {
-        "name": "WP: condensatietemperatuur"
+        "name": "WP: condensatietemperatuur",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "heat_pump_superheat": {
-        "name": "WP: oververhitting"
+        "name": "WP: oververhitting",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "heat_pump_superheat_target": {
-        "name": "WP: gewenste oververhitting"
+        "name": "WP: gewenste oververhitting",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "heat_pump_evaporation_pressure": {
-        "name": "WP: verdampingsdruk"
+        "name": "WP: verdampingsdruk",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "heat_pump_condensation_pressure": {
-        "name": "WP: condensatiedruk"
+        "name": "WP: condensatiedruk",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       }
     },
     "number": {
       "set_cold_hotter": {
-        "name": "Kouder / Warmer"
+        "name": "Kouder / Warmer",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       },
       "set_water_temp_req": {
-        "name": "Gewenste warmwatertemperatuur"
+        "name": "Gewenste warmwatertemperatuur",
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
+        }
       }
     },
     "select": {
@@ -503,6 +1258,14 @@
           "heating": "Verwarmen",
           "standby": "Stand-by",
           "cooling": "Koelen"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "REMKO-register"
+          },
+          "raw_value": {
+            "name": "Ruwe waarde"
+          }
         }
       }
     },
