@@ -87,92 +87,358 @@
   "entity": {
     "button": {
       "action_heat_warm_water": {
-        "name": "Jednorázový ohřev teplé vody"
+        "name": "Jednorázový ohřev teplé vody",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       }
     },
     "sensor": {
       "cold_hotter_state": {
-        "name": "Chladněji / Tepleji"
+        "name": "Chladněji / Tepleji",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "water_temp_req": {
-        "name": "Požadovaná teplota teplé vody"
+        "name": "Požadovaná teplota teplé vody",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "water_temp": {
-        "name": "Teplota teplé vody"
+        "name": "Teplota teplé vody",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "heating_req_temp": {
-        "name": "Požadovaná teplota topné vody"
+        "name": "Požadovaná teplota topné vody",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "heating_actual_temp": {
-        "name": "Teplota topné vody"
+        "name": "Teplota topné vody",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "mixed_return_temp": {
-        "name": "Hydraulika: teplota směšované vratné vody"
+        "name": "Hydraulika: teplota směšované vratné vody",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "mixed_flow_temp": {
-        "name": "Hydraulika: teplota směšovaného přívodu"
+        "name": "Hydraulika: teplota směšovaného přívodu",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "circulation_temp": {
-        "name": "TV: teplota cirkulace"
+        "name": "TV: teplota cirkulace",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "out_temp": {
-        "name": "Venkovní teplota"
+        "name": "Venkovní teplota",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "mixed_temp": {
-        "name": "Smíšená venkovní teplota"
+        "name": "Smíšená venkovní teplota",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "room_temp_req": {
-        "name": "Požadovaná teplota v místnosti"
+        "name": "Požadovaná teplota v místnosti",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "room_temp_act": {
-        "name": "Teplota v místnosti"
+        "name": "Teplota v místnosti",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "room_humidity": {
-        "name": "Vlhkost vzduchu v místnosti"
+        "name": "Vlhkost vzduchu v místnosti",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "power": {
-        "name": "Elektrický příkon"
+        "name": "Elektrický příkon",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "power_input": {
-        "name": "Příkon (5579)"
+        "name": "Příkon (5579)",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "power_thermal": {
-        "name": "Tepelný výkon"
+        "name": "Tepelný výkon",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "energy_electrical_raw": {
-        "name": "Elektrická energie (údaj ze zařízení)"
+        "name": "Elektrická energie (údaj ze zařízení)",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "energy_electrical": {
-        "name": "Vypočtená elektrická energie"
+        "name": "Vypočtená elektrická energie",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
-      "energy_electrical_hour": {"name": "Elektrická energie (hodina)"},
-      "energy_electrical_day": {"name": "Elektrická energie (den)"},
-      "energy_electrical_week": {"name": "Elektrická energie (týden)"},
-      "energy_electrical_month": {"name": "Elektrická energie (měsíc)"},
-      "energy_electrical_year": {"name": "Elektrická energie (rok)"},
+      "energy_electrical_hour": {
+        "name": "Elektrická energie (hodina)",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
+      },
+      "energy_electrical_day": {
+        "name": "Elektrická energie (den)",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
+      },
+      "energy_electrical_week": {
+        "name": "Elektrická energie (týden)",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
+      },
+      "energy_electrical_month": {
+        "name": "Elektrická energie (měsíc)",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
+      },
+      "energy_electrical_year": {
+        "name": "Elektrická energie (rok)",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
+      },
       "energy_electrical_hour_temporary": {
-        "name": "Elektrická energie (hodina, dočasná)"
+        "name": "Elektrická energie (hodina, dočasná)",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "energy_electrical_day_temporary": {
-        "name": "Elektrická energie (den, dočasná)"
+        "name": "Elektrická energie (den, dočasná)",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "energy_electrical_hour_average": {
-        "name": "Průměrná elektrická energie (hodina)"
+        "name": "Průměrná elektrická energie (hodina)",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "energy_electrical_day_average": {
-        "name": "Průměrná elektrická energie (den)"
+        "name": "Průměrná elektrická energie (den)",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "heat_pump_meter_pulse_count": {
-        "name": "Počet impulzů elektroměru"
+        "name": "Počet impulzů elektroměru",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "heat_pump_meter_constant_code": {
-        "name": "Konstanta elektroměru (kód)"
+        "name": "Konstanta elektroměru (kód)",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "compressor_starts": {
-        "name": "Starty kompresoru"
+        "name": "Starty kompresoru",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "runtime_hours": {
-        "name": "Doba chodu (hodiny)"
+        "name": "Doba chodu (hodiny)",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "operation_messages": {
         "name": "Provozní hlášení",
@@ -180,6 +446,17 @@
           "no_operation_messages": "Žádná hlášení",
           "operation_message": "hlášení",
           "operation_messages": "hlášení"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          },
+          "active_messages": {
+            "name": "Aktivní zprávy"
+          }
         }
       },
       "warning_messages": {
@@ -188,6 +465,17 @@
           "no_warning_messages": "Žádná varování",
           "warning_message": "varování",
           "warning_messages": "varování"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          },
+          "active_messages": {
+            "name": "Aktivní zprávy"
+          }
         }
       },
       "error_messages": {
@@ -196,6 +484,17 @@
           "no_error_messages": "Žádná hlášení o chybě",
           "error_message": "hlášení o chybě",
           "error_messages": "hlášení o chybě"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          },
+          "active_messages": {
+            "name": "Aktivní zprávy"
+          }
         }
       },
       "fan_state": {
@@ -203,10 +502,26 @@
         "state": {
           "off": "Vypnuto",
           "on": "Zapnuto"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
         }
       },
       "pump_speed": {
-        "name": "Otáčky čerpadla (topný okruh)"
+        "name": "Otáčky čerpadla (topný okruh)",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "operating_status": {
         "name": "Aktuální provozní režim",
@@ -223,6 +538,14 @@
           "standby": "Pohotovost",
           "frost_protection": "Ochrana proti mrazu",
           "ready": "Připraveno"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
         }
       },
       "hot_water_req_state": {
@@ -230,6 +553,14 @@
         "state": {
           "active": "Aktivní",
           "standby": "Pohotovost"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
         }
       },
       "circulation_pump_state": {
@@ -237,6 +568,14 @@
         "state": {
           "off": "Vypnuto",
           "on": "Zapnuto"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
         }
       },
       "room_climate_mode": {
@@ -246,26 +585,66 @@
           "heating": "Vytápění",
           "standby": "Pohotovost",
           "cooling": "Chlazení"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
         }
       },
       "hot_water_target_temperature": {
-        "name": "TV: požadovaná teplota zásobníku"
+        "name": "TV: požadovaná teplota zásobníku",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "hot_water_diverter_valve": {
         "name": "TV: přepínací ventil",
         "state": {
           "off": "Vypnuto",
           "on": "Zapnuto"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
         }
       },
       "hot_water_energy": {
-        "name": "TV: energie na ohřev"
+        "name": "TV: energie na ohřev",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "hot_water_hygiene_function": {
         "name": "TV: hygienická funkce",
         "state": {
           "active": "Aktivní",
           "standby": "Pohotovost"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
         }
       },
       "hot_water_circulation_demand": {
@@ -274,10 +653,26 @@
           "standby": "Pohotovost",
           "active": "Aktivní",
           "blocked": "Blokováno"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
         }
       },
       "hot_water_circulation_target_temperature": {
-        "name": "TV: požadovaná teplota cirkulace"
+        "name": "TV: požadovaná teplota cirkulace",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "hydraulics_demand": {
         "name": "Hydraulika: požadavek",
@@ -286,31 +681,95 @@
           "heating": "Vytápění",
           "standby": "Pohotovost",
           "cooling": "Chlazení"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
         }
       },
       "hydraulics_thermal_power": {
-        "name": "Hydraulika: tepelný výkon"
+        "name": "Hydraulika: tepelný výkon",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "hydraulics_target_flow_rate": {
-        "name": "Hydraulika: požadovaný objemový průtok"
+        "name": "Hydraulika: požadovaný objemový průtok",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "hydraulics_actual_flow_rate": {
-        "name": "Hydraulika: skutečný objemový průtok"
+        "name": "Hydraulika: skutečný objemový průtok",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "hydraulics_actual_flow_rate_mixed": {
-        "name": "Hydraulika: skutečný objemový průtok (směšovaný)"
+        "name": "Hydraulika: skutečný objemový průtok (směšovaný)",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "hydraulics_pump_speed": {
-        "name": "Hydraulika: relativní otáčky čerpadla"
+        "name": "Hydraulika: relativní otáčky čerpadla",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "bypass_position": {
-        "name": "Hydraulika: poloha obtokového ventilu"
+        "name": "Hydraulika: poloha obtokového ventilu",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "hydraulics_cooling_diverter_valve": {
         "name": "Hydraulika: přepínací ventil chlazení",
         "state": {
           "off": "Vypnuto",
           "on": "Zapnuto"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
         }
       },
       "heat_pump_status": {
@@ -322,6 +781,14 @@
           "lockout_time": "Doba blokování",
           "locked": "Uzamčeno",
           "disabled": "Deaktivováno"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
         }
       },
       "heat_pump_sub_status": {
@@ -340,16 +807,40 @@
           "manual": "Ruční provoz",
           "start": "Spuštění",
           "evu_block": "Blokování dodavatelem elektřiny"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
         }
       },
       "heat_pump_lockout_time": {
-        "name": "TČ: zbývající doba blokování"
+        "name": "TČ: zbývající doba blokování",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "heat_pump_defrost_status": {
         "name": "TČ: stav odmrazování",
         "state": {
           "off": "Vypnuto",
           "on": "Zapnuto"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
         }
       },
       "heat_pump_compressor_status": {
@@ -357,6 +848,14 @@
         "state": {
           "off": "Vypnuto",
           "on": "Zapnuto"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
         }
       },
       "heat_pump_error_status": {
@@ -364,6 +863,14 @@
         "state": {
           "off": "Vypnuto",
           "on": "Zapnuto"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
         }
       },
       "heat_pump_enable_signal": {
@@ -371,6 +878,14 @@
         "state": {
           "off": "Vypnuto",
           "on": "Zapnuto"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
         }
       },
       "heat_pump_compressor_lock": {
@@ -378,6 +893,14 @@
         "state": {
           "off": "Vypnuto",
           "on": "Zapnuto"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
         }
       },
       "heat_pump_mode": {
@@ -385,6 +908,14 @@
         "state": {
           "cooling": "Chlazení",
           "heating": "Vytápění"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
         }
       },
       "heat_pump_lock_signal": {
@@ -392,28 +923,84 @@
         "state": {
           "blocked": "Blokováno",
           "released": "Uvolněno"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
         }
       },
       "heat_pump_compressor_frequency": {
-        "name": "TČ: frekvence kompresoru"
+        "name": "TČ: frekvence kompresoru",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "heat_pump_current": {
-        "name": "TČ: odběr proudu"
+        "name": "TČ: odběr proudu",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "auxiliary_heat_generator_mains_voltage": {
-        "name": "Přídavný zdroj tepla: síťové napětí"
+        "name": "Přídavný zdroj tepla: síťové napětí",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "heat_pump_hot_gas_temperature": {
-        "name": "TČ: teplota horkého plynu"
+        "name": "TČ: teplota horkého plynu",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "heat_pump_runtime_minutes": {
-        "name": "TČ: doba chodu (minuty)"
+        "name": "TČ: doba chodu (minuty)",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "heat_pump_four_way_valve": {
         "name": "TČ: čtyřcestný ventil",
         "state": {
           "off": "Vypnuto",
           "on": "Zapnuto"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
         }
       },
       "heating_circuit_unmixed_operating_mode": {
@@ -423,16 +1010,48 @@
           "heating": "Vytápění",
           "standby": "Pohotovost",
           "cooling": "Chlazení"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
         }
       },
       "heating_circuit_unmixed_target_temperature": {
-        "name": "Nesměšovaný topný okruh: požadovaná teplota"
+        "name": "Nesměšovaný topný okruh: požadovaná teplota",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "heating_circuit_unmixed_actual_temperature": {
-        "name": "Nesměšovaný topný okruh: skutečná teplota"
+        "name": "Nesměšovaný topný okruh: skutečná teplota",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "heating_circuit_unmixed_dew_point": {
-        "name": "Nesměšovaný topný okruh: rosný bod"
+        "name": "Nesměšovaný topný okruh: rosný bod",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "heating_circuit_unmixed_status": {
         "name": "Nesměšovaný topný okruh: stav",
@@ -442,57 +1061,193 @@
           "standby": "Pohotovost",
           "eco": "Eco",
           "protection": "Ochranný provoz"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
         }
       },
       "heating_circuit_unmixed_setpoint_adjustment": {
-        "name": "Nesměšovaný topný okruh: korekce požadované hodnoty"
+        "name": "Nesměšovaný topný okruh: korekce požadované hodnoty",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "hydraulics_heating_energy": {
-        "name": "Hydraulika: energie pro vytápění"
+        "name": "Hydraulika: energie pro vytápění",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "hydraulics_cooling_energy": {
-        "name": "Hydraulika: energie pro chlazení"
+        "name": "Hydraulika: energie pro chlazení",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "heat_pump_refrigerant_temperature": {
-        "name": "TČ: teplota chladiva"
+        "name": "TČ: teplota chladiva",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "heat_pump_register_temperature": {
-        "name": "TČ: teplota výměníku"
+        "name": "TČ: teplota výměníku",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "heat_pump_expansion_valve_opening": {
-        "name": "TČ: stupeň otevření expanzního ventilu"
+        "name": "TČ: stupeň otevření expanzního ventilu",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "heat_pump_outdoor_unit_air_temp": {
-        "name": "TČ: teplota vzduchu venkovní jednotky"
+        "name": "TČ: teplota vzduchu venkovní jednotky",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "heat_pump_suction_gas_temp": {
-        "name": "TČ: teplota sacího plynu"
+        "name": "TČ: teplota sacího plynu",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "heat_pump_evaporation_temp": {
-        "name": "TČ: vypařovací teplota"
+        "name": "TČ: vypařovací teplota",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "heat_pump_condensation_temp": {
-        "name": "TČ: kondenzační teplota"
+        "name": "TČ: kondenzační teplota",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "heat_pump_superheat": {
-        "name": "TČ: přehřátí"
+        "name": "TČ: přehřátí",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "heat_pump_superheat_target": {
-        "name": "TČ: požadovaná hodnota přehřátí"
+        "name": "TČ: požadovaná hodnota přehřátí",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "heat_pump_evaporation_pressure": {
-        "name": "TČ: vypařovací tlak"
+        "name": "TČ: vypařovací tlak",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "heat_pump_condensation_pressure": {
-        "name": "TČ: kondenzační tlak"
+        "name": "TČ: kondenzační tlak",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       }
     },
     "number": {
       "set_cold_hotter": {
-        "name": "Chladněji / Tepleji"
+        "name": "Chladněji / Tepleji",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       },
       "set_water_temp_req": {
-        "name": "Požadovaná teplota teplé vody"
+        "name": "Požadovaná teplota teplé vody",
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
+        }
       }
     },
     "select": {
@@ -503,6 +1258,14 @@
           "heating": "Vytápění",
           "standby": "Pohotovost",
           "cooling": "Chlazení"
+        },
+        "state_attributes": {
+          "register_id": {
+            "name": "Registr REMKO"
+          },
+          "raw_value": {
+            "name": "Surová hodnota"
+          }
         }
       }
     },
