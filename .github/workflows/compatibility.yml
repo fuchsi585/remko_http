@@ -54,4 +54,18 @@ jobs:
         run: python -m scripts.check_home_assistant_imports
 
       - name: Run complete test suite
-        run: python -m pytest -c "${{ matrix.pytest-config }}"
+        id: run-tests
+        run: |
+          python -m pytest -c "${{ matrix.pytest-config }}" \
+            -p scripts.requirements_coverage \
+            --requirements-report="$RUNNER_TEMP/remko-requirements.md"
+
+      - name: Publish requirements coverage
+        if: ${{ !cancelled() && steps.run-tests.outcome != 'skipped' }}
+        run: |
+          report="$RUNNER_TEMP/remko-requirements.md"
+          if [[ ! -s "$report" ]]; then
+            echo 'Requirements coverage report was not generated.' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          cat "$report" >> "$GITHUB_STEP_SUMMARY"

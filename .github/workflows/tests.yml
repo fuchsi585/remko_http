@@ -52,13 +52,41 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements_test.txt
 
+      - name: Test requirements reporting
+        run: python -m pytest scripts/tests --no-cov
+
       - name: Run tests
+        id: run-tests
         run: |
           python -m pytest \
+            -p scripts.requirements_coverage \
+            --requirements-report="$RUNNER_TEMP/remko-requirements.md" \
+            --requirements-summary="$RUNNER_TEMP/remko-requirements-summary.md" \
             --cov=custom_components/remko_http \
             --cov-report=term-missing \
             --cov-report=markdown:"$RUNNER_TEMP/remko-coverage.md" \
             --cov-report=markdown-append:"$GITHUB_STEP_SUMMARY"
+
+      - name: Publish requirements coverage
+        if: ${{ !cancelled() && steps.run-tests.outcome != 'skipped' }}
+        run: |
+          report="$RUNNER_TEMP/remko-requirements.md"
+          summary="$RUNNER_TEMP/remko-requirements-summary.md"
+          if [[ ! -s "$report" || ! -s "$summary" ]]; then
+            echo 'Requirements coverage report was not generated.' | \
+              tee -a "$GITHUB_STEP_SUMMARY" "$RUNNER_TEMP/remko-coverage.md"
+            exit 1
+          fi
+          {
+            echo
+            cat "$report"
+          } >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo
+            cat "$summary"
+            printf '\n[Detailed requirements report](%s/%s/actions/runs/%s)\n' \
+              "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID"
+          } >> "$RUNNER_TEMP/remko-coverage.md"
 
       - name: Upload coverage report
         id: coverage-artifact

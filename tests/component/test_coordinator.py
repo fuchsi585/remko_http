@@ -1,4 +1,4 @@
-"""Tests für Registerzugriff, Schreibverifikation und Speicher des Coordinators."""
+"""Tests for coordinator register access, write verification and storage."""
 
 import asyncio
 from dataclasses import replace
@@ -16,13 +16,14 @@ from custom_components.remko_http.coordinator import (
     RemkoCoordinator,
     UpdateFailedUnreachable,
 )
-from custom_components.remko_http.definitions import NUMBERS
+from custom_components.remko_http.definitions import NUMBERS, SELECTORS
 from custom_components.remko_http.messages import OPERATION_MESSAGES
 from custom_components.remko_http.remko_enums import (
     CoordinatorSnapshot,
     DeviceValue,
     ModelType,
     OperatingState,
+    RoomClimateMode,
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
@@ -43,6 +44,7 @@ def _config_entry(
     )
 
 
+@pytest.mark.requirement("REQ-COORD-001")
 @pytest.mark.parametrize(
     ("data", "options", "expected"),
     [
@@ -58,12 +60,13 @@ async def test_coordinator_uses_configured_polling_interval(
     options: dict[str, int],
     expected: int,
 ) -> None:
-    """Verwende Optionen vor Altdaten und Standardintervall."""
+    """Prefer polling options over legacy data and the default interval."""
     coordinator = RemkoCoordinator(hass, _config_entry(data=data, options=options))
 
     assert coordinator.update_interval == timedelta(seconds=expected)
 
 
+@pytest.mark.requirement("REQ-HTTP-001", "REQ-HTTP-002")
 @pytest.mark.parametrize(
     ("host", "expected"),
     [("192.168.1.50", "192.168.1.50"), ("2001:0db8::1", "[2001:db8::1]")],
@@ -72,7 +75,7 @@ async def test_coordinator_uses_configured_polling_interval(
 async def test_coordinator_normalizes_url_from_host(
     hass: HomeAssistant, host: str, expected: str, stored_normalized_host: str | None
 ) -> None:
-    """Normalisiere die Hostadresse unabhängig von veralteten Zusatzfeldern."""
+    """Normalize the host address independently of obsolete fields."""
     data = {"host": host}
     if stored_normalized_host is not None:
         data["normalized_host"] = stored_normalized_host
@@ -81,11 +84,12 @@ async def test_coordinator_normalizes_url_from_host(
     assert coordinator._url == f"http://{expected}/cgi-bin/webapi.cgi"
 
 
+@pytest.mark.requirement("REQ-LIFE-002", "REQ-HTTP-008")
 @pytest.mark.asyncio
 async def test_setup_client_requests_retry_when_device_is_unreachable(
     coordinator: RemkoCoordinator,
 ) -> None:
-    """Veranlasse bei unerreichbarem Gerät nach einer Anfrage einen erneuten Versuch."""
+    """Request a setup retry after a failed request to an unreachable device."""
     post = AsyncMock(side_effect=RequestError("Timed out"))
     coordinator._session = MagicMock(post=post)
 
@@ -99,11 +103,12 @@ async def test_setup_client_requests_retry_when_device_is_unreachable(
     post.assert_awaited_once()
 
 
+@pytest.mark.requirement("REQ-HTTP-009")
 @pytest.mark.asyncio
 async def test_setup_client_uses_serial_number_from_device(
     coordinator: RemkoCoordinator,
 ) -> None:
-    """Übernehme beim Verbindungsaufbau Seriennummer und Firmware des Geräts."""
+    """Read the device serial number and firmware during connection setup."""
     response = MagicMock()
     response.json.return_value = {
         "SMT_VERSION": "4.25",
@@ -117,6 +122,7 @@ async def test_setup_client_uses_serial_number_from_device(
     assert coordinator.device_info["sw_version"] == "4.25"
 
 
+@pytest.mark.requirement("REQ-HTTP-007", "REQ-HTTP-015", "REQ-MODEL-001")
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     "combined_query_failed", [False, True], ids=["model-reported", "model-retry"]
@@ -125,7 +131,7 @@ async def test_setup_client_accepts_missing_serial_number(
     coordinator: RemkoCoordinator,
     combined_query_failed: bool,
 ) -> None:
-    """Ermögliche den Start auch ohne auslesbare Seriennummer."""
+    """Allow setup even if the device serial number cannot be read."""
     model_response = MagicMock()
     model_response.json.return_value = {"values": {"5198": "09"}}
     responses = [model_response]
@@ -147,8 +153,9 @@ async def test_setup_client_accepts_missing_serial_number(
     ] == expected_queries
 
 
+@pytest.mark.requirement("REQ-CODEC-004", "REQ-NRG-001", "REQ-NRG-019")
 def test_decode_device_values(coordinator: RemkoCoordinator) -> None:
-    """Prüfe die Dekodierung von Sensor- und Energie-Registern."""
+    """Check decoding of sensor and energy registers."""
 
     result = coordinator._decode_device_values(
         {
@@ -191,6 +198,7 @@ def test_decode_device_values(coordinator: RemkoCoordinator) -> None:
     assert result["auxiliary_heat_generator_mains_voltage"].phys_value == 230.0
 
 
+@pytest.mark.requirement("REQ-COORD-004")
 @pytest.mark.parametrize(
     ("raw_data", "expected"),
     [
@@ -215,7 +223,7 @@ def test_decode_bypass_position(
     raw_data: dict[int, str],
     expected: DeviceValue | None,
 ) -> None:
-    """Dekodiere gültige Register auch bei fehlenden oder ungültigen Werten."""
+    """Decode valid registers even when other values are missing or invalid."""
     result = coordinator._decode_device_values(
         {**raw_data, 5320: "0002"}, ModelType.WKF_120_F
     )
@@ -224,21 +232,23 @@ def test_decode_bypass_position(
     assert result["power"] == DeviceValue("power", 200, "0002")
 
 
+@pytest.mark.requirement("REQ-COORD-004")
 def test_decode_device_values_ignores_unknown_values(
     coordinator: RemkoCoordinator,
 ) -> None:
-    """Ignoriere unbekannte Register in der Geräteantwort."""
+    """Ignore unknown registers in the device response."""
 
     result = coordinator._decode_device_values({9999: "0001"}, ModelType.WKF_120_F)
 
     assert result == {}
 
 
+@pytest.mark.requirement("REQ-COORD-005", "REQ-COORD-007")
 @pytest.mark.asyncio
 async def test_update_fails_when_all_register_values_are_invalid(
     coordinator: RemkoCoordinator,
 ) -> None:
-    """Melde eine Abfrage ohne dekodierbare Registerwerte als fehlgeschlagen."""
+    """Fail an update when no register values can be decoded."""
     coordinator._async_read_all_raw_pump_data = AsyncMock(return_value={5039: "ZZ"})
 
     with pytest.raises(UpdateFailed):
@@ -247,6 +257,7 @@ async def test_update_fails_when_all_register_values_are_invalid(
     assert not coordinator._lock.locked()
 
 
+@pytest.mark.requirement("REQ-COORD-005", "REQ-COORD-007", "REQ-COORD-011")
 @pytest.mark.parametrize(
     ("failure", "expected_exception"),
     [
@@ -270,7 +281,7 @@ async def test_poll_releases_lock_on_update_failure(
     failure: Exception,
     expected_exception: type[UpdateFailed],
 ) -> None:
-    """Reiche den Abfragefehler an HA weiter und gib die Sperre frei."""
+    """Forward polling errors to Home Assistant and release the lock."""
     coordinator._async_read_all_raw_pump_data = AsyncMock(side_effect=failure)
 
     with pytest.raises(expected_exception) as error:
@@ -281,6 +292,7 @@ async def test_poll_releases_lock_on_update_failure(
     assert not coordinator._lock.locked()
 
 
+@pytest.mark.requirement("REQ-MSG-001")
 @pytest.mark.parametrize(
     ("summary", "details", "count", "active", "inactive"),
     [
@@ -291,6 +303,7 @@ async def test_poll_releases_lock_on_update_failure(
             (6001,),
             (6002,),
             id="partial-response-with-active-and-inactive-messages",
+            marks=pytest.mark.requirement("REQ-MSG-002", "REQ-MSG-003", "REQ-MSG-015"),
         ),
         pytest.param(
             "01",
@@ -299,6 +312,7 @@ async def test_poll_releases_lock_on_update_failure(
             (6005, 6020),
             (),
             id="smt-4-24-pump-operation-messages",
+            marks=pytest.mark.requirement("REQ-MSG-002", "REQ-MSG-003"),
         ),
         pytest.param(
             "01",
@@ -307,6 +321,7 @@ async def test_poll_releases_lock_on_update_failure(
             None,
             (),
             id="active-summary-with-only-inactive-details",
+            marks=pytest.mark.requirement("REQ-MSG-002", "REQ-MSG-004", "REQ-MSG-016"),
         ),
         pytest.param(
             "01",
@@ -315,6 +330,7 @@ async def test_poll_releases_lock_on_update_failure(
             None,
             (),
             id="active-summary-with-mismatched-message-id",
+            marks=pytest.mark.requirement("REQ-MSG-002", "REQ-MSG-004", "REQ-MSG-016"),
         ),
         pytest.param(
             "00",
@@ -323,16 +339,67 @@ async def test_poll_releases_lock_on_update_failure(
             (),
             tuple(message.register_id for message in OPERATION_MESSAGES),
             id="cleared-summary-confirms-all-messages-inactive",
+            marks=pytest.mark.requirement("REQ-MSG-015", "REQ-MSG-020"),
         ),
-        pytest.param("02", None, None, None, (), id="unknown-summary"),
-        pytest.param("01", {6001: "000000000001"}, None, None, (), id="invalid-length"),
         pytest.param(
-            "01", {6001: "ZZ2534A200001771"}, None, None, (), id="invalid-hex"
+            "02",
+            None,
+            None,
+            None,
+            (),
+            id="unknown-summary",
+            marks=pytest.mark.requirement("REQ-MSG-004", "REQ-MSG-016"),
         ),
-        pytest.param("01", {6001: 123}, None, None, (), id="invalid-type"),
-        pytest.param("01", None, None, None, (), id="missing-details"),
         pytest.param(
-            "01", RequestError("Offline"), None, None, (), id="details-request-failed"
+            "01",
+            {6001: "000000000001"},
+            None,
+            None,
+            (),
+            id="invalid-length",
+            marks=pytest.mark.requirement(
+                "REQ-MSG-002", "REQ-MSG-004", "REQ-MSG-014", "REQ-MSG-016"
+            ),
+        ),
+        pytest.param(
+            "01",
+            {6001: "ZZ2534A200001771"},
+            None,
+            None,
+            (),
+            id="invalid-hex",
+            marks=pytest.mark.requirement(
+                "REQ-MSG-002", "REQ-MSG-004", "REQ-MSG-014", "REQ-MSG-016"
+            ),
+        ),
+        pytest.param(
+            "01",
+            {6001: 123},
+            None,
+            None,
+            (),
+            id="invalid-type",
+            marks=pytest.mark.requirement(
+                "REQ-MSG-002", "REQ-MSG-004", "REQ-MSG-014", "REQ-MSG-016"
+            ),
+        ),
+        pytest.param(
+            "01",
+            None,
+            None,
+            None,
+            (),
+            id="missing-details",
+            marks=pytest.mark.requirement("REQ-MSG-002", "REQ-MSG-004", "REQ-MSG-016"),
+        ),
+        pytest.param(
+            "01",
+            RequestError("Offline"),
+            None,
+            None,
+            (),
+            id="details-request-failed",
+            marks=pytest.mark.requirement("REQ-MSG-002", "REQ-MSG-004", "REQ-MSG-016"),
         ),
     ],
 )
@@ -344,7 +411,7 @@ async def test_poll_message_states(
     active: tuple[int, ...] | None,
     inactive: tuple[int, ...],
 ) -> None:
-    """Veröffentliche bestätigte Meldungszustände neben den übrigen Messwerten."""
+    """Publish confirmed message states alongside the other measurements."""
     responses: list[dict[int, str | int] | Exception | None] = [
         {5956: summary, 5039: "00FA"}
     ]
@@ -362,9 +429,10 @@ async def test_poll_message_states(
     assert read.await_count == len(responses)
 
 
+@pytest.mark.requirement("REQ-HTTP-003", "REQ-HTTP-005", "REQ-HTTP-009")
 @pytest.mark.asyncio
 async def test_async_read_raw_pump_data(coordinator: RemkoCoordinator) -> None:
-    """Lies Rohdaten und übernimm die Firmware aus der Antwort."""
+    """Read raw register data and obtain the firmware from the response."""
     response = MagicMock()
     response.json.return_value = {
         "SMT_VERSION": "4.25",
@@ -393,31 +461,34 @@ async def test_async_read_raw_pump_data(coordinator: RemkoCoordinator) -> None:
     )
 
 
+@pytest.mark.requirement("REQ-HTTP-006")
 @pytest.mark.asyncio
 async def test_async_read_raw_pump_data_without_session(
     coordinator: RemkoCoordinator,
 ) -> None:
-    """Beende die Registerabfrage ohne HTTP-Session mit None."""
+    """Return None when reading registers without an HTTP session."""
 
     assert await coordinator._async_read_raw_pump_data([5320]) is None
 
 
+@pytest.mark.requirement("REQ-HTTP-006")
 @pytest.mark.asyncio
 async def test_async_read_raw_pump_data_without_queries(
     coordinator: RemkoCoordinator,
 ) -> None:
-    """Überspringe den HTTP-Abruf bei leerer Registerliste."""
+    """Skip the HTTP request when the register list is empty."""
     coordinator._session = MagicMock()
 
     assert await coordinator._async_read_raw_pump_data([]) is None
     coordinator._session.post.assert_not_called()
 
 
+@pytest.mark.requirement("REQ-HTTP-004")
 @pytest.mark.asyncio
 async def test_async_read_raw_pump_data_http_error(
     coordinator: RemkoCoordinator,
 ) -> None:
-    """Reiche HTTP-Fehler beim Registerabruf an den Aufrufer weiter."""
+    """Propagate HTTP errors encountered during register reads to the caller."""
     response = MagicMock()
     response.raise_for_status.side_effect = HTTPStatusError(
         "boom", request=Request("POST", "http://192.0.2.1"), response=Response(500)
@@ -431,11 +502,12 @@ async def test_async_read_raw_pump_data_http_error(
         await coordinator._async_read_raw_pump_data([5320])
 
 
+@pytest.mark.requirement("REQ-HTTP-013")
 @pytest.mark.asyncio
 async def test_async_read_raw_pump_data_requires_requested_value_by_default(
     coordinator: RemkoCoordinator,
 ) -> None:
-    """Lehne das Rücklesen ohne angefordertes Register ab."""
+    """Reject a readback without the requested register."""
     response = MagicMock()
     response.json.return_value = {"values": {}}
     coordinator._session = MagicMock(post=AsyncMock(return_value=response))
@@ -443,6 +515,9 @@ async def test_async_read_raw_pump_data_requires_requested_value_by_default(
     assert await coordinator._async_read_raw_pump_data([5320]) is None
 
 
+@pytest.mark.requirement(
+    "REQ-HTTP-005", "REQ-COORD-002", "REQ-COORD-003", "REQ-COORD-010"
+)
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("values_by_chunk", "expected", "requested_chunks"),
@@ -467,7 +542,7 @@ async def test_chunked_poll_handles_empty_register_blocks(
     expected: dict[int, str] | None,
     requested_chunks: int,
 ) -> None:
-    """Setze eine Gruppenabfrage nach einer gültigen leeren Antwort fort."""
+    """Continue a chunked poll after a valid empty response."""
     responses = []
     for values in values_by_chunk:
         response = MagicMock()
@@ -484,11 +559,12 @@ async def test_chunked_poll_handles_empty_register_blocks(
     assert post.await_count == requested_chunks
 
 
+@pytest.mark.requirement("REQ-HTTP-004")
 @pytest.mark.asyncio
 async def test_chunked_poll_propagates_invalid_values_field(
     coordinator: RemkoCoordinator,
 ) -> None:
-    """Reiche ein ungültiges values-Feld als Antwortfehler weiter."""
+    """Propagate an invalid values field as a response error."""
     response = MagicMock()
     response.json.return_value = {"values": None}
     coordinator._session = MagicMock(post=AsyncMock(return_value=response))
@@ -497,9 +573,10 @@ async def test_chunked_poll_propagates_invalid_values_field(
         await coordinator.async_read_all_raw_pump_data([5034], chunk_size=1)
 
 
+@pytest.mark.requirement("REQ-HTTP-003", "REQ-HTTP-010")
 @pytest.mark.asyncio
 async def test_async_write_raw_pump_data(coordinator: RemkoCoordinator) -> None:
-    """Sende das zu schreibende Register mit dem kodierten Wert."""
+    """Send the target register with its encoded value."""
     response = MagicMock()
     response.raise_for_status.return_value = None
     response.json.return_value = {"values": {"5320": "0002"}}
@@ -525,6 +602,15 @@ async def test_async_write_raw_pump_data(coordinator: RemkoCoordinator) -> None:
     )
 
 
+@pytest.mark.requirement(
+    "REQ-CODEC-005",
+    "REQ-WRITE-003",
+    "REQ-WRITE-004",
+    "REQ-WRITE-005",
+    "REQ-WRITE-012",
+    "REQ-WRITE-014",
+    "REQ-WRITE-015",
+)
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("model", "supported_models", "overrides", "expected_id"),
@@ -544,7 +630,7 @@ async def test_write_and_readback_use_model_register_id(
     expected_id: int,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Verwende beim Schreiben und Rücklesen dieselbe aufgelöste Register-ID."""
+    """Use the same resolved register ID when writing and reading back."""
     coordinator.data = {"water_temp": DeviceValue("water_temp", 25.0, "00FA")}
     if model is not None:
         coordinator._device_info["model"] = model
@@ -584,6 +670,7 @@ async def test_write_and_readback_use_model_register_id(
     }
 
 
+@pytest.mark.requirement("REQ-WRITE-006", "REQ-WRITE-013", "REQ-WRITE-014")
 @pytest.mark.parametrize(
     ("publish", "update_success", "has_data"),
     [
@@ -599,7 +686,7 @@ async def test_verified_write_skips_publication_when_unavailable_or_disabled(
     update_success: bool,
     has_data: bool,
 ) -> None:
-    """Veröffentliche keinen Schreibwert ohne Freigabe und gültigen Poll."""
+    """Publish a verified write only when enabled and the poll is valid."""
     coordinator.data = (
         {"water_temp_req": DeviceValue("water_temp_req", 50, "01F4")}
         if has_data
@@ -630,6 +717,7 @@ async def test_verified_write_skips_publication_when_unavailable_or_disabled(
     assert coordinator.last_update_success is update_success
 
 
+@pytest.mark.requirement("REQ-WRITE-001")
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("model", "supported_models", "register_id"),
@@ -647,7 +735,7 @@ async def test_unavailable_register_prevents_write_and_readback(
     supported_models: tuple[ModelType, ...] | None,
     register_id: int | None,
 ) -> None:
-    """Lehne unzulässige Register vor jedem HTTP-Zugriff ab."""
+    """Reject unavailable registers before issuing any HTTP request."""
     coordinator.data = {}
     if model is not None:
         coordinator._device_info["model"] = model
@@ -678,6 +766,7 @@ async def test_unavailable_register_prevents_write_and_readback(
     assert coordinator.data == {}
 
 
+@pytest.mark.requirement("REQ-WRITE-004")
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("written", "readback", "translation_key", "placeholders"),
@@ -688,6 +777,7 @@ async def test_unavailable_register_prevents_write_and_readback(
             "write_failed",
             {"register_id": "1082", "key": "set_water_temp_req"},
             id="write-failed",
+            marks=pytest.mark.requirement("REQ-WRITE-007"),
         ),
         pytest.param(
             True,
@@ -695,6 +785,7 @@ async def test_unavailable_register_prevents_write_and_readback(
             "readback_missing",
             {"register_id": "1082"},
             id="missing-readback",
+            marks=pytest.mark.requirement("REQ-WRITE-008"),
         ),
         pytest.param(
             True,
@@ -702,6 +793,7 @@ async def test_unavailable_register_prevents_write_and_readback(
             "readback_invalid",
             {"register_id": "1082", "value": "ZZ"},
             id="invalid-readback",
+            marks=pytest.mark.requirement("REQ-WRITE-011"),
         ),
         pytest.param(
             True,
@@ -714,6 +806,7 @@ async def test_unavailable_register_prevents_write_and_readback(
                 "actual": "0.0",
             },
             id="different-readback",
+            marks=pytest.mark.requirement("REQ-WRITE-009"),
         ),
     ],
 )
@@ -725,7 +818,7 @@ async def test_write_failures_are_translatable(
     translation_key: str,
     placeholders: dict[str, str],
 ) -> None:
-    """Melde Schreibfehler übersetzbar und veröffentliche keine Werte."""
+    """Report write failures as translatable errors and avoid publishing values."""
     coordinator.data = {}
     definition = NUMBERS[1]
     coordinator._async_write_raw_pump_data = AsyncMock(
@@ -751,11 +844,12 @@ async def test_write_failures_are_translatable(
     assert coordinator.data == {}
 
 
+@pytest.mark.requirement("REQ-COORD-002", "REQ-COORD-006", "REQ-COORD-010")
 @pytest.mark.asyncio
 async def test_chunked_poll_holds_lock_for_complete_request(
     coordinator: RemkoCoordinator,
 ) -> None:
-    """Halte die Sperre während einer vollständigen Gruppenabfrage."""
+    """Hold the lock throughout a complete chunked poll."""
     first_chunk_started = asyncio.Event()
     release_first_chunk = asyncio.Event()
     call_order: list[str] = []
@@ -788,12 +882,13 @@ async def test_chunked_poll_holds_lock_for_complete_request(
     assert call_order == ["read-1", "read-2", "write"]
 
 
+@pytest.mark.requirement("REQ-COORD-012", "REQ-WRITE-003", "REQ-WRITE-012")
 @pytest.mark.asyncio
 async def test_write_holds_lock_through_readback(
     coordinator: RemkoCoordinator,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Halte die Sperre bis zum Rücklesen und zur Veröffentlichung."""
+    """Hold the lock through readback and publication."""
     coordinator.data = {}
     write_started = asyncio.Event()
     release_write = asyncio.Event()
@@ -846,12 +941,13 @@ async def test_write_holds_lock_through_readback(
     assert call_order == ["write", "readback", "publish", "poll"]
 
 
+@pytest.mark.requirement("REQ-COORD-008", "REQ-COORD-009", "REQ-COORD-014")
 @pytest.mark.asyncio
 async def test_write_waits_for_poll_publication_during_storage_save(
     coordinator: RemkoCoordinator,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Verhindere, dass ein älterer Poll einen bestätigten Schreibwert überschreibt."""
+    """Prevent an older poll from overwriting a verified write."""
     coordinator.data = {"water_temp_req": DeviceValue("water_temp_req", 50.0, "01F4")}
     coordinator._async_read_all_raw_pump_data = AsyncMock(
         return_value={1082: "01F4", 5105: "00000064"}
@@ -890,6 +986,111 @@ async def test_write_waits_for_poll_publication_during_storage_save(
     assert not coordinator._lock.locked()
 
 
+@pytest.mark.requirement(
+    "REQ-CODEC-009",
+    "REQ-MODEL-009",
+    "REQ-MODEL-010",
+    "REQ-MODEL-011",
+    "REQ-MODEL-021",
+    "REQ-WRITE-012",
+)
+@pytest.mark.parametrize(
+    ("old_cooling_enabled", "new_cooling_enabled", "register_id", "poll_mode"),
+    [
+        pytest.param(True, False, 1951, RoomClimateMode.STANDBY, id="cooling-disabled"),
+        pytest.param(False, True, 1088, RoomClimateMode.AUTO, id="cooling-enabled"),
+    ],
+)
+@pytest.mark.asyncio
+async def test_write_resolves_room_mode_after_waiting_for_poll(
+    coordinator: RemkoCoordinator,
+    monkeypatch: pytest.MonkeyPatch,
+    old_cooling_enabled: bool,
+    new_cooling_enabled: bool,
+    register_id: int,
+    poll_mode: RoomClimateMode,
+) -> None:
+    """Resolve a pending room mode write using the new cooling flag.
+
+    Start a poll while the coordinator still has the old flag, then queue a
+    write behind the pump lock. Complete the poll with the opposite flag and
+    different values for registers 1088 and 1951. Verify that the poll snapshot
+    contains the newly selected room mode and the write and readback use the
+    corresponding register, even though the writer started with stale data.
+    """
+    coordinator._device_info["model"] = ModelType.WKF_120_F
+    coordinator.data = {
+        "cooling_enabled": DeviceValue(
+            "cooling_enabled",
+            old_cooling_enabled,
+            "01" if old_cooling_enabled else "00",
+        ),
+    }
+    new_flag_raw = "01" if new_cooling_enabled else "00"
+    poll_started = asyncio.Event()
+    finish_poll = asyncio.Event()
+    written_mode = RoomClimateMode.HEATING
+
+    async def read_poll(_queries: list[int]) -> dict[int, str]:
+        """Pause the simulated poll until the competing write has started.
+
+        Signal that the coordinator holds the poll lock, wait for the test to
+        release it and return the new flag and different mode register values.
+        """
+        poll_started.set()
+        await finish_poll.wait()
+        return {
+            5763: new_flag_raw,
+            1088: RoomClimateMode.AUTO.hex_value,
+            1951: RoomClimateMode.STANDBY.hex_value,
+        }
+
+    coordinator._async_read_all_raw_pump_data = AsyncMock(side_effect=read_poll)
+    coordinator._async_write_raw_pump_data = AsyncMock(
+        side_effect=lambda _register_id, values: values
+    )
+    coordinator._async_read_raw_pump_data = AsyncMock(
+        side_effect=lambda queries: {queries[0]: written_mode.hex_value}
+    )
+    monkeypatch.setattr(
+        "custom_components.remko_http.coordinator.SLEEP_TIME_AFTER_SET_REQ", 0
+    )
+
+    poll_task = asyncio.create_task(coordinator.async_refresh())
+    await asyncio.wait_for(poll_started.wait(), timeout=1)
+    assert coordinator._lock.locked()
+    write_task = asyncio.create_task(
+        coordinator.async_write_to_pump(SELECTORS[0], written_mode)
+    )
+    try:
+        # REQ-MODEL-011: Der Schreibauftrag muss bereits laufen, während
+        # der Poll die Sperre hält und das alte Kühlflag noch gültig ist.
+        await asyncio.sleep(0)
+        assert not write_task.done()
+        assert coordinator.data["cooling_enabled"].phys_value is old_cooling_enabled
+        coordinator._async_write_raw_pump_data.assert_not_awaited()
+    finally:
+        finish_poll.set()
+        await asyncio.wait_for(asyncio.gather(poll_task, write_task), timeout=1)
+
+    assert coordinator.last_snapshot is not None
+    snapshot = coordinator.last_snapshot.data
+    assert snapshot["cooling_enabled"].phys_value is new_cooling_enabled
+    assert snapshot["cooling_enabled"].raw_value == new_flag_raw
+    assert snapshot["room_climate_mode"] == DeviceValue(
+        "room_climate_mode", poll_mode, poll_mode.hex_value
+    )
+    coordinator._async_write_raw_pump_data.assert_awaited_once_with(
+        register_id, {str(register_id): written_mode.hex_value}
+    )
+    coordinator._async_read_raw_pump_data.assert_awaited_once_with([register_id])
+    assert coordinator.data["room_climate_mode"] == DeviceValue(
+        "room_climate_mode", written_mode, written_mode.hex_value
+    )
+    assert not coordinator._lock.locked()
+
+
+@pytest.mark.requirement("REQ-COORD-009", "REQ-NRG-011", "REQ-NRG-021", "REQ-NRG-023")
 @pytest.mark.parametrize("stored_is_null", [False, True], ids=["missing", "null"])
 @pytest.mark.asyncio
 async def test_async_update_saves_first_valid_energy_immediately(
@@ -898,7 +1099,7 @@ async def test_async_update_saves_first_valid_energy_immediately(
     freezer: FrozenDateTimeFactory,
     stored_is_null: bool,
 ) -> None:
-    """Speichere den ersten gültigen Energiewert sofort und danach periodisch."""
+    """Save the first valid energy value immediately and later values periodically."""
     # Beim Start fehlt der gespeicherte Energiewert oder ist None.
     if stored_is_null:
         coordinator._last_stored_energies = CoordinatorSnapshot(
@@ -937,15 +1138,52 @@ async def test_async_update_saves_first_valid_energy_immediately(
     assert coordinator._storage_dirty is True
 
 
+@pytest.mark.requirement("REQ-LIFE-013", "REQ-NRG-016", "REQ-NRG-019")
 @pytest.mark.parametrize(
     ("stored_device_counter", "device_counter", "expected"),
     [
-        pytest.param(100, 100, 100.3, id="unchanged"),
-        pytest.param(100, 102, 102.3, id="plausible-increase"),
-        pytest.param(100, 1, 100.3, id="device-reset"),
-        pytest.param(100, 10000, 100.3, id="implausible-increase"),
-        pytest.param(None, 104, 100.3, id="missing-stored-device"),
-        pytest.param(None, 10000, 100.3, id="missing-stored-device-large-increase"),
+        pytest.param(
+            100,
+            100,
+            100.3,
+            id="unchanged",
+            marks=pytest.mark.requirement("REQ-NRG-008"),
+        ),
+        pytest.param(
+            100,
+            102,
+            102.3,
+            id="plausible-increase",
+            marks=pytest.mark.requirement("REQ-NRG-008"),
+        ),
+        pytest.param(
+            100,
+            1,
+            100.3,
+            id="device-reset",
+            marks=pytest.mark.requirement("REQ-NRG-008"),
+        ),
+        pytest.param(
+            100,
+            10000,
+            100.3,
+            id="implausible-increase",
+            marks=pytest.mark.requirement("REQ-NRG-008"),
+        ),
+        pytest.param(
+            None,
+            104,
+            100.3,
+            id="missing-stored-device",
+            marks=pytest.mark.requirement("REQ-NRG-007", "REQ-NRG-011"),
+        ),
+        pytest.param(
+            None,
+            10000,
+            100.3,
+            id="missing-stored-device-large-increase",
+            marks=pytest.mark.requirement("REQ-NRG-007", "REQ-NRG-011"),
+        ),
     ],
 )
 @pytest.mark.asyncio
@@ -957,7 +1195,7 @@ async def test_restart_restores_saved_energy(
     device_counter: int,
     expected: float,
 ) -> None:
-    """Stelle Energie wieder her und ergänze eine plausible Zählerdifferenz einmalig."""
+    """Restore energy and add a plausible counter difference once."""
     # Vor dem Neustart wurden 100,3 kWh berechnete Energie gespeichert.
     # Je nach Testfall ist der gespeicherte Gerätezähler vorhanden oder fehlt.
     stored_at = datetime(2026, 9, 11, 12, 0, tzinfo=UTC)
@@ -1009,6 +1247,7 @@ async def test_restart_restores_saved_energy(
     assert hass_storage[STORAGE_KEY]["data"] == saved
 
 
+@pytest.mark.requirement("REQ-NRG-013", "REQ-NRG-023", "REQ-NRG-026")
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     "raw_counter", [None, 42], ids=["nur Energie", "mit Gerätezähler"]
@@ -1018,7 +1257,7 @@ async def test_storage_flush_persists_snapshot_and_clears_dirty_flag(
     hass_storage: dict[str, Any],
     raw_counter: int | None,
 ) -> None:
-    """Speichere eine Kopie des Snapshots und markiere den Speicher als aktuell."""
+    """Save a copy of the snapshot and mark storage as current."""
     # Ein neuer Snapshot enthält Energie und Leistung, die Energie ist ungespeichert.
     coordinator._storage_dirty = True
     timestamp = datetime(2026, 9, 11, 12, 0, tzinfo=UTC)
@@ -1055,11 +1294,12 @@ async def test_storage_flush_persists_snapshot_and_clears_dirty_flag(
     assert coordinator._storage_dirty is False
 
 
+@pytest.mark.requirement("REQ-NRG-026")
 @pytest.mark.asyncio
 async def test_storage_flush_keeps_new_snapshot_dirty_during_save(
     coordinator: RemkoCoordinator,
 ) -> None:
-    """Halte neuere Messwerte während eines Speichervorgangs zum Speichern vor."""
+    """Keep newer measurements pending when they arrive during a save."""
     # Der erste Speichervorgang beginnt mit 42,0 kWh und wird künstlich angehalten.
     coordinator._storage_dirty = True
     timestamp = datetime(2026, 9, 11, 12, 0, tzinfo=UTC)
@@ -1099,12 +1339,13 @@ async def test_storage_flush_keeps_new_snapshot_dirty_during_save(
     assert coordinator._storage_dirty is False
 
 
+@pytest.mark.requirement("REQ-NRG-014")
 @pytest.mark.asyncio
 async def test_storage_flush_does_nothing_when_clean_or_without_snapshot(
     coordinator: RemkoCoordinator,
     hass_storage: dict[str, Any],
 ) -> None:
-    """Speichere nur einen vorhandenen und geänderten Snapshot."""
+    """Save only an existing snapshot with unsaved changes."""
     # Es gibt zuerst keine Änderungen und anschließend noch keinen gültigen Snapshot.
     coordinator._storage_dirty = False
 
@@ -1117,11 +1358,12 @@ async def test_storage_flush_does_nothing_when_clean_or_without_snapshot(
     assert coordinator._storage_dirty is True
 
 
+@pytest.mark.requirement("REQ-NRG-015")
 @pytest.mark.asyncio
 async def test_storage_flush_keeps_dirty_flag_when_save_fails(
     coordinator: RemkoCoordinator,
 ) -> None:
-    """Halte einen fehlgeschlagenen Speichervorgang für den nächsten Versuch vor."""
+    """Keep an unsuccessful save pending for the next attempt."""
     # Ein fehlgeschlagener Schreibvorgang wird durch einen vollen Datenträger simuliert.
     coordinator._store.async_save = AsyncMock(side_effect=OSError("disk full"))
     coordinator._storage_dirty = True
@@ -1137,12 +1379,13 @@ async def test_storage_flush_keeps_dirty_flag_when_save_fails(
     assert coordinator._storage_dirty is True
 
 
+@pytest.mark.requirement("REQ-NRG-016")
 @pytest.mark.asyncio
 async def test_load_storage_restores_energy_and_timestamp(
     coordinator: RemkoCoordinator,
     hass_storage: dict[str, Any],
 ) -> None:
-    """Lade den gespeicherten Zähler und Zeitstempel in einen Snapshot."""
+    """Load the saved counter and timestamp into a snapshot."""
     # Die gespeicherten JSON-Daten enthalten den Zählerwert und den ISO-Zeitstempel.
     timestamp = datetime(2026, 9, 11, 12, 0, tzinfo=UTC)
     hass_storage[STORAGE_KEY] = {
@@ -1165,12 +1408,13 @@ async def test_load_storage_restores_energy_and_timestamp(
     )
 
 
+@pytest.mark.requirement("REQ-NRG-012")
 @pytest.mark.asyncio
 async def test_update_registers_storage_timer_only_once(
     coordinator: RemkoCoordinator,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Lege auch bei mehreren Abfragen nur einen gemeinsamen Speichertimer an."""
+    """Create a single shared storage timer across multiple polls."""
     # Der Coordinator startet mit einem gespeicherten Energiewert und ohne Timer.
     coordinator._storage_dirty = False
     coordinator._unsub_storage = None
@@ -1195,11 +1439,12 @@ async def test_update_registers_storage_timer_only_once(
     assert coordinator._unsub_storage is unsubscribe
 
 
+@pytest.mark.requirement("REQ-NRG-017", "REQ-NRG-025")
 @pytest.mark.asyncio
 async def test_shutdown_cancels_timer_and_flushes_dirty_energy(
     coordinator: RemkoCoordinator,
 ) -> None:
-    """Beende den Timer und speichere beim Entladen die letzte Energie."""
+    """Cancel the timer and save the last energy value during unload."""
     # Beim Beenden ist der Timer aktiv und es gibt noch ungespeicherte Energie.
     coordinator._unsub_storage = MagicMock()
     coordinator._storage_dirty = True

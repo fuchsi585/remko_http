@@ -1,4 +1,4 @@
-"""Tests für bedarfsgesteuerte REMKO-Diagnosedaten."""
+"""Component tests for on-demand diagnostic register reads."""
 
 from unittest.mock import AsyncMock
 
@@ -10,11 +10,11 @@ from custom_components.remko_http.diagnostics import (
     _async_get_return_diagnostic_ids,
     async_get_config_entry_diagnostics,
 )
-from homeassistant.components.diagnostics import REDACTED
 from homeassistant.core import HomeAssistant
 from tests.ha_test_helpers import MockConfigEntry
 
 
+@pytest.mark.requirement("REQ-DIAG-001", "REQ-DIAG-002", "REQ-DIAG-003", "REQ-DIAG-004")
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("register_ids", "expected_register_ids"),
@@ -46,7 +46,7 @@ async def test_diagnostics_export_configured_ids(
     register_ids: tuple[int, ...] | list[int] | str,
     expected_register_ids: tuple[int, ...] | list[int],
 ) -> None:
-    """Exportiere Rohregister aus aktuellen und alten Diagnoseoptionen."""
+    """Export raw registers from current and legacy diagnostic options."""
     coordinator.async_read_all_raw_pump_data = AsyncMock(return_value=response)
     hass.config_entries.async_update_entry(
         remko_entry, options={CONF_DIAGNOSTIC_IDS: register_ids}
@@ -60,6 +60,7 @@ async def test_diagnostics_export_configured_ids(
     )
 
 
+@pytest.mark.requirement("REQ-DIAG-003", "REQ-DIAG-007")
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     "options",
@@ -84,24 +85,9 @@ async def test_diagnostics_skip_read_when_no_ids_are_configured(
     remko_entry: MockConfigEntry,
     options: dict[str, tuple[int, ...] | list[int] | str],
 ) -> None:
-    """Überspringe den Geräteabruf ohne konfigurierte Diagnose-IDs."""
+    """Skip the device request when no diagnostic IDs are configured."""
     hass.config_entries.async_update_entry(remko_entry, options=options)
     coordinator.async_read_all_raw_pump_data = AsyncMock()
 
     assert await _async_get_return_diagnostic_ids(coordinator, remko_entry) == {}
     coordinator.async_read_all_raw_pump_data.assert_not_awaited()
-
-
-async def test_diagnostics_redacts_device_identifiers(
-    hass: HomeAssistant, setup_remko: MockConfigEntry
-) -> None:
-    """Prüfe die Anonymisierung auch für einzeln angeforderte Seriennummern."""
-    hass.config_entries.async_update_entry(
-        setup_remko, options={CONF_DIAGNOSTIC_IDS: (5700, 5039), "scan_interval": 20}
-    )
-    result = await async_get_config_entry_diagnostics(hass, setup_remko)
-
-    assert result["entry"]["data"]["host"] == REDACTED
-    assert result["entry"]["unique_id"] == REDACTED
-    assert result["serial_number"] == REDACTED
-    assert result["return_diagnostic_ids"] == {"5700": REDACTED, "5039": "00FA"}

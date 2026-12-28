@@ -283,11 +283,22 @@ class RemkoCoordinator(DataUpdateCoordinator):
     def _decode_device_values(
         self, raw_data: dict[int, str], model: ModelType | str | None
     ) -> dict[str, DeviceValue]:
-        """Dekodiere die Register für das Modell mit den Werten des aktuellen Polls."""
+        """Decode the readable registers for the model from a single poll.
+
+        The input maps protocol register IDs to hexadecimal strings. Decode
+        independent registers before resolving state-dependent definitions so
+        that, for example, the cooling flag from this poll selects the room
+        climate mode register. Numeric values are scaled according to their
+        definitions, and boolean values must decode to zero or one.
+
+        Return a mapping from entity or internal register keys to DeviceValue
+        objects. Skip unsupported registers, missing values and invalid numeric
+        or boolean responses.
+        """
         data: dict = {}
 
-        # Unabhängige Register zuerst dekodieren, damit ihre Werte zur Auswahl
-        # der abhängigen Register schon beim ersten Poll vorliegen.
+        # REQ-MODEL-010: Unabhängige Register zuerst dekodieren, damit die
+        # abhängige Registerauswahl auf den Werten desselben Polls basiert.
         for definition in sorted(
             READABLE_REGISTERS,
             key=lambda definition: bool(definition.register_id_by_state),
@@ -318,7 +329,8 @@ class RemkoCoordinator(DataUpdateCoordinator):
                     continue
 
                 if definition.as_bool:
-                    # Nur 0 und 1 sind gültige Bool-Werte.
+                    # REQ-CODEC-009: Ungültige Zahlen dürfen nicht als
+                    # Wahrheitswerte interpretiert werden.
                     if decoded not in (0, 1):
                         _LOGGER.debug(
                             "Invalid boolean value %s for register %s",
@@ -494,40 +506,56 @@ class RemkoCoordinator(DataUpdateCoordinator):
         *,
         publish: bool = True,
     ) -> None:
-        """Schreibe das passende Register und veröffentliche den geprüften Wert.
+        """Write the resolved register and optionally publish its verified value.
 
-        Die Registerauswahl berücksichtigt Modell und aktuellen Zustand.
-        Schreiben, Kontrollabfrage und Veröffentlichung erfolgen unter derselben
-        Sperre. Nur ein bestätigter Wert wird unter dem Leseschlüssel gespeichert.
+        Resolve the writable definition using the model and coordinator data
+        after acquiring the pump lock. Encode phys_value as an enum option or
+        a scaled number. Write the resolved ID and read the same ID back while
+        holding the lock, so a concurrent poll cannot change the selected
+        register or interleave with the verification.
+
+        For example, a room climate mode write uses register 1088 when cooling
+        is enabled and 1951 when it is disabled. Publish the decoded value
+        under the definition's read_key only if publish is True, the last
+        update succeeded and coordinator data is present.
+
+        Raise HomeAssistantError for an unresolved register, unsuccessful
+        write, missing or invalid readback, or a mismatch with the written raw
+        value. A successful call returns None, even with publication disabled.
         """
-        model = self._device_info.get("model")
-        register_id = definition.resolve_register_id(model, self.data or {})
-        if register_id is None:
-            raise HomeAssistantError(
-                translation_domain=DOMAIN,
-                translation_key="register_unavailable",
-                translation_placeholders={"key": definition.key, "model": str(model)},
-            )
-
-        if definition.option:
-            raw_value = definition.option(phys_value).hex_value
-        else:
-            raw_value = encode(
-                int(round_number(phys_value) / definition.scale_type.scale),
-                definition.data_type,
-            )
-
-        values = {str(register_id): raw_value}
-
-        _LOGGER.debug(
-            "Writing %s (register %s): %s (raw: %s)",
-            definition.key,
-            register_id,
-            phys_value,
-            raw_value,
-        )
-
         async with self._lock:
+            # REQ-MODEL-011: Ein wartender Schreibzugriff muss das Kühlflag
+            # erst nach Abschluss des laufenden Polls auswerten.
+            model = self._device_info.get("model")
+            register_id = definition.resolve_register_id(model, self.data or {})
+            if register_id is None:
+                raise HomeAssistantError(
+                    translation_domain=DOMAIN,
+                    translation_key="register_unavailable",
+                    translation_placeholders={
+                        "key": definition.key,
+                        "model": str(model),
+                    },
+                )
+
+            if definition.option:
+                raw_value = definition.option(phys_value).hex_value
+            else:
+                raw_value = encode(
+                    int(round_number(phys_value) / definition.scale_type.scale),
+                    definition.data_type,
+                )
+
+            values = {str(register_id): raw_value}
+
+            _LOGGER.debug(
+                "Writing %s (register %s): %s (raw: %s)",
+                definition.key,
+                register_id,
+                phys_value,
+                raw_value,
+            )
+
             written = await self._async_write_raw_pump_data(register_id, values)
             if written is None:
                 raise HomeAssistantError(

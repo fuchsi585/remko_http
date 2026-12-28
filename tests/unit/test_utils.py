@@ -1,4 +1,4 @@
-"""Tests für Adressen, Registercodecs und Zeitstempel."""
+"""Tests for addresses, register codecs and timestamps."""
 
 import pytest
 
@@ -12,6 +12,7 @@ from custom_components.remko_http.utils import (
 )
 
 
+@pytest.mark.requirement("REQ-HTTP-001")
 @pytest.mark.parametrize(
     ("host", "expected"),
     [
@@ -22,19 +23,21 @@ from custom_components.remko_http.utils import (
     ],
 )
 def test_normalize_url_host(host: str, expected: str) -> None:
-    """Normalisiere IPv6-Adressen und erhalte IPv4-Adressen unverändert."""
+    """Normalize IPv6 addresses and preserve IPv4 addresses unchanged."""
     assert normalize_url_host(host) == expected
 
 
+@pytest.mark.requirement("REQ-HTTP-012")
 @pytest.mark.parametrize(
     "host", ["remko.invalid", "[2001:db8::1]", "2001:db8::invalid"]
 )
 def test_normalize_url_host_rejects_invalid_ip(host: str) -> None:
-    """Lehne ungültige IP-Adressen und bereits geklammerte IPv6-Adressen ab."""
+    """Reject invalid IP addresses and already bracketed IPv6 addresses."""
     with pytest.raises(ValueError):
         normalize_url_host(host)
 
 
+@pytest.mark.requirement("REQ-CODEC-001")
 @pytest.mark.parametrize(
     ("hex_value", "data_type", "expected"),
     [
@@ -48,10 +51,11 @@ def test_normalize_url_host_rejects_invalid_ip(host: str) -> None:
 def test_decode_numeric_value(
     hex_value: str, data_type: RemkoDataType, expected: int
 ) -> None:
-    """Prüfe die numerische Registerdekodierung für Werte mit und ohne Vorzeichen."""
+    """Check signed and unsigned numeric register decoding."""
     assert decode(hex_value, data_type) == expected
 
 
+@pytest.mark.requirement("REQ-CODEC-004")
 @pytest.mark.parametrize(
     ("hex_value", "scale", "expected"),
     [
@@ -62,10 +66,11 @@ def test_decode_numeric_value(
 def test_decode_device_value_scaling(
     hex_value: str, scale: ScaleType, expected: float
 ) -> None:
-    """Prüfe die Skalierung numerischer Registerwerte."""
+    """Check scaling of numeric register values."""
     assert decode(hex_value, RemkoDataType.UINT16) * scale.scale == expected
 
 
+@pytest.mark.requirement("REQ-CODEC-001", "REQ-CODEC-003")
 @pytest.mark.parametrize(
     ("value", "data_type", "expected"),
     [
@@ -79,10 +84,11 @@ def test_decode_device_value_scaling(
 def test_encode_numeric_value(
     value: int, data_type: RemkoDataType, expected: str
 ) -> None:
-    """Prüfe die numerische Registerkodierung mit und ohne Vorzeichen."""
+    """Check signed and unsigned numeric register encoding."""
     assert encode(value, data_type) == expected
 
 
+@pytest.mark.requirement("REQ-CODEC-005")
 @pytest.mark.parametrize(
     ("value", "scale", "expected"),
     [
@@ -95,19 +101,21 @@ def test_encode_numeric_value(
 def test_encode_device_value_scaling(
     value: float, scale: ScaleType, expected: str
 ) -> None:
-    """Prüfe die Rundung und Skalierung vor der Registerkodierung."""
+    """Check rounding and scaling before register encoding."""
     assert (
         encode(int(round_number(value) / scale.scale), RemkoDataType.UINT16) == expected
     )
 
 
+@pytest.mark.requirement("REQ-CODEC-002")
 @pytest.mark.parametrize("value", ["not-hex", "0"])
 def test_decode_rejects_invalid_hex(value: str) -> None:
-    """Lehne fehlerhafte Hexadezimalwerte bei der Dekodierung ab."""
+    """Reject malformed hexadecimal values during decoding."""
     with pytest.raises(ValueError):
         decode(value, RemkoDataType.UINT16)
 
 
+@pytest.mark.requirement("REQ-CODEC-002")
 @pytest.mark.parametrize(
     ("value", "data_type"),
     [("00", RemkoDataType.UINT16), ("000000", RemkoDataType.UINT16)],
@@ -115,11 +123,12 @@ def test_decode_rejects_invalid_hex(value: str) -> None:
 def test_decode_rejects_wrong_response_size(
     value: str, data_type: RemkoDataType
 ) -> None:
-    """Lehne gültige Hexadezimalwerte mit falscher Bytebreite ab."""
+    """Reject valid hexadecimal values with the wrong byte width."""
     with pytest.raises(ValueError, match="expects 2 bytes"):
         decode(value, data_type)
 
 
+@pytest.mark.requirement("REQ-CODEC-010")
 @pytest.mark.parametrize(
     ("value", "data_type"),
     [
@@ -132,12 +141,13 @@ def test_decode_rejects_wrong_response_size(
 def test_encode_rejects_values_outside_data_type(
     value: int, data_type: RemkoDataType
 ) -> None:
-    """Lehne Werte außerhalb des darstellbaren Registerbereichs ab."""
+    """Reject values outside the representable register range."""
     with pytest.raises(ValueError, match="does not fit"):
         encode(value, data_type)
 
 
+@pytest.mark.requirement("REQ-NRG-020")
 @pytest.mark.parametrize("value", [None, "", "invalid", 123])
 def test_parse_datetime_returns_none_for_invalid_values(value: object) -> None:
-    """Gib für fehlende oder ungültige Speicherzeitstempel None zurück."""
+    """Return None for missing or invalid storage timestamps."""
     assert parse_datetime(value) is None

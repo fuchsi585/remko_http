@@ -88,7 +88,8 @@ SELECTORS: tuple[RemkoSelectDef, ...] = (
         register_id=1088,
         option=RoomClimateMode,
         disabled_by_default=True,
-        # Bei deaktivierter Kühlung verwendet die Steuerung Register 1951.
+        # REQ-MODEL-009: Bei deaktivierter Kühlung verwendet die Steuerung
+        # Register 1951 für die Raumklima-Einstellung.
         register_id_by_state={
             "cooling_enabled": {True: 1088, False: 1951},
         },
@@ -204,7 +205,8 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         device_class=SensorDeviceClass.ENUM,
         icon="mdi:state-machine",
         register_id=1088,
-        # Lese- und Einstellentität verwenden abhängig vom Kühlflag dasselbe Register.
+        # REQ-MODEL-023: Die Lese- und Einstellentität müssen abhängig vom
+        # Kühlflag dasselbe Register verwenden.
         register_id_by_state={
             "cooling_enabled": {True: 1088, False: 1951},
         },
@@ -857,7 +859,8 @@ CLIMATE_SENSORS: tuple[RemkoClimateDef, ...] = (
     ),
 )
 
-# Interne Register liefern Werte für die Integration ohne eigene Entitäten.
+# REQ-MODEL-012: Interne Register liefern Hilfswerte für die Integration,
+# ohne eigene Home-Assistant-Entitäten zu erzeugen.
 INTERNAL_REGISTERS: tuple[RemkoRegisterDef, ...] = (
     RemkoRegisterDef(
         key="cooling_enabled",
@@ -884,7 +887,17 @@ READABLE_REGISTERS = (
 
 
 def get_register_ids(model: ModelType | str | None = None) -> list[int]:
-    """Liefere alle möglichen Register-IDs für die Abfrage des Modells."""
+    """Return all register IDs needed to poll the specified model.
+
+    Include the supported readable and internal definitions, their resolved
+    model-specific IDs and every state-dependent candidate. For example, both
+    room climate mode registers 1088 and 1951 must be requested even before
+    the cooling flag is known. Definitions without a model-specific or default
+    ID are skipped.
+
+    Return a sorted list of unique protocol IDs. When model is None, only
+    definitions supporting an unspecified model are considered.
+    """
     queries: set[int] = set()
 
     for definition in READABLE_REGISTERS:
@@ -894,7 +907,8 @@ def get_register_ids(model: ModelType | str | None = None) -> list[int]:
             continue
 
         queries.add(register_id)
-        # Auch alternative IDs abfragen, damit der aktuelle Poll sie enthält.
+        # REQ-MODEL-005: Alle zustandsabhängigen Kandidaten müssen schon in
+        # der Abfrage vorliegen, weil der aktuelle Zustand erst danach feststeht.
         for mapping in definition.register_id_by_state.values():
             queries.update(mapping.values())
 

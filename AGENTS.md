@@ -10,6 +10,24 @@ behavior. Integration code lives in `custom_components/remko_http/`.
   chat. Explain why it addresses the problem, then wait for the user to ask you
   to apply it before editing any code.
 
+## Requirements-first development
+
+- Start functional changes and bug fixes by identifying the affected software
+  requirements in `docs/requirements.md`. Create missing requirements or update
+  existing ones to describe the intended behavior before implementing it.
+- Keep requirements independently verifiable. Split unrelated obligations,
+  specify shared rules once, and reference them by their stable IDs. Document
+  replaced IDs in the change history without counting them again.
+- Derive the relevant tests and expected results from the requirements. Assign
+  them using `pytest.mark.requirement`; use parameter-specific markers when
+  individual cases verify different requirements.
+- Keep the catalog, test assignments, and coverage assessments consistent. A
+  passing test does not establish full verification if the requirement is only
+  partially covered. Record remaining test gaps explicitly.
+- After implementation, run the full test suite and review its Requirements
+  Coverage, Requirements Verification, and code coverage reports. Include
+  these results and any failing tests in the implementation summary.
+
 ## Registers and model support
 
 - Check `SMT_Werteuebersicht.xlsx` and available device diagnostics for the
@@ -34,7 +52,7 @@ behavior. Integration code lives in `custom_components/remko_http/`.
   verifying the readback.
 - Keep diagnostic register reads on demand and preserve redaction of the host
   and device identifiers, including the serial number in register `5700`.
-- For energy changes, check `tests/test_coordinator.py` and the electrical
+- For energy changes, check `tests/component/test_coordinator.py` and the electrical
   energy section of the README. Preserve the accumulated value through missing
   readings and verify recovery from the saved snapshot and device counter after
   a restart.
@@ -56,17 +74,28 @@ behavior. Integration code lives in `custom_components/remko_http/`.
 - Put general constants used by multiple modules in `const.py`. Keep constants
   specific to entity definitions or messages in their corresponding module.
   Keep constants used by a single module in that module.
-- Write short comments that explain why.
+- Write new docstrings in English. For every new function or method, provide
+  a detailed docstring describing its purpose and relevant behavior. Document
+  parameters, return values, expected exceptions, and side effects where
+  applicable. Include examples or explain relevant edge cases when helpful.
+- Write comments for new or modified code in German. Explain why the code
+  behaves as it does, including the reasoning behind relevant decisions.
+  Where applicable, reference the corresponding requirement ID from
+  `docs/requirements.md` in the comment.
 
 ## Checks and tests
 
 - Run `python -m pip install -r requirements_test.txt` in the project virtual
   environment to set up the checks. Run `python -m pytest` and
   `prek run --all-files` from the repository root. Prek runs Ruff linting and
-  formatting using the repository configuration.
+  formatting using the repository configuration. A regular `pytest` run also
+  prints the coverage summaries and writes the Markdown reports to
+  `.pytest_cache/requirements-coverage.md` and `.pytest_cache/code-coverage.md`.
 - Tests use `pytest-homeassistant` with the matching Home Assistant version.
   Pure unit tests call register selection, codecs, energy calculation, and
-  other pure functions directly. For Home Assistant API changes, follow
+  other pure functions directly. Test levels are organized in `tests/unit/`,
+  `tests/component/`, `tests/integration/`, and `tests/consistency/`. For Home
+  Assistant API changes, follow
   `.github/workflows/compatibility.yml` and run
   `python -m scripts.check_home_assistant_imports` with Home Assistant installed.
   The matrix covers Home Assistant 2024.12.0 with Python 3.12 and latest stable

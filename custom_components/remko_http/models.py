@@ -33,7 +33,12 @@ class RemkoBaseDef:
 
 @dataclass(frozen=True, kw_only=True)
 class RemkoRegisterDef(RemkoBaseDef):
-    """Describe a heat pump register and how to interpret its values."""
+    """Describe a heat pump register and how to interpret its values.
+
+    Model-specific overrides and state mappings select the protocol register
+    ID. The data type, scale and optional enum or boolean flag describe how
+    the raw values should be decoded.
+    """
 
     unit: str | None = None
     icon: str | None = None
@@ -73,10 +78,17 @@ class RemkoRegisterDef(RemkoBaseDef):
     def resolve_register_id(
         self, model: ModelType | str | None, data: Mapping[str, DeviceValue]
     ) -> int | None:
-        """Ermittle die Register-ID anhand des Modells und der aktuellen Zustände.
+        """Resolve the register ID using the model and current device states.
 
-        Fehlt ein benötigter Zustand, ist die Register-ID noch unbekannt.
-        Ohne Zustandsabhängigkeit gilt die modellabhängige Standardauswahl.
+        Start with the model-specific or default ID and evaluate each configured
+        state mapping using the physical value of its DeviceValue in data.
+        Return None if the model has no available register or any required
+        state is missing or has a None physical value. An unmapped state value
+        retains the previously resolved ID.
+
+        For example, a mapping for cooling_enabled selects register 1088 when
+        its physical value is True and register 1951 when it is False. A
+        definition without state mappings returns the model-specific result.
         """
         register_id = self.get_register_id_for_model(model)
         if register_id is None:
@@ -84,6 +96,8 @@ class RemkoRegisterDef(RemkoBaseDef):
 
         for key, mapping in self.register_id_by_state.items():
             value = data.get(key)
+            # REQ-MODEL-020: Ohne den benötigten Zustand ist die sichere
+            # Registerauswahl noch nicht möglich.
             if value is None or value.phys_value is None:
                 return None
 
