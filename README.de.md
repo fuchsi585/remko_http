@@ -259,15 +259,19 @@ Die erste gültige Meldungsabfrage dient als Ausgangszustand für spätere
 
 | Anzeigename | Interner Key | REMKO-ID | Funktion |
 |---|---|---:|---|
-| Raumklima | `room_temp` | `1946`, `1088` | `climate`-Entität zum Anzeigen der Isttemperatur und Einstellen der Solltemperatur (10 bis 30 °C) und des Betriebsmodus |
+| Raumklima | `room_temp` | `1946`, `1088` / `1951` | `climate`-Entität zum Anzeigen der Isttemperatur und Einstellen der Solltemperatur (10 bis 30 °C) und des Betriebsmodus |
 | Warmwasser | `hot_water` | `1082` | `water_heater`-Entität zum Anzeigen der Wassertemperatur und Einstellen der Solltemperatur (35 bis 80 °C) |
 | 1 x WW aufheizen | `action_heat_warm_water` | `5693` | Einmaliges Aufheizen starten |
 | Kälter / Wärmer | `set_cold_hotter` | `1946` | Temperaturanpassung von −10 bis +10 K in Schritten von 0,5 K |
-| Raumklima-Modus | `set_room_climate_mode` | `1088` | Auto, Heizen, Standby oder Kühlen |
+| Raumklima-Modus | `set_room_climate_mode` | `1088` / `1951` | Auto, Heizen, Standby oder Kühlen |
 | Wassertank Solltemperatur | `set_water_temp_req` | `1082` | Sollwert von 35 bis 80 °C in Schritten von 0,5 K |
 
 Die separaten Einstellentitäten `set_cold_hotter`, `set_room_climate_mode`
 und `set_water_temp_req` sind standardmäßig deaktiviert.
+
+Für den Raumklima-Modus wählt die Integration bei aktivierter Kühlung
+Register `1088` und bei deaktivierter Kühlung Register `1951` anhand des
+Kühlflags `5763`.
 
 Schreibzugriffe und die anschließende Kontrollabfrage werden gegenüber
 regulären Abfragen und anderen Gerätezugriffen serialisiert. Der bestätigte

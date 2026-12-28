@@ -39,9 +39,11 @@ class RemkoRegisterDef(RemkoBaseDef):
     icon: str | None = None
     register_id: int | None = None
     register_id_by_model: Mapping[ModelType, int] = field(default_factory=dict)
+    register_id_by_state: Mapping[str, Mapping[bool, int]] = field(default_factory=dict)
     option: type[Enum] | None = None
     data_type: RemkoDataType | None = None
     scale_type: ScaleType | None = ScaleType.DEFAULT
+    as_bool: bool = False
 
     def get_register_id_for_model(self, model: ModelType | str | None) -> int | None:
         """Return the model-specific or default register ID for a supported model.
@@ -67,6 +69,27 @@ class RemkoRegisterDef(RemkoBaseDef):
             return None
 
         return self.register_id_by_model.get(model, self.register_id)
+
+    def resolve_register_id(
+        self, model: ModelType | str | None, data: Mapping[str, DeviceValue]
+    ) -> int | None:
+        """Ermittle die Register-ID anhand des Modells und der aktuellen Zustände.
+
+        Fehlt ein benötigter Zustand, ist die Register-ID noch unbekannt.
+        Ohne Zustandsabhängigkeit gilt die modellabhängige Standardauswahl.
+        """
+        register_id = self.get_register_id_for_model(model)
+        if register_id is None:
+            return None
+
+        for key, mapping in self.register_id_by_state.items():
+            value = data.get(key)
+            if value is None or value.phys_value is None:
+                return None
+
+            register_id = mapping.get(value.phys_value, register_id)
+
+        return register_id
 
 
 @dataclass(frozen=True, kw_only=True)

@@ -190,7 +190,7 @@ Not every model and firmware version supports every value.
 | Power | `power` | `5320` | W |
 | Power input (5579) | `power_input` | `5579` | W |
 | Pump speed (heating circuit) | `pump_speed` | `5576` | % |
-| Room climate mode | `room_climate_mode` | `1088` | Enumerated |
+| Room climate mode | `room_climate_mode` | `1088` / `1951` | Enumerated |
 | Room humidity | `room_humidity` | `5066` | % |
 | Room target temperature | `room_temp_req` | `5075` | °C |
 | Room temperature | `room_temp_act` | `5050` | °C |
@@ -253,15 +253,19 @@ The first valid message reading establishes the baseline for later changes.
 
 | Display name | Internal key | REMKO ID | Function |
 |---|---|---:|---|
-| Room climate | `room_temp` | `1946`, `1088` | `climate` entity showing the current room temperature and controlling the target temperature (10 to 30 °C) and operating mode |
+| Room climate | `room_temp` | `1946`, `1088` / `1951` | `climate` entity showing the current room temperature and controlling the target temperature (10 to 30 °C) and operating mode |
 | Hot water | `hot_water` | `1082` | `water_heater` entity showing the current water temperature and controlling the target temperature (35 to 80 °C) |
 | 1 x DHW heating | `action_heat_warm_water` | `5693` | Start one-time domestic hot water heating |
 | Warmer / cooler | `set_cold_hotter` | `1946` | Temperature offset from −10 to +10 K in 0.5 K steps |
-| Room climate mode | `set_room_climate_mode` | `1088` | Auto, heating, standby, or cooling |
+| Room climate mode | `set_room_climate_mode` | `1088` / `1951` | Auto, heating, standby, or cooling |
 | Hot water target temperature | `set_water_temp_req` | `1082` | Target from 35 to 80 °C in 0.5 K steps |
 
 The separate setting entities `set_cold_hotter`, `set_room_climate_mode`,
 and `set_water_temp_req` are disabled by default.
+
+For the room climate mode, the integration selects register `1088` when
+cooling is enabled and register `1951` when it is disabled, using cooling
+flag `5763`.
 
 Write requests and their verification reads are serialized with regular polling
 and other device access. Home Assistant receives the confirmed value after

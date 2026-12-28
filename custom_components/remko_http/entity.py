@@ -86,7 +86,7 @@ class RemkoBaseEntity[DefinitionT: RemkoBaseDef](CoordinatorEntity[RemkoCoordina
         model = self.coordinator.device_info.get("model")
 
         register_id = (
-            self._definition.get_register_id_for_model(model)
+            self._definition.resolve_register_id(model, self.coordinator.data or {})
             if isinstance(self._definition, RemkoRegisterDef)
             else None
         )

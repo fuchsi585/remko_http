@@ -283,11 +283,16 @@ class RemkoCoordinator(DataUpdateCoordinator):
     def _decode_device_values(
         self, raw_data: dict[int, str], model: ModelType | str | None
     ) -> dict[str, DeviceValue]:
-        """Decode readable registers available for the given model."""
+        """Dekodiere die Register für das Modell mit den Werten des aktuellen Polls."""
         data: dict = {}
 
-        for definition in READABLE_REGISTERS:
-            register_id = definition.get_register_id_for_model(model)
+        # Unabhängige Register zuerst dekodieren, damit ihre Werte zur Auswahl
+        # der abhängigen Register schon beim ersten Poll vorliegen.
+        for definition in sorted(
+            READABLE_REGISTERS,
+            key=lambda definition: bool(definition.register_id_by_state),
+        ):
+            register_id = definition.resolve_register_id(model, data)
 
             if register_id is None:
                 continue
@@ -311,7 +316,19 @@ class RemkoCoordinator(DataUpdateCoordinator):
                         err,
                     )
                     continue
-                physical_value = decoded * definition.scale_type.scale
+
+                if definition.as_bool:
+                    # Nur 0 und 1 sind gültige Bool-Werte.
+                    if decoded not in (0, 1):
+                        _LOGGER.debug(
+                            "Invalid boolean value %s for register %s",
+                            decoded,
+                            register_id,
+                        )
+                        continue
+                    physical_value = bool(decoded)
+                else:
+                    physical_value = decoded * definition.scale_type.scale
 
             data[definition.key] = DeviceValue(
                 definition.key, physical_value, raw_value
@@ -477,18 +494,14 @@ class RemkoCoordinator(DataUpdateCoordinator):
         *,
         publish: bool = True,
     ) -> None:
-        """Write a model-specific register and publish its verified value.
+        """Schreibe das passende Register und veröffentliche den geprüften Wert.
 
-        Resolve the register ID for the detected model, using the default ID
-        when no override applies. Raise a localized error before issuing an HTTP
-        request if the model is unsupported or no register ID is available.
-
-        Hold the pump lock for the write, readback and publication so no poll
-        can interleave with them. Use the resolved ID for both requests and
-        publish only the verified value under the definition's read key.
+        Die Registerauswahl berücksichtigt Modell und aktuellen Zustand.
+        Schreiben, Kontrollabfrage und Veröffentlichung erfolgen unter derselben
+        Sperre. Nur ein bestätigter Wert wird unter dem Leseschlüssel gespeichert.
         """
         model = self._device_info.get("model")
-        register_id = definition.get_register_id_for_model(model)
+        register_id = definition.resolve_register_id(model, self.data or {})
         if register_id is None:
             raise HomeAssistantError(
                 translation_domain=DOMAIN,

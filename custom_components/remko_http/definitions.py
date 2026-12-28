@@ -30,6 +30,7 @@ from .models import (
     RemkoEnergySensorDef,
     RemkoHotWaterDef,
     RemkoNumberDef,
+    RemkoRegisterDef,
     RemkoSelectDef,
     RemkoSensorDef,
 )
@@ -87,6 +88,10 @@ SELECTORS: tuple[RemkoSelectDef, ...] = (
         register_id=1088,
         option=RoomClimateMode,
         disabled_by_default=True,
+        # Bei deaktivierter Kühlung verwendet die Steuerung Register 1951.
+        register_id_by_state={
+            "cooling_enabled": {True: 1088, False: 1951},
+        },
     ),
 )
 
@@ -199,6 +204,10 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         device_class=SensorDeviceClass.ENUM,
         icon="mdi:state-machine",
         register_id=1088,
+        # Lese- und Einstellentität verwenden abhängig vom Kühlflag dasselbe Register.
+        register_id_by_state={
+            "cooling_enabled": {True: 1088, False: 1951},
+        },
         option=RoomClimateMode,
         data_type=RemkoDataType.UINT8,
     ),
@@ -848,17 +857,46 @@ CLIMATE_SENSORS: tuple[RemkoClimateDef, ...] = (
     ),
 )
 
+# Interne Register liefern Werte für die Integration ohne eigene Entitäten.
+INTERNAL_REGISTERS: tuple[RemkoRegisterDef, ...] = (
+    RemkoRegisterDef(
+        key="cooling_enabled",
+        register_id=5763,
+        data_type=RemkoDataType.INT8,
+        as_bool=True,
+    ),
+    RemkoRegisterDef(
+        key="room_temperature_base",
+        register_id=1800,
+        data_type=RemkoDataType.INT16,
+        scale_type=ScaleType.TEMPERATURE,
+    ),
+)
 
-READABLE_REGISTERS = (*BUTTONS, *SENSORS, *ENERGY_SENSORS_DEVICE_RAW, *MESSAGE_SENSORS)
+
+READABLE_REGISTERS = (
+    *BUTTONS,
+    *SENSORS,
+    *ENERGY_SENSORS_DEVICE_RAW,
+    *MESSAGE_SENSORS,
+    *INTERNAL_REGISTERS,
+)
 
 
 def get_register_ids(model: ModelType | str | None = None) -> list[int]:
-    """Return sorted, unique register IDs for polling the given model."""
+    """Liefere alle möglichen Register-IDs für die Abfrage des Modells."""
     queries: set[int] = set()
 
     for definition in READABLE_REGISTERS:
-        if (register_id := definition.get_register_id_for_model(model)) is not None:
-            queries.add(register_id)
+        register_id = definition.get_register_id_for_model(model)
+
+        if register_id is None:
+            continue
+
+        queries.add(register_id)
+        # Auch alternative IDs abfragen, damit der aktuelle Poll sie enthält.
+        for mapping in definition.register_id_by_state.values():
+            queries.update(mapping.values())
 
     return sorted(queries)
 
