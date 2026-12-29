@@ -78,17 +78,14 @@ REMKO HTTP is available in the default catalog shared by HACS and the Home Assis
 3. Enter the heat pump's local IP address and the polling interval.
 
 The polling interval defaults to **20 seconds** for new entries and can be set
-between 10 and 60 seconds. Existing entries keep their active interval when
-upgraded. To change it later, open the integration options. Saving a different
-interval reloads the integration. To change the IP address, choose
-**Reconfigure** from the integration entry’s menu. Submitting the current IP
-address closes the dialog immediately. Setup and IP changes can proceed without
-a serial number if the heat pump responds with usable device data. If the
-combined query returns an unusable reply, the integration queries the model
-separately. A connection error ends the query after the first attempt. When an
-IP change succeeds without a serial number, the dialog reports that the serial
-number was unavailable. A previously saved serial number is kept, and a new
-address that reports a different serial number is rejected.
+between 10 and 60 seconds in the integration options. Existing entries keep
+their interval when upgraded. Changing the interval reloads the integration.
+
+To change the IP address, choose **Reconfigure** from the integration entry's
+menu. Setup and IP changes can proceed without a serial number if usable device
+data is available. If the serial number is unavailable, the saved one is
+retained. An IP change is rejected if the new address reports a different serial
+number from the previously saved one.
 
 ## Dashboard
 
@@ -202,49 +199,32 @@ Not every model and firmware version supports every value.
 | Warmer / cooler | `cold_hotter_state` | `1946` | K |
 | Warning messages | `warning_messages` | `5957` | Text (active message count) |
 
-- For `mixed_return_temp`, the **WKF 70 (F)** and **HTS 130** uses ID `5581`; other models use `5476`.
+- For `mixed_return_temp`, the **WKF 70 (F)** and **HTS 130** use ID `5581`; other models use `5476`.
 - The integration currently provides sensors `5611`, `5612`, `5613`, `5614`,
   `5619`, `5621`, and `5627` only for the **HTS 130**.
-- Model-specific entities are created and polled only for supported models.
-  Polling and writes use the configured model-specific register ID or the
-  default ID. Writes are rejected if no register is available for that model.
+- Model-specific entities are available only on supported models.
 - The hot water target temperature sensor, the direct device counter, and
   additional diagnostic values for mains voltage, power input (5579),
   temporary daily energy, average energy values, and meter parameters are
   disabled by default and can be enabled as needed.
 - Current draw, mains voltage, power input (5579), temporary and average
   energy values, the direct device counter, and meter parameters are marked
-  as diagnostic. Temporary and average energy values have four decimal places.
+  as diagnostic.
 
 ### Operation, warning, and error messages
 
-The three diagnostic sensors display the number of active messages as
-translated text, for example `No messages`, `1 warning`, or `2 errors`.
-The definitions are based on SMT versions 4.24 and 4.25 and cover
-20 operation, 97 warning, and 162 error message registers. A complete
-message register list for firmware 4.23 is not available for verification.
-
-Registers `5956`, `5957`, and `5958` indicate whether messages are active
-in the respective category. When the flag is active (`01`), the integration
-reads the category's detail registers and counts confirmed active messages.
-With a flag of `00`, the count is zero. Omitted individual registers are
-skipped, so the count depends on the readable registers. If the detail
-request fails, the detail data is invalid, or the summary flag is unknown,
-the message sensor reports an unknown state. This also applies when the
-summary flag is `01` but no active message can be confirmed.
+The three diagnostic sensors display the number of confirmed active messages
+as translated text. If message data cannot be evaluated, the state is `Unknown`.
 
 The `active_messages` entity attribute contains the IDs of confirmed active
 messages. An empty list indicates that no active messages have been confirmed.
-If no usable message data is available, the attribute is `null`.
+`null` indicates that no usable message data is available.
 
-With the Home Assistant Logbook enabled, newly activated and confirmed
-cleared messages appear with their translated text under
-**What happened** in the sensor's Activity details. When the active messages
-change but their count stays the same, the integration creates an additional
-Activity entry with the current count. Simultaneous changes are combined
-into one context description, which the frontend may truncate.
-Message changes can also appear in the global Activity view.
-The first valid message reading establishes the baseline for later changes.
+With the Home Assistant Logbook enabled, newly activated messages and messages
+confirmed as cleared appear with their translated text under **What happened**
+in the sensor's Activity details, even when the total count stays the same.
+
+A complete message list for firmware 4.23 is not available for verification.
 
 ### Controls
 
@@ -260,27 +240,15 @@ The first valid message reading establishes the baseline for later changes.
 The separate setting entities `set_cold_hotter`, `set_room_climate_mode`,
 and `set_water_temp_req` are disabled by default.
 
-For the room climate mode, the integration selects register `1088` when
-cooling is enabled and register `1951` when it is disabled, using cooling
-flag `5763`.
+Cooling is offered only when enabled on the heat pump. If the cooling status
+cannot be determined, the room climate mode is unknown and mode changes are
+unavailable. Changed settings are displayed in Home Assistant after verification.
 
-Both the climate entity and the separate mode selector update their available
-modes on each poll. Cooling is only offered when the active register supports
-it. An unavailable or invalid cooling flag leaves the mode selection unknown
-and prevents mode writes. Changes between valid cooling flag values are logged.
-The register selection follows rule sets 18, 19 and 23; the active rule set of
-other devices or firmware versions still requires confirmation.
-
-Write requests and their verification reads are serialized with regular polling
-and other device access. Home Assistant receives the confirmed value after
-successful verification.
-
-The one-time heating button requires valid data and a domestic hot water request
-state of **Standby**. Temperature availability uses a 0.5 °C hysteresis band:
-reaching the target disables the button; it becomes available again once the
-temperature falls 0.5 °C below the target. On startup, any temperature below
-the target is sufficient. An active hot water request also resets availability.
-`Unknown` is normal for a button that has not been pressed; `Unavailable`
+The one-time heating button requires valid data and a hot water request state
+of **Standby**. Reaching the target temperature or an active hot water request
+disables the button. It becomes available again in standby at least 0.5 °C below
+the target. On startup, any temperature below the target is sufficient.
+`Unknown` is normal for a button that has not been pressed. `Unavailable`
 indicates a blocked action or missing data.
 
 ### Electrical energy calculation
@@ -298,31 +266,22 @@ additional energy [kWh]
 If power readings are missing, the counter is retained. Gaps exceeding four
 times the polling interval are not filled during normal operation.
 
-Counter readings are saved on the first valid update, then every three polling
-intervals and on normal shutdown. At the default interval, this is every
-60 seconds. After a restart, a plausible change in the device counter since
-the last save is added once if both the saved and current device counters are
-available. If either counter is missing, the stored calculated energy is
-retained. Because the device counter advances in 1 kWh steps and may be
-missing, unsaved consumption may be lost after an unexpected restart.
-The direct device counter is available separately as **Electrical energy
-(Device)**.
+Energy readings are saved regularly and on normal shutdown. After a restart,
+the saved value is restored and any plausible increase in the device counter
+since the last save is added when possible. Because the device counter advances
+in 1 kWh steps and may be unavailable, some unsaved consumption may be lost
+after an unexpected restart. The direct device counter is available separately
+as **Electrical energy (Device)**.
 
 ## Diagnostics
 
-The integration's diagnostics download includes the most recent successfully
-polled and decoded values with a timestamp under `last_snapshot`. For the
-message sensors, this includes the message count and raw summary status.
-Confirmed active message IDs are available in the `active_messages` entity
-attribute.
-`last_update_success` indicates whether the most recent coordinator update
-completed successfully.
+The integration's diagnostics download contains the last successfully polled
+values with a timestamp and the status of the latest update. The host address
+and serial number are redacted.
 
-The integration options accept additional REMKO registers as comma-separated
-**Diagnostic IDs**. These registers are read when diagnostics are downloaded,
-and their raw values are listed under `return_diagnostic_ids`. Clear the
-options field to remove the additional diagnostic IDs. The host address and
-serial number are redacted in the diagnostics download.
+Additional REMKO registers can be entered as comma-separated **Diagnostic IDs**
+in the integration options. Their raw values are included in the diagnostics
+download under `return_diagnostic_ids`. Clear the field to remove the IDs.
 
 ## Troubleshooting
 
@@ -332,16 +291,12 @@ when a translation is available. Technical log messages are in English.
 - **No connection:** Check power, the configured IP address, access to the local
   web interface, and firewall or VLAN rules.
 - **Missing or unavailable values:** Compare the model and firmware with the
-  supported devices and check the Home Assistant logs. Individual parameters
-  may depend on the model. If the device responds successfully but omits a
-  register value, sensors and setting entities remain available and report an
-  unknown state when the state value is missing. The hot water button still
-  requires valid data for its availability checks. If the complete data request
-  fails, the entities become unavailable.
-- **Unknown status:** Invalid codes for enumerated states, including negative
-  values for indexed statuses, are decoded as `Status N/A: <value>`.
+  supported devices and check the Home Assistant logs. Missing sensor values
+  are shown as `Unknown`. A failed data update makes entities unavailable.
+- **Unknown status:** Invalid or unrecognized sensor status codes are shown as
+  `Unknown`. An unrecognized device model may be shown as `Status N/A: <value>`.
 - **Hot water button unavailable:** Check the hot water request state, actual
-  and target temperatures, and the hysteresis described above.
+  and target temperatures, and the availability conditions described above.
 
 When opening an [issue](https://github.com/fuchsi585/remko_http/issues), include
 the model, firmware version, and relevant log messages.
@@ -350,6 +305,9 @@ the model, firmware version, and relevant log messages.
 
 [Discussions](https://github.com/fuchsi585/remko_http/discussions) and
 [pull requests](https://github.com/fuchsi585/remko_http/pulls) are welcome.
+
+Technical details and test coverage are documented in the
+[requirements catalog](docs/requirements.md).
 
 ## Acknowledgements
 

@@ -10,6 +10,7 @@ from custom_components.remko_http.const import DOMAIN
 from custom_components.remko_http.coordinator import RemkoCoordinator
 from custom_components.remko_http.definitions import (
     BUTTONS,
+    CALCULATED_ENERGY_SENSORS,
     ENERGY_SENSORS,
     HOT_WATER_SENSORS,
     NUMBERS,
@@ -17,6 +18,7 @@ from custom_components.remko_http.definitions import (
     SENSORS,
 )
 from custom_components.remko_http.entity import RemkoBaseEntity
+from custom_components.remko_http.messages import MESSAGE_SENSORS
 from custom_components.remko_http.models import RemkoBaseDef, RemkoSensorDef
 from custom_components.remko_http.number import RemkoNumber
 from custom_components.remko_http.remko_enums import DeviceValue, HotWaterReqState
@@ -35,7 +37,10 @@ from tests.ha_test_helpers import MockConfigEntry
         pytest.param(RemkoSelectEntity, SELECTORS[0], True, id="select"),
         pytest.param(RemkoNumber, NUMBERS[0], False, id="number"),
         pytest.param(RemkoSensor, SENSORS[0], True, id="sensor"),
-        pytest.param(RemkoSensor, ENERGY_SENSORS[0], True, id="energy_sensor"),
+        pytest.param(
+            RemkoSensor, CALCULATED_ENERGY_SENSORS[0], True, id="calculated_energy"
+        ),
+        pytest.param(RemkoSensor, ENERGY_SENSORS[0], True, id="device_energy"),
         pytest.param(RemkoWaterHeater, HOT_WATER_SENSORS[0], True, id="water_heater"),
     ],
 )
@@ -56,7 +61,14 @@ def test_entity_registry_visibility_default(
 
 
 @pytest.mark.requirement("REQ-ENT-014")
-@pytest.mark.parametrize("definition", [SENSORS[0], ENERGY_SENSORS[0]])
+@pytest.mark.parametrize(
+    "definition",
+    [
+        pytest.param(SENSORS[0], id="sensor"),
+        pytest.param(CALCULATED_ENERGY_SENSORS[0], id="calculated_energy"),
+        pytest.param(ENERGY_SENSORS[0], id="device_energy"),
+    ],
+)
 def test_sensor_uses_zero_display_precision(
     coordinator: RemkoCoordinator,
     remko_entry: MockConfigEntry,
@@ -68,6 +80,36 @@ def test_sensor_uses_zero_display_precision(
     )
 
     assert entity.suggested_display_precision == 0
+
+
+@pytest.mark.requirement("REQ-ENT-018", "REQ-ENT-021")
+@pytest.mark.parametrize(
+    "definition",
+    [
+        pytest.param(definition, id=definition.key)
+        for definition in (
+            *SENSORS,
+            *CALCULATED_ENERGY_SENSORS,
+            *ENERGY_SENSORS,
+            *MESSAGE_SENSORS,
+        )
+    ],
+)
+def test_sensor_device_and_state_class(
+    coordinator: RemkoCoordinator,
+    remko_entry: MockConfigEntry,
+    definition: RemkoSensorDef,
+) -> None:
+    """Verify sensor device and state classes against their definitions.
+
+    Construct each configured sensor with the mock coordinator and config
+    entry. Check both class properties, including definitions that omit one
+    or both classes and therefore expect None.
+    """
+    entity = RemkoSensor(coordinator, definition, remko_entry)
+
+    assert entity.device_class == definition.device_class
+    assert entity.state_class == definition.state_class
 
 
 @pytest.mark.requirement("REQ-CTRL-002", "REQ-CTRL-012")

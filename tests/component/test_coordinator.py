@@ -5,10 +5,10 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 import logging
 from typing import Any
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, call
 
 from freezegun.api import FrozenDateTimeFactory
-from httpx import HTTPStatusError, Request, RequestError, Response
+from httpx import HTTPStatusError, InvalidURL, Request, RequestError, Response
 import pytest
 
 from custom_components.remko_http.api import RemkoResponseError
@@ -41,6 +41,53 @@ from homeassistant.helpers.update_coordinator import UpdateFailed
 from tests.ha_test_helpers import MockConfigEntry
 
 STORAGE_KEY = f"{DOMAIN}.energy_values"
+HTTP_REQUEST = Request("POST", "http://192.0.2.1/cgi-bin/webapi.cgi")
+
+
+@pytest.fixture
+def coordinator_http(coordinator: RemkoCoordinator, remko_http: AsyncMock) -> AsyncMock:
+    """Attach the simulated CGI client to the coordinator and return its mock.
+
+    Use the shared in-memory register map for writes and verification reads,
+    so tests exercise the real API functions without contacting a device.
+    """
+    coordinator._session = MagicMock(post=remko_http)
+    return remko_http
+
+
+def _assert_write_and_readback_requests(
+    post: AsyncMock, url: str, register_id: int, raw_value: str
+) -> None:
+    """Check that exactly one write and one verification read use the same ID.
+
+    Compare the recorded HTTP calls with the expected endpoint, payloads and
+    timeout, including the absence of a values field in the verification read.
+    """
+    assert post.await_args_list == [
+        call(
+            url,
+            json={
+                "SMT_ID": "0" * 16,
+                "query_list": [register_id],
+                "values": {str(register_id): raw_value},
+            },
+            timeout=15,
+        ),
+        call(
+            url,
+            json={"SMT_ID": "0" * 16, "query_list": [register_id]},
+            timeout=15,
+        ),
+    ]
+
+
+def _cgi_response(payload: object, *, status_code: int = 200) -> Response:
+    """Build a simulated CGI response with an attached request.
+
+    Return an HTTPX response containing the supplied JSON payload and status
+    code, so HTTP status and JSON validation use the real response methods.
+    """
+    return Response(status_code, json=payload, request=HTTP_REQUEST)
 
 
 @pytest.mark.requirement("REQ-CODEC-009", "REQ-MODEL-021")
@@ -133,7 +180,9 @@ def test_decode_cooling_flag(
     ],
 )
 async def test_room_mode_write_without_valid_flag(
-    coordinator: RemkoCoordinator, state: DeviceValue | None
+    coordinator: RemkoCoordinator,
+    coordinator_http: AsyncMock,
+    state: DeviceValue | None,
 ) -> None:
     """Reject room mode writes before IO when the cooling flag is unresolved.
 
@@ -142,8 +191,6 @@ async def test_room_mode_write_without_valid_flag(
     """
     coordinator._device_info["model"] = ModelType.WKF_120_F
     coordinator.data = {"cooling_enabled": state} if state is not None else {}
-    coordinator._async_write_raw_pump_data = AsyncMock()
-    coordinator._async_read_raw_pump_data = AsyncMock()
     with pytest.raises(HomeAssistantError) as error:
         await coordinator.async_write_to_pump(SELECTORS[0], RoomClimateMode.HEATING)
     assert error.value.translation_key == "register_unavailable"
@@ -151,13 +198,13 @@ async def test_room_mode_write_without_valid_flag(
         "key": "set_room_climate_mode",
         "model": str(ModelType.WKF_120_F),
     }
-    coordinator._async_write_raw_pump_data.assert_not_awaited()
-    coordinator._async_read_raw_pump_data.assert_not_awaited()
+    coordinator_http.assert_not_awaited()
 
 
 @pytest.mark.requirement("REQ-CTRL-029")
 async def test_cooling_write_rejected_after_waiting_for_poll(
     coordinator: RemkoCoordinator,
+    coordinator_http: AsyncMock,
 ) -> None:
     """Reject a queued cooling write when cooling is disabled before execution.
 
@@ -168,8 +215,6 @@ async def test_cooling_write_rejected_after_waiting_for_poll(
     """
     coordinator._device_info["model"] = ModelType.WKF_120_F
     coordinator.data = {"cooling_enabled": DeviceValue("cooling_enabled", True)}
-    coordinator._async_write_raw_pump_data = AsyncMock()
-    coordinator._async_read_raw_pump_data = AsyncMock()
 
     async with coordinator._lock:
         writer = asyncio.create_task(
@@ -185,8 +230,7 @@ async def test_cooling_write_rejected_after_waiting_for_poll(
         await asyncio.wait_for(writer, timeout=1)
     assert error.value.translation_key == "unsupported_room_climate_mode"
     assert error.value.translation_placeholders == {"hvac_mode": "cooling"}
-    coordinator._async_write_raw_pump_data.assert_not_awaited()
-    coordinator._async_read_raw_pump_data.assert_not_awaited()
+    coordinator_http.assert_not_awaited()
     assert not coordinator._lock.locked()
 
 
@@ -656,6 +700,13 @@ async def test_async_read_raw_pump_data(coordinator: RemkoCoordinator) -> None:
         timeout=15,
     )
 
+    response.json.return_value = {
+        "SMT_VERSION": "4.26",
+        "values": {"5320": "0003"},
+    }
+    assert await coordinator._async_read_raw_pump_data([5320]) == {5320: "0003"}
+    assert coordinator._firmware == "4.25"
+
 
 @pytest.mark.requirement("REQ-HTTP-006")
 @pytest.mark.asyncio
@@ -769,35 +820,6 @@ async def test_chunked_poll_propagates_invalid_values_field(
         await coordinator.async_read_all_raw_pump_data([5034], chunk_size=1)
 
 
-@pytest.mark.requirement("REQ-HTTP-003", "REQ-HTTP-010")
-@pytest.mark.asyncio
-async def test_async_write_raw_pump_data(coordinator: RemkoCoordinator) -> None:
-    """Send the target register with its encoded value."""
-    response = MagicMock()
-    response.raise_for_status.return_value = None
-    response.json.return_value = {"values": {"5320": "0002"}}
-
-    session = MagicMock()
-    session.post = AsyncMock(return_value=response)
-    coordinator._session = session
-
-    result = await coordinator._async_write_raw_pump_data(
-        5320,
-        {"5320": "0002"},
-    )
-
-    assert result == {"5320": "0002"}
-    session.post.assert_awaited_once_with(
-        coordinator._url,
-        json={
-            "SMT_ID": "0" * 16,
-            "query_list": [5320],
-            "values": {"5320": "0002"},
-        },
-        timeout=15,
-    )
-
-
 @pytest.mark.requirement(
     "REQ-CODEC-005",
     "REQ-WRITE-002",
@@ -820,11 +842,11 @@ async def test_async_write_raw_pump_data(coordinator: RemkoCoordinator) -> None:
 )
 async def test_write_and_readback_use_model_register_id(
     coordinator: RemkoCoordinator,
+    coordinator_http: AsyncMock,
     model: ModelType | None,
     supported_models: tuple[ModelType, ...] | None,
     overrides: dict[ModelType, int],
     expected_id: int,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Use the same resolved register ID when writing and reading back."""
     coordinator.data = {"water_temp": DeviceValue("water_temp", 25.0, "00FA")}
@@ -835,18 +857,10 @@ async def test_write_and_readback_use_model_register_id(
         supported_models=supported_models,
         register_id_by_model=overrides,
     )
-    requested_values = {str(expected_id): "0190"}
-    coordinator._async_write_raw_pump_data = AsyncMock(return_value=requested_values)
-    coordinator._async_read_raw_pump_data = AsyncMock(
-        return_value={expected_id: "0190"}
-    )
     coordinator.async_request_refresh = AsyncMock()
     listener = MagicMock()
     unsubscribe = coordinator.async_add_listener(listener)
     scheduled_refresh = coordinator._unsub_refresh
-    monkeypatch.setattr(
-        "custom_components.remko_http.coordinator.SLEEP_TIME_AFTER_SET_REQ", 0
-    )
 
     try:
         await coordinator.async_write_to_pump(definition, 40.0)
@@ -855,15 +869,34 @@ async def test_write_and_readback_use_model_register_id(
     finally:
         unsubscribe()
 
-    coordinator._async_write_raw_pump_data.assert_awaited_once_with(
-        expected_id, requested_values
+    _assert_write_and_readback_requests(
+        coordinator_http, coordinator._url, expected_id, "0190"
     )
-    coordinator._async_read_raw_pump_data.assert_awaited_once_with([expected_id])
     coordinator.async_request_refresh.assert_not_awaited()
     assert coordinator.data == {
         "water_temp": DeviceValue("water_temp", 25.0, "00FA"),
         definition.read_key: DeviceValue(definition.read_key, 40.0, "0190"),
     }
+
+
+@pytest.mark.requirement("REQ-HTTP-009")
+@pytest.mark.parametrize("firmware", [None, "4.24"], ids=["unknown", "existing"])
+async def test_write_does_not_update_firmware(
+    coordinator: RemkoCoordinator, coordinator_http: AsyncMock, firmware: str | None
+) -> None:
+    """Keep the firmware version independent of write verification responses.
+
+    The simulated CGI client returns firmware 4.25. Verify that the firmware
+    value remains unchanged, whether or not a version is already present.
+    """
+    coordinator._firmware = firmware
+
+    await coordinator.async_write_to_pump(NUMBERS[1], 40.0)
+
+    _assert_write_and_readback_requests(
+        coordinator_http, coordinator._url, 1082, "0190"
+    )
+    assert coordinator._firmware == firmware
 
 
 @pytest.mark.requirement("REQ-WRITE-005", "REQ-WRITE-012", "REQ-WRITE-013")
@@ -877,7 +910,7 @@ async def test_write_and_readback_use_model_register_id(
 )
 async def test_verified_write_skips_publication_when_unavailable_or_disabled(
     coordinator: RemkoCoordinator,
-    monkeypatch: pytest.MonkeyPatch,
+    coordinator_http: AsyncMock,
     publish: bool,
     update_success: bool,
     has_data: bool,
@@ -889,20 +922,14 @@ async def test_verified_write_skips_publication_when_unavailable_or_disabled(
         else None
     )
     coordinator.last_update_success = update_success
-    coordinator._async_write_raw_pump_data = AsyncMock(return_value={"1082": "0190"})
-    coordinator._async_read_raw_pump_data = AsyncMock(return_value={1082: "0190"})
     coordinator.async_update_listeners = MagicMock()
     coordinator.async_request_refresh = AsyncMock()
-    monkeypatch.setattr(
-        "custom_components.remko_http.coordinator.SLEEP_TIME_AFTER_SET_REQ", 0
-    )
 
     await coordinator.async_write_to_pump(NUMBERS[1], 40.0, publish=publish)
 
-    coordinator._async_write_raw_pump_data.assert_awaited_once_with(
-        1082, {"1082": "0190"}
+    _assert_write_and_readback_requests(
+        coordinator_http, coordinator._url, 1082, "0190"
     )
-    coordinator._async_read_raw_pump_data.assert_awaited_once_with([1082])
     coordinator.async_update_listeners.assert_not_called()
     coordinator.async_request_refresh.assert_not_awaited()
     assert coordinator.data == (
@@ -927,6 +954,7 @@ async def test_verified_write_skips_publication_when_unavailable_or_disabled(
 )
 async def test_unavailable_register_prevents_write_and_readback(
     coordinator: RemkoCoordinator,
+    coordinator_http: AsyncMock,
     model: ModelType | None,
     supported_models: tuple[ModelType, ...] | None,
     register_id: int | None,
@@ -941,8 +969,6 @@ async def test_unavailable_register_prevents_write_and_readback(
         supported_models=supported_models,
         register_id_by_model={ModelType.HTS_130: 65001, ModelType.WKF_120_F: 65002},
     )
-    coordinator._async_write_raw_pump_data = AsyncMock()
-    coordinator._async_read_raw_pump_data = AsyncMock()
     coordinator.async_request_refresh = AsyncMock()
     coordinator.async_update_listeners = MagicMock()
 
@@ -955,45 +981,100 @@ async def test_unavailable_register_prevents_write_and_readback(
         "key": definition.key,
         "model": str(model),
     }
-    coordinator._async_write_raw_pump_data.assert_not_awaited()
-    coordinator._async_read_raw_pump_data.assert_not_awaited()
+    coordinator_http.assert_not_awaited()
     coordinator.async_request_refresh.assert_not_awaited()
     coordinator.async_update_listeners.assert_not_called()
     assert coordinator.data == {}
 
 
-@pytest.mark.requirement("REQ-WRITE-003")
+@pytest.mark.requirement(
+    "REQ-HTTP-011", "REQ-COORD-013", "REQ-WRITE-003", "REQ-WRITE-006"
+)
+@pytest.mark.parametrize(
+    "write_result",
+    [
+        pytest.param(None, id="no-session"),
+        pytest.param(RequestError("Timed out"), id="connection-error"),
+        pytest.param(InvalidURL("Invalid URL"), id="url-error"),
+        pytest.param(_cgi_response({}, status_code=503), id="http-error"),
+        pytest.param(
+            Response(200, content=b"not-json", request=HTTP_REQUEST),
+            id="malformed-json",
+        ),
+        pytest.param(_cgi_response([]), id="non-object"),
+        pytest.param(_cgi_response({"values": []}), id="invalid-values"),
+    ],
+)
+async def test_http_write_failure(
+    coordinator: RemkoCoordinator, write_result: Response | Exception | None
+) -> None:
+    """Reject unsuccessful write responses without reading back or publishing.
+
+    Use a real API call with a simulated HTTP result, or omit the client when
+    no session is available. Verify the translated failure, absence of further
+    requests and publication, and release of the pump lock in every case.
+    """
+    coordinator.data = {}
+    post = AsyncMock(side_effect=[write_result])
+    if write_result is not None:
+        coordinator._session = MagicMock(post=post)
+    coordinator.async_request_refresh = AsyncMock()
+    coordinator.async_update_listeners = MagicMock()
+
+    with pytest.raises(HomeAssistantError) as error:
+        await coordinator.async_write_to_pump(NUMBERS[1], 40.0)
+
+    assert error.value.translation_domain == DOMAIN
+    assert error.value.translation_key == "write_failed"
+    assert error.value.translation_placeholders == {
+        "register_id": "1082",
+        "key": "set_water_temp_req",
+    }
+    if write_result is None:
+        post.assert_not_awaited()
+    else:
+        post.assert_awaited_once()
+    coordinator.async_request_refresh.assert_not_awaited()
+    coordinator.async_update_listeners.assert_not_called()
+    assert coordinator.data == {}
+    assert not coordinator._lock.locked()
+
+
+@pytest.mark.requirement("REQ-WRITE-003", "REQ-COORD-013")
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    ("written", "readback", "translation_key", "placeholders"),
+    ("readback", "translation_key", "placeholders"),
     [
         pytest.param(
-            False,
-            None,
-            "write_failed",
-            {"register_id": "1082", "key": "set_water_temp_req"},
-            id="write-failed",
-            marks=pytest.mark.requirement("REQ-WRITE-006"),
-        ),
-        pytest.param(
-            True,
-            None,
+            _cgi_response({"values": {}}),
             "readback_missing",
             {"register_id": "1082"},
             id="missing-readback",
             marks=pytest.mark.requirement("REQ-WRITE-007"),
         ),
         pytest.param(
-            True,
-            "ZZ",
+            _cgi_response({"values": {"1082": ""}}),
+            "readback_missing",
+            {"register_id": "1082"},
+            id="empty-readback",
+            marks=pytest.mark.requirement("REQ-WRITE-007"),
+        ),
+        pytest.param(
+            _cgi_response({"values": {"1082": 400}}),
+            "readback_missing",
+            {"register_id": "1082"},
+            id="nontext-readback",
+            marks=pytest.mark.requirement("REQ-WRITE-007"),
+        ),
+        pytest.param(
+            _cgi_response({"values": {"1082": "ZZ"}}),
             "readback_invalid",
             {"register_id": "1082", "value": "ZZ"},
             id="invalid-readback",
             marks=pytest.mark.requirement("REQ-WRITE-010"),
         ),
         pytest.param(
-            True,
-            "0000",
+            _cgi_response({"values": {"1082": "0000"}}),
             "readback_mismatch",
             {
                 "register_id": "1082",
@@ -1004,30 +1085,77 @@ async def test_unavailable_register_prevents_write_and_readback(
             id="different-readback",
             marks=pytest.mark.requirement("REQ-WRITE-008"),
         ),
+        pytest.param(
+            _cgi_response({"values": {"1082": "01 90"}}),
+            "readback_mismatch",
+            {
+                "register_id": "1082",
+                "key": "set_water_temp_req",
+                "requested": "40.0",
+                "actual": "40.0",
+            },
+            id="different-raw-same-physical-value",
+            marks=pytest.mark.requirement("REQ-WRITE-008"),
+        ),
+        pytest.param(
+            RequestError("Timed out"),
+            "cannot_connect",
+            None,
+            id="readback-connection-error",
+            marks=pytest.mark.requirement("REQ-WRITE-009"),
+        ),
+        pytest.param(
+            InvalidURL("Invalid URL"),
+            "cannot_connect",
+            None,
+            id="readback-url-error",
+            marks=pytest.mark.requirement("REQ-WRITE-009"),
+        ),
+        pytest.param(
+            _cgi_response({}, status_code=503),
+            "cannot_connect",
+            None,
+            id="readback-http-error",
+            marks=pytest.mark.requirement("REQ-WRITE-009"),
+        ),
+        pytest.param(
+            Response(200, content=b"not-json", request=HTTP_REQUEST),
+            "cannot_connect",
+            None,
+            id="readback-malformed-json",
+            marks=pytest.mark.requirement("REQ-WRITE-009"),
+        ),
+        pytest.param(
+            _cgi_response({"values": []}),
+            "cannot_connect",
+            None,
+            id="readback-invalid-values",
+            marks=pytest.mark.requirement("REQ-WRITE-009"),
+        ),
     ],
 )
 async def test_write_failures_are_translatable(
     coordinator: RemkoCoordinator,
     monkeypatch: pytest.MonkeyPatch,
-    written: bool,
-    readback: str | None,
+    readback: Response | Exception,
     translation_key: str,
-    placeholders: dict[str, str],
+    placeholders: dict[str, str] | None,
 ) -> None:
-    """Report write failures as translatable errors and avoid publishing values."""
+    """Report failed verification of a successful write as a translated error.
+
+    Simulate a successful write followed by a missing, invalid, mismatched or
+    failed readback. Verify the translation, absence of publication and refresh,
+    and release of the device lock.
+    """
     coordinator.data = {}
     definition = NUMBERS[1]
-    coordinator._async_write_raw_pump_data = AsyncMock(
-        return_value={"1082": "0190"} if written else None
+    post = AsyncMock(
+        side_effect=[_cgi_response({"values": {"1082": "0190"}}), readback]
     )
-    coordinator._async_read_raw_pump_data = AsyncMock(
-        return_value={1082: readback} if readback is not None else None
-    )
+    coordinator._session = MagicMock(post=post)
     coordinator.async_request_refresh = AsyncMock()
     coordinator.async_update_listeners = MagicMock()
-    monkeypatch.setattr(
-        "custom_components.remko_http.coordinator.SLEEP_TIME_AFTER_SET_REQ", 0
-    )
+    monkeypatch.setattr("custom_components.remko_http.api.SLEEP_TIME_AFTER_SET_REQ", 0)
 
     with pytest.raises(HomeAssistantError) as error:
         await coordinator.async_write_to_pump(definition, 40.0)
@@ -1035,9 +1163,11 @@ async def test_write_failures_are_translatable(
     assert error.value.translation_domain == DOMAIN
     assert error.value.translation_key == translation_key
     assert error.value.translation_placeholders == placeholders
+    _assert_write_and_readback_requests(post, coordinator._url, 1082, "0190")
     coordinator.async_request_refresh.assert_not_awaited()
     coordinator.async_update_listeners.assert_not_called()
     assert coordinator.data == {}
+    assert not coordinator._lock.locked()
 
 
 @pytest.mark.requirement("REQ-COORD-002", "REQ-COORD-006", "REQ-COORD-010")
@@ -1092,18 +1222,24 @@ async def test_write_holds_lock_through_readback(
     written_value: str | None = None
     call_order: list[str] = []
 
-    async def write_value(_remko_id: int, values: dict[str, str]) -> dict[str, str]:
-        nonlocal written_value
-        call_order.append("write")
-        written_value = next(iter(values.values()))
-        write_started.set()
-        await release_write.wait()
-        return values
+    async def post(_url: str, *, json: dict[str, Any], timeout: int) -> Response:
+        """Simulate the write and read requests while checking the device lock.
 
-    async def read_value(queries: list[int]) -> dict[int, str]:
+        Keep the write waiting until the competing poll has started, then
+        return the written register during the separate verification request.
+        """
+        nonlocal written_value
+        assert coordinator._lock.locked()
+        if "values" in json:
+            call_order.append("write")
+            written_value = next(iter(json["values"].values()))
+            write_started.set()
+            await release_write.wait()
+            return _cgi_response({"values": json["values"]})
+
         call_order.append("readback")
         assert written_value is not None
-        return {queries[0]: written_value}
+        return _cgi_response({"values": {str(json["query_list"][0]): written_value}})
 
     async def competing_poll() -> None:
         async with coordinator._lock:
@@ -1117,12 +1253,9 @@ async def test_write_holds_lock_through_readback(
         )
         call_order.append("publish")
 
-    coordinator._async_write_raw_pump_data = write_value
-    coordinator._async_read_raw_pump_data = read_value
+    coordinator._session = MagicMock(post=AsyncMock(side_effect=post))
     coordinator.async_update_listeners = publish_data
-    monkeypatch.setattr(
-        "custom_components.remko_http.coordinator.SLEEP_TIME_AFTER_SET_REQ", 0
-    )
+    monkeypatch.setattr("custom_components.remko_http.api.SLEEP_TIME_AFTER_SET_REQ", 0)
 
     write_task = asyncio.create_task(coordinator.async_write_to_pump(NUMBERS[1], 40.0))
     await asyncio.wait_for(write_started.wait(), timeout=1)
@@ -1141,17 +1274,12 @@ async def test_write_holds_lock_through_readback(
 @pytest.mark.asyncio
 async def test_write_waits_for_poll_publication_during_storage_save(
     coordinator: RemkoCoordinator,
-    monkeypatch: pytest.MonkeyPatch,
+    coordinator_http: AsyncMock,
 ) -> None:
     """Prevent an older poll from overwriting a verified write."""
     coordinator.data = {"water_temp_req": DeviceValue("water_temp_req", 50.0, "01F4")}
     coordinator._async_read_all_raw_pump_data = AsyncMock(
         return_value={1082: "01F4", 5105: "00000064"}
-    )
-    coordinator._async_write_raw_pump_data = AsyncMock(return_value={"1082": "0190"})
-    coordinator._async_read_raw_pump_data = AsyncMock(return_value={1082: "0190"})
-    monkeypatch.setattr(
-        "custom_components.remko_http.coordinator.SLEEP_TIME_AFTER_SET_REQ", 0
     )
     save_started = asyncio.Event()
     finish_save = asyncio.Event()
@@ -1166,13 +1294,13 @@ async def test_write_waits_for_poll_publication_during_storage_save(
     write_task = asyncio.create_task(coordinator.async_write_to_pump(NUMBERS[1], 40.0))
     try:
         await asyncio.sleep(0)
-        coordinator._async_write_raw_pump_data.assert_not_awaited()
+        coordinator_http.assert_not_awaited()
     finally:
         finish_save.set()
         await asyncio.wait_for(asyncio.gather(poll_task, write_task), timeout=1)
 
-    coordinator._async_write_raw_pump_data.assert_awaited_once_with(
-        1082, {"1082": "0190"}
+    _assert_write_and_readback_requests(
+        coordinator_http, coordinator._url, 1082, "0190"
     )
     assert coordinator.data["water_temp_req"] == DeviceValue(
         "water_temp_req", 40.0, "0190"
@@ -1200,7 +1328,7 @@ async def test_write_waits_for_poll_publication_during_storage_save(
 @pytest.mark.asyncio
 async def test_write_resolves_room_mode_after_waiting_for_poll(
     coordinator: RemkoCoordinator,
-    monkeypatch: pytest.MonkeyPatch,
+    coordinator_http: AsyncMock,
     old_cooling_enabled: bool,
     new_cooling_enabled: bool,
     register_id: int,
@@ -1242,15 +1370,6 @@ async def test_write_resolves_room_mode_after_waiting_for_poll(
         }
 
     coordinator._async_read_all_raw_pump_data = AsyncMock(side_effect=read_poll)
-    coordinator._async_write_raw_pump_data = AsyncMock(
-        side_effect=lambda _register_id, values: values
-    )
-    coordinator._async_read_raw_pump_data = AsyncMock(
-        side_effect=lambda queries: {queries[0]: written_mode.hex_value}
-    )
-    monkeypatch.setattr(
-        "custom_components.remko_http.coordinator.SLEEP_TIME_AFTER_SET_REQ", 0
-    )
 
     poll_task = asyncio.create_task(coordinator.async_refresh())
     await asyncio.wait_for(poll_started.wait(), timeout=1)
@@ -1264,7 +1383,7 @@ async def test_write_resolves_room_mode_after_waiting_for_poll(
         await asyncio.sleep(0)
         assert not write_task.done()
         assert coordinator.data["cooling_enabled"].phys_value is old_cooling_enabled
-        coordinator._async_write_raw_pump_data.assert_not_awaited()
+        coordinator_http.assert_not_awaited()
     finally:
         finish_poll.set()
         await asyncio.wait_for(asyncio.gather(poll_task, write_task), timeout=1)
@@ -1276,10 +1395,9 @@ async def test_write_resolves_room_mode_after_waiting_for_poll(
     assert snapshot["room_climate_mode"] == DeviceValue(
         "room_climate_mode", poll_mode, poll_mode.hex_value
     )
-    coordinator._async_write_raw_pump_data.assert_awaited_once_with(
-        register_id, {str(register_id): written_mode.hex_value}
+    _assert_write_and_readback_requests(
+        coordinator_http, coordinator._url, register_id, written_mode.hex_value
     )
-    coordinator._async_read_raw_pump_data.assert_awaited_once_with([register_id])
     assert coordinator.data["room_climate_mode"] == DeviceValue(
         "room_climate_mode", written_mode, written_mode.hex_value
     )

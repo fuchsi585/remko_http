@@ -10,9 +10,9 @@ import pytest
 from custom_components.remko_http.climate import ROOM_MODE_TO_HVAC_MODE
 from custom_components.remko_http.definitions import (
     BUTTONS,
+    CALCULATED_ENERGY_SENSORS,
     CLIMATE_SENSORS,
     ENERGY_SENSORS,
-    ENERGY_SENSORS_DEVICE_RAW,
     HOT_WATER_SENSORS,
     NUMBERS,
     SELECTORS,
@@ -173,8 +173,8 @@ def test_entity_translation_keys_match_definitions() -> None:
             definition.key
             for definition in (
                 *SENSORS,
+                *CALCULATED_ENERGY_SENSORS,
                 *ENERGY_SENSORS,
-                *ENERGY_SENSORS_DEVICE_RAW,
                 *MESSAGE_SENSORS,
             )
         },

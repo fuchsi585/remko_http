@@ -136,9 +136,7 @@ def remko_http(
         "custom_components.remko_http.config_flow.get_async_client",
         lambda *args, **kwargs: client,
     )
-    monkeypatch.setattr(
-        "custom_components.remko_http.coordinator.SLEEP_TIME_AFTER_SET_REQ", 0
-    )
+    monkeypatch.setattr("custom_components.remko_http.api.SLEEP_TIME_AFTER_SET_REQ", 0)
     return http
 
 
