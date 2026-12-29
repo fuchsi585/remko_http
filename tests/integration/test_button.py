@@ -14,7 +14,7 @@ from homeassistant.exceptions import HomeAssistantError
 from tests.ha_test_helpers import MockConfigEntry
 
 
-@pytest.mark.requirement("REQ-WRITE-003")
+@pytest.mark.requirement("REQ-WRITE-002")
 @pytest.mark.parametrize(
     "reset",
     [
@@ -81,7 +81,7 @@ async def test_registered_button_write_sequence(
 
 
 @pytest.mark.requirement(
-    "REQ-HTTP-011", "REQ-WRITE-004", "REQ-WRITE-007", "REQ-CTRL-019"
+    "REQ-HTTP-011", "REQ-WRITE-003", "REQ-WRITE-006", "REQ-CTRL-019"
 )
 @pytest.mark.usefixtures("setup_remko")
 async def test_button_reports_failed_write_without_reset_or_refresh(

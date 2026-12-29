@@ -1,48 +1,18 @@
 # Softwareanforderungen und Testzuordnung
 
-Dieser Katalog beschreibt die aus der Implementierung, den beiden READMEs und den vorhandenen Tests abgeleiteten Softwareanforderungen von `remko_http`. Basis ist Commit `d73ce6a` auf `fix/room_climate_mode`, einschließlich der neuen zustandsabhängigen Registerauswahl. Der Katalog wurde anschließend fachlich auf Redundanzen und unabhängig prüfbare Einzelanforderungen überarbeitet. Insbesondere begründet die Implementierung allein keine Geräte- oder Firmwarefreigabe.
+Dieser Katalog beschreibt die Softwareanforderungen von `remko_http` und ihre fachliche Zuordnung zu den vorhandenen Tests. Die Anforderungen werden bei Änderungen des Sollverhaltens gepflegt. Geräte- und Firmwarefreigaben benötigen eigene Nachweise.
 
 Die Entitäts- und Registertabellen in [definitions.py](../custom_components/remko_http/definitions.py) und [messages.py](../custom_components/remko_http/messages.py) sowie die [Registerübersicht](../SMT_Werteuebersicht.xlsx) bleiben die detaillierten Datenspezifikationen. Die Anforderungen beschreiben das gemeinsame Softwareverhalten und ausgewählte fachlich relevante Registerzuordnungen. Die unterstützten Modelle und Firmwarestände sind in der [README](../README.md) und der [deutschen README](../README.de.md) dokumentiert.
 
 ## Leseschlüssel
 
 - Jede Anforderung beschreibt eine unabhängig prüfbare Verhaltensregel oder einen zusammengehörigen Ein-/Ausgabevertrag. Wertealternativen derselben Entscheidung und Felder eines gemeinsamen Datenvertrags dürfen innerhalb einer Anforderung beschrieben werden. Übergreifende Regeln und Grenzwerte werden einmal definiert und an anderen Stellen referenziert.
-- Jede Anforderung besitzt eine dauerhafte ID `REQ-<Bereich>-<Nummer>`. Der ursprünglichen ID bleibt nach einer Aufteilung der zentrale Teil ihrer Bedeutung zugeordnet. Ergänzte IDs und abgelöste IDs sind in der Änderungshistorie dokumentiert.
+- Jede Anforderung besitzt eine ID `REQ-<Bereich>-<Nummer>`. Die Nummerierung ist innerhalb jedes Bereichs fortlaufend. Nach Veröffentlichung der Anforderungen bleiben die IDs stabil.
 - **Abgedeckt** bedeutet, dass vorhandene Tests das beschriebene Verhalten anhand konkreter Assertions prüfen.
 - **Teilweise** bedeutet, dass vorhandene Tests nur einen Teil der Anforderung verifizieren. Die fehlenden Prüfungen sind angegeben.
 - **Offen** bedeutet, dass kein vorhandener Test das Anforderungsverhalten gezielt prüft.
 - Die aufgeführten Testnamen sind eindeutige pytest-Funktionsnamen im Verzeichnis [tests](../tests/). Parametrisierte Funktionen stehen jeweils einmal in der Zuordnung. Gemeinsame Anforderungen sind am Test markiert, abweichende Prüfaussagen einzelner Parameterfälle über `pytest.param(..., marks=pytest.mark.requirement(...))` direkt am betreffenden Fall. Ein Testfall kann weiterhin mehrere fachlich unabhängige Anforderungen prüfen.
 - Die Einstufung beruht auf einer Prüfung der Testlogik. Sie unterscheidet sich vom Ergebnis eines aktuellen Testlaufs und von der Validierung an realer Hardware. Konsistenztests prüfen insbesondere Definitionen untereinander und ersetzen keine unabhängige Prüfung der Registerdaten.
-
-## Übersicht des bereinigten Katalogs
-
-Der aktive Katalog umfasst 237 Anforderungen. 212 besitzen mindestens eine pytest-Zuordnung. Die Kompatibilitätsanforderung wird zusätzlich durch den bestehenden CI-Workflow geprüft.
-
-| Bereich | Anforderungen | Abgedeckt | Teilweise | Offen |
-|---|---:|---:|---:|---:|
-| [Konfiguration und Optionen (CFG)](#konfiguration-und-optionen-cfg) | 30 | 26 | 4 | 0 |
-| [Lebenszyklus (LIFE)](#lebenszyklus-life) | 13 | 10 | 3 | 0 |
-| [HTTP-Kommunikation (HTTP)](#http-kommunikation-http) | 15 | 13 | 2 | 0 |
-| [Protokoll und Kodierung (CODEC)](#protokoll-und-kodierung-codec) | 10 | 9 | 1 | 0 |
-| [Modell- und Registerauflösung (MODEL)](#modell--und-registerauflösung-model) | 26 | 21 | 2 | 3 |
-| [Datenaktualisierung und Synchronisierung (COORD)](#datenaktualisierung-und-synchronisierung-coord) | 14 | 11 | 2 | 1 |
-| [Entitäten und Darstellung (ENT)](#entitäten-und-darstellung-ent) | 21 | 5 | 7 | 9 |
-| [Schreibzugriffe und Verifikation (WRITE)](#schreibzugriffe-und-verifikation-write) | 14 | 10 | 3 | 1 |
-| [Bedienfunktionen (CTRL)](#bedienfunktionen-ctrl) | 27 | 17 | 7 | 3 |
-| [Elektrische Energie und Speicherung (NRG)](#elektrische-energie-und-speicherung-nrg) | 27 | 23 | 2 | 2 |
-| [Betriebs-, Warn- und Fehlermeldungen (MSG)](#betriebs--warn--und-fehlermeldungen-msg) | 20 | 12 | 5 | 3 |
-| [Diagnose und Datenschutz (DIAG)](#diagnose-und-datenschutz-diag) | 8 | 3 | 3 | 2 |
-| [Lokalisierung und Konsistenz (I18N)](#lokalisierung-und-konsistenz-i18n) | 11 | 11 | 0 | 0 |
-| [Home-Assistant-Kompatibilität (COMP)](#home-assistant-kompatibilität-comp) | 1 | 0 | 1 | 0 |
-| **Gesamt** | **237** | **171** | **42** | **24** |
-
-Die Zahlen beschreiben den statisch zugeordneten aktiven Katalog. Die tatsächlichen Testergebnisse werden separat ermittelt.
-
-Der ursprüngliche Katalog enthielt 157 Anforderungen, davon 145 mit pytest-Zuordnung. Durch das Aufteilen unabhängiger Prüfaussagen und die Referenzierung zentral festgelegter Regeln haben sich Kataloggröße und Zuordnungen geändert. Coverage-Werte vor und nach dieser Revision beziehen sich auf unterschiedliche Anforderungsumfänge.
-
-Beim ursprünglichen vollständigen pytest-Lauf in Python 3.14 mit `pytest-homeassistant` 2026.12.3 bestanden 498 von 517 Testfällen. Die 19 Fehler betrafen sechs Raumklima-Testfälle und 13 Varianten des Registervollständigkeitstests. Ein Kontrolllauf auf dem unveränderten Basis-Commit ergab dieselben Fehler.
-
-Nach der Anpassung der Register- und Climate-Tests an die zustandsabhängige Registerauswahl sowie der Ergänzung der beiden Regressionstestfälle zu `REQ-MODEL-011` bestanden alle 524 Produkttestfälle. Die Requirements Coverage beträgt 89,5 % (212 von 237 Anforderungen), die Requirements Verification 72,2 % (171 von 237 Anforderungen). Die Regressionstestfälle weisen mit simulierten Geräteantworten nach, dass beim Wechsel des Kühlflags während eines laufenden Polls sowohl der Schreibzugriff als auch die Kontrollabfrage das aktuelle Register verwenden.
 
 ## Testverzeichnisstruktur
 
@@ -199,12 +169,14 @@ Implementierung in [utils.py](../custom_components/remko_http/utils.py), [remko_
 | REQ-CODEC-006 | Bei definierten Aufzählungstypen müssen sich gültige Registercodes und lesbare Auswahlwerte gegenseitig eindeutig umwandeln lassen. | `test_enum_decoders_round_trip` | Abgedeckt |
 | REQ-CODEC-007 | Ein ungültiger Aufzählungscode muss als `Status N/A: <value>` dargestellt werden, einschließlich negativer oder außerhalb des Bereichs liegender Indizes. | `test_enum_decoders_round_trip`, `test_indexed_enum_rejects_invalid_values` | Abgedeckt |
 | REQ-CODEC-008 | Die 13 Betriebszustände des Registers `5473` müssen den dokumentierten Zuständen der Codes `00` bis `0C` entsprechen. | `test_heat_pump_operating_states_match_remko_protocol` | Abgedeckt |
-| REQ-CODEC-009 | Die boolesche Registerdekodierung muss `0` als `False`, `1` als `True` und sämtliche anderen Zahlenwerte als ungültig behandeln. | `test_write_resolves_room_mode_after_waiting_for_poll` | Teilweise. Die beiden gültigen Bool-Werte sind geprüft. Die Behandlung ungültiger numerischer Werte fehlt. |
+| REQ-CODEC-009 | Die boolesche Registerdekodierung muss `0` als `False`, `1` als `True` und sämtliche anderen Zahlenwerte als ungültig behandeln. | `test_write_resolves_room_mode_after_waiting_for_poll`, `test_decode_cooling_flag` | Abgedeckt |
 | REQ-CODEC-010 | Numerische Schreibwerte außerhalb des darstellbaren Wertebereichs des Registerdatentyps müssen bei der Kodierung abgelehnt werden. | `test_encode_rejects_values_outside_data_type` | Abgedeckt |
 
 ## Modell- und Registerauflösung (MODEL)
 
 Implementierung in [models.py](../custom_components/remko_http/models.py), [definitions.py](../custom_components/remko_http/definitions.py), [coordinator.py](../custom_components/remko_http/coordinator.py) und [entity.py](../custom_components/remko_http/entity.py).
+
+Die Regelsätze 18 und 19 sind in `smt/smt_wkf70_4.24.json` und die Regelsätze 18 bis 23 in `smt/smt_wkf120_4.25.json` beschrieben. Beide Dateien bestätigen die Registergrenzen 1 bis 3 für `1951`, 1 bis 4 für `1088` und den vorzeichenbehafteten Ein-Byte-Wert `5763`. Der tatsächlich aktive Regelsatz wird in den vorhandenen Geräteinformationen nicht ausgewiesen. `REQ-MODEL-027` und `REQ-CTRL-030` bleiben bis zur Bestätigung der abweichenden Regelsätze 20 bis 22 offen. Der physische Nachweis eines Schreibzugriffs auf Register `1951` an der WKF 120 und Geräteprüfungen weiterer Modelle stehen ebenfalls aus.
 
 | ID | Anforderung | Bestehende Tests | Testabdeckung |
 |---|---|---|---|
@@ -216,7 +188,7 @@ Implementierung in [models.py](../custom_components/remko_http/models.py), [defi
 | REQ-MODEL-006 | Der dekodierte Registerwert einer Entität und deren Attribut `register_id` müssen sich auf dieselbe anhand von Modell und aktuellen Daten aufgelöste ID beziehen. | `test_model_specific_return_temperature`, `test_climate_reads_and_writes_the_room_mode` | Abgedeckt |
 | REQ-MODEL-007 | Die gemischte Rücklauftemperatur muss für WKF 70 (F) und HTS 130 Register `5581`, ansonsten Register `5476` verwenden. | `test_model_specific_return_temperature`, `test_initial_setup_with_missing_or_unknown_device_metadata` | Abgedeckt |
 | REQ-MODEL-008 | Überhitzung und Sollwert der Überhitzung müssen als vorzeichenbehaftete Zehntel Kelvin dekodiert und als Temperaturdifferenz in Kelvin bereitgestellt werden. | `test_superheat_is_exposed_as_a_temperature_difference` | Abgedeckt |
-| REQ-MODEL-009 | Die zustandsabhängige Auswahl des Raumklimamodus-Registers muss bei aktivierter Kühlung `1088` und bei deaktivierter Kühlung `1951` ergeben. | `test_climate_reads_and_writes_the_room_mode`, `test_write_resolves_room_mode_after_waiting_for_poll` | Abgedeckt |
+| REQ-MODEL-009 | Für die zustandsabhängigen Regelsätze 18, 19 und 23 muss die Raumklimamodus-Registerauswahl bei aktivierter Kühlung `1088` und bei deaktivierter Kühlung `1951` ergeben. | `test_climate_reads_and_writes_the_room_mode`, `test_write_resolves_room_mode_after_waiting_for_poll`, `test_resolve_state_dependent_register_id`, `test_select_writes_room_climate_mode` | Abgedeckt |
 | REQ-MODEL-010 | Der Coordinator muss zustandsabhängige Registerwerte anhand der im selben Poll dekodierten aktuellen unabhängigen Register auflösen. | `test_write_resolves_room_mode_after_waiting_for_poll` | Abgedeckt |
 | REQ-MODEL-011 | Ein Schreibzugriff auf ein zustandsabhängiges Register muss seine Ziel-ID unter der Gerätesperre aus dem aktuell verfügbaren Coordinator-Datenstand auflösen. | `test_write_resolves_room_mode_after_waiting_for_poll` | Abgedeckt |
 | REQ-MODEL-012 | Für als intern definierte Register dürfen keine Home-Assistant-Entitäten angelegt werden. | – | Offen. Keine gezielte Prüfung der internen Definitionen. |
@@ -227,13 +199,14 @@ Implementierung in [models.py](../custom_components/remko_http/models.py), [defi
 | REQ-MODEL-017 | Bei fehlender Modellkennung eines ansonsten nutzbaren Geräts muss die Integration `Unknown Model` verwenden. | `test_initial_setup_with_missing_or_unknown_device_metadata` | Abgedeckt |
 | REQ-MODEL-018 | Der Coordinator darf keine Werte für Registerdefinitionen dekodieren, die gemäß REQ-MODEL-002 für das erkannte Modell nicht freigegeben sind. | `test_superheat_is_exposed_as_a_temperature_difference`, `test_sensor_model_support` | Abgedeckt |
 | REQ-MODEL-019 | Die Auswahl eines modellspezifischen Registers darf die gemeinsam genutzte Standarddefinition nicht verändern. | `test_model_specific_return_temperature` | Abgedeckt |
-| REQ-MODEL-020 | Eine erforderliche fehlende oder nicht auswertbare Zustandsinformation muss die zustandsabhängige Register-ID unauflösbar machen. | – | Offen. Keine direkte Prüfung der zustandsabhängigen Auflösung bei fehlender Information. |
-| REQ-MODEL-021 | Die interne Kühlfreigabe `cooling_enabled` muss aus Register `5763` als vorzeichenbehafteter 8-Bit-Wert nach REQ-CODEC-009 dekodiert werden. | `test_write_resolves_room_mode_after_waiting_for_poll` | Teilweise. Die Werte 0 und 1 werden einschließlich der Bool-Interpretation geprüft. Die Behandlung ungültiger Werte und die Vorzeichenbehaftung sind noch nicht gezielt geprüft. |
+| REQ-MODEL-020 | Eine erforderliche fehlende, ungültige oder nicht zugeordnete Zustandsinformation muss die zustandsabhängige Register-ID unauflösbar machen. | `test_resolve_state_dependent_register_id`, `test_unmapped_state_register_is_unavailable`, `test_room_mode_write_without_valid_flag`, `test_decode_cooling_flag` | Abgedeckt |
+| REQ-MODEL-021 | Die interne Kühlfreigabe `cooling_enabled` muss aus Register `5763` als vorzeichenbehafteter 8-Bit-Wert nach REQ-CODEC-009 dekodiert werden. | `test_write_resolves_room_mode_after_waiting_for_poll`, `test_decode_cooling_flag` | Abgedeckt |
 | REQ-MODEL-022 | Die interne Raumtemperaturbasis `room_temperature_base` muss aus Register `1800` als vorzeichenbehafteter Wert in Zehntelgrad dekodiert werden. | – | Offen. Keine gezielte Prüfung dieses internen Registers. |
 | REQ-MODEL-023 | Schreib- und zugehörige Lesedefinitionen müssen bei derselben freigegebenen Modell- und Zustandskombination dieselbe Register-ID auflösen. | `test_read_keys_and_button_availability_are_valid` | Abgedeckt |
 | REQ-MODEL-024 | Eine in einer Buttondefinition vorhandene Verfügbarkeitsprüfung muss aufrufbar sein. | `test_read_keys_and_button_availability_are_valid` | Abgedeckt |
 | REQ-MODEL-025 | Eine numerische Einstelldefinition muss ein Minimum unterhalb des Maximums und eine positive Schrittweite besitzen, die den Wertebereich ohne Rest teilt. | `test_number_ranges_are_valid_and_encodable` | Abgedeckt |
 | REQ-MODEL-026 | Die Grenzwerte einer numerischen Einstelldefinition müssen sich in ihrem Registerdatentyp bei der definierten Skalierung kodieren lassen. | `test_number_ranges_are_valid_and_encodable` | Abgedeckt |
+| REQ-MODEL-027 | Für einen eindeutig identifizierten Regelsatz 20 oder 21 muss die Raumklimamodus-Registerauswahl unabhängig vom Kühlflag `1951` ergeben, für Regelsatz 22 `1249`. | – | Offen. Die SMT-Dateien dokumentieren die Regeln, liefern jedoch keinen bestätigten aktiven Regelsatz je Modell und Firmware. Die Zuordnung darf erst nach Gerätebestätigung implementiert werden. |
 
 ## Datenaktualisierung und Synchronisierung (COORD)
 
@@ -255,6 +228,7 @@ Implementierung in [coordinator.py](../custom_components/remko_http/coordinator.
 | REQ-COORD-012 | Die Gerätesperre muss während einer vollständigen Schreibtransaktion vom Schreiben bis einschließlich der Verifikation und einer Veröffentlichung gehalten werden. | `test_write_holds_lock_through_readback` | Abgedeckt |
 | REQ-COORD-013 | Nach einem fehlgeschlagenen Schreib- oder Rücklesevorgang muss die Gerätesperre wieder freigegeben werden. | – | Offen. Die Schreibfehler-Tests prüfen die Sperre anschließend nicht. |
 | REQ-COORD-014 | Die Veröffentlichung eines verifizierten Schreibwertes darf den gespeicherten Poll-Snapshot nicht nachträglich verändern. | `test_write_waits_for_poll_publication_during_storage_save` | Abgedeckt |
+| REQ-COORD-015 | Der Coordinator muss eine Änderung der zuletzt gültig gelesenen Kühlfreigabe (Register `5763`) bei erfolgreichem Poll einmalig mit altem und neuem Wert protokollieren. Die erste gültige Lesung setzt den Ausgangswert; fehlende oder ungültige Lesungen verändern ihn nicht. | `test_poll_logs_cooling_flag_changes` | Abgedeckt |
 
 ## Entitäten und Darstellung (ENT)
 
@@ -290,20 +264,20 @@ Implementierung in [coordinator.py](../custom_components/remko_http/coordinator.
 
 | ID | Anforderung | Bestehende Tests | Testabdeckung |
 |---|---|---|---|
-| REQ-WRITE-001 | Ist keine gültige Zielregister-ID auflösbar, muss der Schreibzugriff vor der ersten HTTP-Anfrage mit `register_unavailable` einschließlich Entitätsschlüssel und Modell abgelehnt werden. | `test_unavailable_register_prevents_write_and_readback` | Teilweise. Die Tests prüfen fehlende IDs und Modellfreigaben, nicht die fehlende Zustandsabhängigkeit. |
-| REQ-WRITE-003 | Nach einem erfolgreich gesendeten Schreibzugriff muss das adressierte Register nach 0,4 Sekunden separat zurückgelesen werden. | `test_write_and_readback_use_model_register_id`, `test_write_holds_lock_through_readback`, `test_constants`, `test_registered_button_write_sequence` | Teilweise. Rücklese-ID und Wartezeitkonstante werden geprüft, die tatsächlich abgewartete Dauer fehlt als Assertion. |
-| REQ-WRITE-004 | Ein Schreibwert darf erst nach erfolgreicher Verifikation durch exakte Übereinstimmung von zurückgelesenem und geschriebenem Rohwert im Coordinator als bestätigt veröffentlicht werden. | `test_write_and_readback_use_model_register_id`, `test_write_failures_are_translatable`, `test_button_reports_failed_write_without_reset_or_refresh` | Abgedeckt |
-| REQ-WRITE-005 | Bei Veröffentlichung eines bestätigten Schreibwertes müssen die übrigen Coordinator-Werte erhalten bleiben. | `test_write_and_readback_use_model_register_id` | Abgedeckt |
-| REQ-WRITE-006 | Eine Veröffentlichung nach REQ-WRITE-004 darf nur bei erteilter Veröffentlichungsfreigabe, erfolgreichem letzten Poll und vorhandenen Coordinator-Daten erfolgen. | `test_verified_write_skips_publication_when_unavailable_or_disabled` | Abgedeckt |
-| REQ-WRITE-007 | Ein fehlgeschlagener HTTP-Schreibzugriff muss den Fehler `write_failed` melden. | `test_write_failures_are_translatable`, `test_button_reports_failed_write_without_reset_or_refresh` | Abgedeckt |
-| REQ-WRITE-008 | Eine fehlende, leere oder nichttextuelle Antwort des zurückgelesenen Zielregisters muss den Fehler `readback_missing` auslösen. | `test_write_failures_are_translatable` | Teilweise. Die fehlende Antwort ist geprüft, leere und nichttextuelle Werte fehlen. |
-| REQ-WRITE-009 | Ein dekodierbarer, vom geschriebenen Rohwert abweichender Rücklesewert muss den Fehler `readback_mismatch` mit angefordertem und tatsächlichem Wert auslösen. | `test_write_failures_are_translatable` | Abgedeckt |
-| REQ-WRITE-010 | Ein HTTP- oder Antwortfehler bei der Kontrollanfrage muss als `cannot_connect` an Home Assistant gemeldet werden. | – | Offen. Keine gezielte Prüfung ausgelöster Kontrollanfrage-Fehler. |
-| REQ-WRITE-011 | Ein nicht numerisch dekodierbarer Rücklesewert für ein numerisches Register muss `readback_invalid` auslösen. | `test_write_failures_are_translatable` | Abgedeckt |
-| REQ-WRITE-012 | Ein zur Veröffentlichung freigegebener bestätigter Schreibwert muss gemäß Registerdefinition dekodiert unter dem vorgesehenen Coordinator-Leseschlüssel bereitgestellt werden. | `test_write_and_readback_use_model_register_id`, `test_write_holds_lock_through_readback`, `test_water_heater_exposes_temperatures_at_setup`, `test_write_resolves_room_mode_after_waiting_for_poll` | Abgedeckt |
-| REQ-WRITE-013 | Die Kontrollanfrage nach REQ-WRITE-003 muss auch ohne Veröffentlichungsfreigabe gemäß REQ-WRITE-006 stattfinden. | `test_verified_write_skips_publication_when_unavailable_or_disabled` | Abgedeckt |
-| REQ-WRITE-014 | Ein Schreibzugriff darf keine zusätzliche vollständige Abfrage zur Bestätigung auslösen. | `test_write_and_readback_use_model_register_id`, `test_verified_write_skips_publication_when_unavailable_or_disabled` | Abgedeckt |
-| REQ-WRITE-015 | Ein Schreibzugriff darf den normalen Aktualisierungszeitplan des Coordinators nicht verändern. | `test_write_and_readback_use_model_register_id` | Abgedeckt |
+| REQ-WRITE-001 | Ist keine gültige Zielregister-ID auflösbar, muss der Schreibzugriff vor der ersten HTTP-Anfrage mit `register_unavailable` einschließlich Entitätsschlüssel und Modell abgelehnt werden. | `test_unavailable_register_prevents_write_and_readback`, `test_room_mode_write_without_valid_flag` | Abgedeckt |
+| REQ-WRITE-002 | Nach einem erfolgreich gesendeten Schreibzugriff muss das adressierte Register nach 0,4 Sekunden separat zurückgelesen werden. | `test_write_and_readback_use_model_register_id`, `test_write_holds_lock_through_readback`, `test_constants`, `test_registered_button_write_sequence` | Teilweise. Rücklese-ID und Wartezeitkonstante werden geprüft, die tatsächlich abgewartete Dauer fehlt als Assertion. |
+| REQ-WRITE-003 | Ein Schreibwert darf erst nach erfolgreicher Verifikation durch exakte Übereinstimmung von zurückgelesenem und geschriebenem Rohwert im Coordinator als bestätigt veröffentlicht werden. | `test_write_and_readback_use_model_register_id`, `test_write_failures_are_translatable`, `test_button_reports_failed_write_without_reset_or_refresh` | Abgedeckt |
+| REQ-WRITE-004 | Bei Veröffentlichung eines bestätigten Schreibwertes müssen die übrigen Coordinator-Werte erhalten bleiben. | `test_write_and_readback_use_model_register_id` | Abgedeckt |
+| REQ-WRITE-005 | Eine Veröffentlichung nach REQ-WRITE-003 darf nur bei erteilter Veröffentlichungsfreigabe, erfolgreichem letzten Poll und vorhandenen Coordinator-Daten erfolgen. | `test_verified_write_skips_publication_when_unavailable_or_disabled` | Abgedeckt |
+| REQ-WRITE-006 | Ein fehlgeschlagener HTTP-Schreibzugriff muss den Fehler `write_failed` melden. | `test_write_failures_are_translatable`, `test_button_reports_failed_write_without_reset_or_refresh` | Abgedeckt |
+| REQ-WRITE-007 | Eine fehlende, leere oder nichttextuelle Antwort des zurückgelesenen Zielregisters muss den Fehler `readback_missing` auslösen. | `test_write_failures_are_translatable` | Teilweise. Die fehlende Antwort ist geprüft, leere und nichttextuelle Werte fehlen. |
+| REQ-WRITE-008 | Ein dekodierbarer, vom geschriebenen Rohwert abweichender Rücklesewert muss den Fehler `readback_mismatch` mit angefordertem und tatsächlichem Wert auslösen. | `test_write_failures_are_translatable` | Abgedeckt |
+| REQ-WRITE-009 | Ein HTTP- oder Antwortfehler bei der Kontrollanfrage muss als `cannot_connect` an Home Assistant gemeldet werden. | – | Offen. Keine gezielte Prüfung ausgelöster Kontrollanfrage-Fehler. |
+| REQ-WRITE-010 | Ein nicht numerisch dekodierbarer Rücklesewert für ein numerisches Register muss `readback_invalid` auslösen. | `test_write_failures_are_translatable` | Abgedeckt |
+| REQ-WRITE-011 | Ein zur Veröffentlichung freigegebener bestätigter Schreibwert muss gemäß Registerdefinition dekodiert unter dem vorgesehenen Coordinator-Leseschlüssel bereitgestellt werden. | `test_write_and_readback_use_model_register_id`, `test_write_holds_lock_through_readback`, `test_water_heater_exposes_temperatures_at_setup`, `test_write_resolves_room_mode_after_waiting_for_poll` | Abgedeckt |
+| REQ-WRITE-012 | Die Kontrollanfrage nach REQ-WRITE-002 muss auch ohne Veröffentlichungsfreigabe gemäß REQ-WRITE-005 stattfinden. | `test_verified_write_skips_publication_when_unavailable_or_disabled` | Abgedeckt |
+| REQ-WRITE-013 | Ein Schreibzugriff darf keine zusätzliche vollständige Abfrage zur Bestätigung auslösen. | `test_write_and_readback_use_model_register_id`, `test_verified_write_skips_publication_when_unavailable_or_disabled` | Abgedeckt |
+| REQ-WRITE-014 | Ein Schreibzugriff darf den normalen Aktualisierungszeitplan des Coordinators nicht verändern. | `test_write_and_readback_use_model_register_id` | Abgedeckt |
 
 ## Bedienfunktionen (CTRL)
 
@@ -314,12 +288,12 @@ Implementierung in [climate.py](../custom_components/remko_http/climate.py), [wa
 | REQ-CTRL-001 | Die separate Zahleneinstellung `set_cold_hotter` muss den Temperatur-Offset von −10 bis +10 K in Schritten von 0,5 K über Register `1946` anbieten. | `test_climate_writes_the_existing_temperature_offset` | Teilweise. Die Zahleneinstellung selbst wird nicht in Home Assistant auf diese Metadaten und den Registerzugriff geprüft. |
 | REQ-CTRL-002 | Die separate Zahleneinstellung `set_water_temp_req` muss die Warmwasser-Solltemperatur von 35 bis 80 °C in Schritten von 0,5 °C über Register `1082` anbieten. | `test_water_heater_sets_target_temperature`, `test_water_heater_exposes_temperatures_at_setup` | Teilweise. Die eigene Zahleneinstellung wird nicht über ihre Metadaten und Aktion geprüft. |
 | REQ-CTRL-003 | Beim direkten Setzen einer Zahleneinstellung muss der auf ihren definierten Wertebereich begrenzte Wert über den Coordinator geschrieben werden. | – | Offen. Keine direkte Prüfung von `RemkoNumber.async_set_native_value` vorhanden. |
-| REQ-CTRL-004 | Die Select-Entität `set_room_climate_mode` muss die REMKO-Modi Auto, Heizen, Standby und Kühlen anbieten. | – | Offen. Die konfigurierten Enum-Werte werden geprüft, aber nicht die in der Select-Entität angebotenen Optionen. |
+| REQ-CTRL-004 | Die Select-Entität `set_room_climate_mode` muss die aktuell zulässigen REMKO-Modi gemäß REQ-CTRL-028 anbieten und nach Änderungen der Registerauswahl aktualisieren. | `test_room_climate_modes_follow_cooling_flag` | Abgedeckt |
 | REQ-CTRL-005 | Die Climate-Entität muss die aktuelle gemessene Raumtemperatur in °C darstellen. | `test_climate_displays_room_temperatures_and_controls` | Teilweise. Der Temperaturwert ist geprüft, die Temperatureinheit der Climate-Entität nicht. |
 | REQ-CTRL-006 | Die angezeigte Raum-Solltemperatur muss 20 °C plus der aktuelle Temperatur-Offset sein oder bei fehlendem Offset der gemeldeten Raum-Solltemperatur entsprechen. | `test_climate_displays_room_temperatures_and_controls` | Abgedeckt |
 | REQ-CTRL-007 | Beim Setzen der Raum-Solltemperatur muss die Integration durch Abzug von 20 °C den Offset berechnen und auf den Wertebereich gemäß REQ-CTRL-001 begrenzen. | `test_climate_writes_the_existing_temperature_offset` | Abgedeckt |
-| REQ-CTRL-008 | Die Climate-Entität muss die REMKO-Modi Auto, Heizen, Standby und Kühlen bidirektional den Home-Assistant-Modi AUTO, HEAT, OFF und COOL zuordnen. | `test_climate_reads_and_writes_the_room_mode` | Abgedeckt |
-| REQ-CTRL-009 | Ein nicht unterstützter HVAC-Modus muss vor jedem Schreibvorgang mit `unsupported_room_climate_mode` abgelehnt werden. | `test_climate_rejects_an_unsupported_mode` | Abgedeckt |
+| REQ-CTRL-008 | Die Climate-Entität muss die REMKO-Modi Auto, Heizen, Standby und Kühlen bidirektional den Home-Assistant-Modi AUTO, HEAT, OFF und COOL zuordnen. Die zulässigen Modi richten sich nach REQ-CTRL-028. | `test_climate_reads_and_writes_the_room_mode` | Abgedeckt |
+| REQ-CTRL-009 | Ein HVAC-Modus, der in der Zuordnung nach REQ-CTRL-008 nicht enthalten ist, muss vor jedem Schreibvorgang mit `unsupported_room_climate_mode` abgelehnt werden. | `test_climate_rejects_an_unsupported_mode` | Abgedeckt |
 | REQ-CTRL-010 | Bei einer kombinierten Aktion zum Setzen der Zieltemperatur und des HVAC-Modus muss der Modus vor dem Temperatur-Offset geschrieben werden. | `test_climate_set_temperature_can_also_change_mode` | Abgedeckt |
 | REQ-CTRL-011 | Die Water-Heater-Entität muss die aktuelle gemessene Warmwassertemperatur in °C darstellen. | `test_water_heater_exposes_temperatures_at_setup` | Teilweise. Der Temperaturwert ist geprüft, dessen Temperatureinheit nicht. |
 | REQ-CTRL-012 | Beim Setzen der Water-Heater-Solltemperatur muss der auf den Wertebereich gemäß REQ-CTRL-002 begrenzte Wert über dessen Zahleneinstellungsdefinition geschrieben werden. | `test_water_heater_sets_target_temperature`, `test_water_heater_exposes_temperatures_at_setup` | Abgedeckt |
@@ -330,14 +304,18 @@ Implementierung in [climate.py](../custom_components/remko_http/climate.py), [wa
 | REQ-CTRL-017 | Beim Betätigen des Warmwasserbuttons muss dessen Register `5693` zunächst auf `01` und nach dem konfigurierten Rücksetzintervall von einer Sekunde auf `00` geschrieben werden. | `test_registered_button_write_sequence` | Abgedeckt |
 | REQ-CTRL-018 | Ein Button ohne Rücksetzintervall muss nach seinem verifizierten Aktivierungszugriff ohne weiteren Schreibzugriff enden. | `test_registered_button_write_sequence` | Abgedeckt |
 | REQ-CTRL-019 | Nach einer fehlgeschlagenen Button-Aktivierung darf die anschließende Rücksetzsequenz nicht gestartet werden. | `test_button_reports_failed_write_without_reset_or_refresh` | Abgedeckt |
-| REQ-CTRL-020 | Eine Änderung des Select-Werts muss über die zugehörige Schreibdefinition an den Coordinator weitergegeben werden. | – | Offen. Keine direkte Prüfung der Select-Aktion. |
+| REQ-CTRL-020 | Eine Änderung des Select-Werts muss über die zugehörige Schreibdefinition an den Coordinator weitergegeben werden. | `test_select_writes_room_climate_mode` | Abgedeckt |
 | REQ-CTRL-021 | Der einstellbare Zieltemperaturbereich der Climate-Entität muss sich aus der Basistemperatur gemäß REQ-CTRL-006 und den Grenzen des Offset-Stellwerts gemäß REQ-CTRL-001 mit derselben Schrittweite ableiten. | `test_climate_displays_room_temperatures_and_controls` | Abgedeckt |
 | REQ-CTRL-022 | Die Climate-Entität muss die Zieltemperaturfunktion in Home Assistant unterstützen. | `test_climate_displays_room_temperatures_and_controls` | Abgedeckt |
 | REQ-CTRL-023 | Die Water-Heater-Entität muss die gemeldete Warmwasser-Solltemperatur darstellen. | `test_water_heater_exposes_temperatures_at_setup` | Abgedeckt |
 | REQ-CTRL-024 | Die Water-Heater-Entität muss den gemeldeten Warmwasser-Anforderungszustand als aktuellen Betriebszustand darstellen. | `test_water_heater_exposes_temperatures_at_setup` | Abgedeckt |
 | REQ-CTRL-025 | Die Water-Heater-Entität muss den Sollwertbereich und die Schrittweite gemäß REQ-CTRL-002 anbieten. | `test_water_heater_exposes_temperatures_at_setup` | Teilweise. Minimum und Maximum werden geprüft, die Schrittweite nicht. |
 | REQ-CTRL-026 | Bei einem Button mit Rücksetzintervall darf nur der final verifizierte Rücksetzwert veröffentlicht werden. | `test_registered_button_write_sequence` | Abgedeckt |
-| REQ-CTRL-027 | Die Climate-Entität muss die vier Home-Assistant-Modi gemäß der Zuordnung nach REQ-CTRL-008 als unterstützte Modi anbieten. | `test_climate_displays_room_temperatures_and_controls` | Abgedeckt |
+| REQ-CTRL-027 | Die Climate-Entität muss die aktuell zulässigen Home-Assistant-Modi gemäß REQ-CTRL-028 und REQ-CTRL-008 anbieten und nach Änderungen der Registerauswahl aktualisieren. | `test_climate_displays_room_temperatures_and_controls`, `test_room_climate_modes_follow_cooling_flag` | Abgedeckt |
+| REQ-CTRL-028 | Das zulässige Wertespektrum für Raumklima-Register `1951` muss Auto, Heizen und Standby umfassen, für `1088` zusätzlich Kühlen. Bei nicht auflösbarer Register-ID muss die Optionsliste leer sein. | `test_room_climate_modes_follow_cooling_flag`, `test_room_climate_options_for_register` | Abgedeckt |
+| REQ-CTRL-029 | Ein Schreibzugriff mit einem nach REQ-CTRL-028 für die aktuell aufgelöste ID unzulässigen Raumklimamodus muss unter der Gerätesperre vor der ersten HTTP-Anfrage mit `unsupported_room_climate_mode` abgelehnt werden. | `test_room_climate_modes_follow_cooling_flag`, `test_cooling_write_rejected_after_waiting_for_poll` | Abgedeckt |
+| REQ-CTRL-030 | Für einen bestätigten Regelsatz 22 muss die Raumklimasteuerung die zum Register `1249` gehörenden Auswahlwerte des Typs `buildingmodeSC1_t` bereitstellen. | – | Offen. Die Moduskennungen unterscheiden sich von `buildingmode_t`; ein bestätigtes Zielgerät für Regelsatz 22 fehlt. |
+| REQ-CTRL-031 | Ein vom Gerät gelieferter Raumklimamodus außerhalb der nach REQ-CTRL-028 aktuell zulässigen Optionen muss in Climate und Select als unbekannt dargestellt werden. | `test_room_climate_modes_follow_cooling_flag` | Abgedeckt |
 
 ## Elektrische Energie und Speicherung (NRG)
 
@@ -441,32 +419,10 @@ Verifikation in [.github/workflows/compatibility.yml](../.github/workflows/compa
 |---|---|---|---|
 | REQ-COMP-001 | Die Integration muss mit Home Assistant ab der Version 2024.12.0 kompatibel sein. | – | Teilweise. Externer Nachweis durch den Kompatibilitäts-Workflow mit Importprüfung und vollständigem pytest-Lauf gegen Mindestversion und aktuelle stabile Version. Kein eigener versionsübergreifender pytest-Nachweis. |
 
-## Änderungshistorie der Anforderungs-IDs
-
-Die folgenden Angaben dokumentieren die fachliche Aufteilung und neu explizit erfasste Konsistenzregeln. Die ursprüngliche ID bleibt, soweit vorhanden, für die Hauptaussage erhalten. Die nachfolgenden historischen Verweise sind keine zusätzlichen Einträge der Coverage-Auswertung.
-
-| Ursprüngliche ID(s) oder Regel | Neue oder abgelöste ID(s) |
-|---|---|
-| `REQ-CFG-005`, `REQ-CFG-006`, `REQ-CFG-007` | `REQ-CFG-020`, `REQ-CFG-023`, `REQ-CFG-028`, `REQ-CFG-030` |
-| `REQ-CFG-010`, `REQ-CFG-015`, `REQ-CFG-016` | `REQ-CFG-021`, `REQ-CFG-022`, `REQ-CFG-024`, `REQ-CFG-027` |
-| `REQ-CFG-017`, `REQ-CFG-018`, `REQ-CFG-019` | `REQ-CFG-025`, `REQ-CFG-026`, `REQ-CFG-029` |
-| `REQ-LIFE-001`, `REQ-LIFE-006`, `REQ-LIFE-007` | `REQ-LIFE-008` bis `REQ-LIFE-013` |
-| `REQ-HTTP-001`, `REQ-HTTP-006`, `REQ-HTTP-007`, `REQ-HTTP-009` | `REQ-HTTP-012` bis `REQ-HTTP-015` |
-| `REQ-CODEC-003` | `REQ-CODEC-010` |
-| `REQ-MODEL-001`, `REQ-MODEL-003`, `REQ-MODEL-007`, `REQ-MODEL-009`, `REQ-MODEL-012`, `REQ-MODEL-016` | `REQ-MODEL-017` bis `REQ-MODEL-023` |
-| Konsistenz der Button- und Number-Definitionen aus den bisherigen Tests zu `REQ-MODEL-016`, `REQ-CTRL-001`, `REQ-CTRL-002` | `REQ-MODEL-024` bis `REQ-MODEL-026` |
-| `REQ-COORD-002`, `REQ-COORD-003`, `REQ-COORD-005`, `REQ-COORD-006`, `REQ-COORD-007`, `REQ-COORD-009` | `REQ-COORD-010` bis `REQ-COORD-014` |
-| `REQ-ENT-004`, `REQ-ENT-001`, `REQ-ENT-005`, `REQ-ENT-002`, `REQ-HTTP-009`, `REQ-ENT-010` | `REQ-ENT-012` bis `REQ-ENT-021` |
-| `REQ-WRITE-002` (abgelöst) | `REQ-CODEC-006` und `REQ-HTTP-010` für die Auswahlwertkodierung und das Schreib-Payload. Die zugehörigen Bedienaktionen werden in `REQ-CTRL-008` und `REQ-CTRL-017` fortgeführt. |
-| `REQ-WRITE-008`, `REQ-WRITE-004`, `REQ-WRITE-006`, `REQ-WRITE-005` | `REQ-WRITE-011` bis `REQ-WRITE-015` |
-| `REQ-CTRL-004`, `REQ-CTRL-005`, `REQ-CTRL-008`, `REQ-CTRL-011`, `REQ-CTRL-017` | `REQ-CTRL-020` bis `REQ-CTRL-027` |
-| `REQ-NRG-001`, `REQ-NRG-016`, `REQ-NRG-011`, `REQ-NRG-012`, `REQ-NRG-013`, `REQ-NRG-014`, `REQ-NRG-017`, Konsistenz der Energiequellen | `REQ-NRG-019` bis `REQ-NRG-027` |
-| `REQ-MSG-003`, `REQ-MSG-009`, `REQ-MSG-004`, `REQ-MSG-008`, `REQ-MSG-012`, `REQ-MSG-002` | `REQ-MSG-014` bis `REQ-MSG-020` |
-| `REQ-DIAG-002`, `REQ-DIAG-004` | `REQ-DIAG-007`, `REQ-DIAG-008` |
-| `REQ-I18N-003`, `REQ-I18N-007`, `REQ-I18N-008` | `REQ-I18N-009` bis `REQ-I18N-011` |
-
 ## Pflege der Anforderungen
 
 Bei einer Änderung des Sollverhaltens sind die betroffene Anforderung, ihre Testzuordnung und gegebenenfalls die zugehörigen Testfälle gemeinsam anzupassen. Neue Anforderungen erhalten eine neue ID. Bei einer Testlücke bleibt die ID bestehen, damit die später ergänzten Tests zugeordnet werden können.
+
+Die Anzahl der Anforderungen, aggregierte Coverage-Werte und Testergebnisse werden bei jedem vollständigen Testlauf automatisch in den Coverage-Berichten ermittelt. Der Katalog wird nur bei Änderungen von Anforderungen, Testzuordnungen oder der fachlichen Bewertung der Testabdeckung bearbeitet.
 
 Die Kompatibilitätsprüfung und Tests mit simulierten Geräteantworten belegen ausschließlich die Spanne der überprüften Softwarefälle. Die in den READMEs ausgewiesenen geräte- und firmwarebezogenen Freigaben müssen anhand der tatsächlich verfügbaren Register- und Gerätedaten gepflegt werden.

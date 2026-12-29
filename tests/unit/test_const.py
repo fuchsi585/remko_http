@@ -24,7 +24,7 @@ from custom_components.remko_http.remko_enums import (
 from custom_components.remko_http.utils import decode, encode
 
 
-@pytest.mark.requirement("REQ-CFG-003", "REQ-ENT-011", "REQ-WRITE-003")
+@pytest.mark.requirement("REQ-CFG-003", "REQ-ENT-011", "REQ-WRITE-002")
 def test_constants() -> None:
     """Check the integration's constant values."""
     assert CONF_HOST == "host"

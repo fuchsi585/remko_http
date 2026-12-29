@@ -83,8 +83,7 @@ class RemkoRegisterDef(RemkoBaseDef):
         Start with the model-specific or default ID and evaluate each configured
         state mapping using the physical value of its DeviceValue in data.
         Return None if the model has no available register or any required
-        state is missing or has a None physical value. An unmapped state value
-        retains the previously resolved ID.
+        state is missing, is not a boolean or has no entry in its mapping.
 
         For example, a mapping for cooling_enabled selects register 1088 when
         its physical value is True and register 1951 when it is False. A
@@ -98,10 +97,12 @@ class RemkoRegisterDef(RemkoBaseDef):
             value = data.get(key)
             # REQ-MODEL-020: Ohne den benötigten Zustand ist die sichere
             # Registerauswahl noch nicht möglich.
-            if value is None or value.phys_value is None:
+            if value is None or not isinstance(value.phys_value, bool):
                 return None
 
-            register_id = mapping.get(value.phys_value, register_id)
+            register_id = mapping.get(value.phys_value)
+            if register_id is None:
+                return None
 
         return register_id
 
@@ -127,6 +128,26 @@ class RemkoSelectDef(RemkoWritableDef):
     """Describe a writable register exposed as a list of choices."""
 
     scale_type: ScaleType = ScaleType.DEFAULT
+    options_by_register_id: Mapping[int, tuple[str, ...]] = field(default_factory=dict)
+
+    def options_for_register(self, register_id: int | None) -> list[str]:
+        """Return the supported options for the resolved protocol register.
+
+        When register-specific options are configured, use only the options
+        explicitly defined for the supplied register. If no such restrictions
+        exist, return the configured enum values. An unavailable register or
+        an unknown register in a restricted definition offers no options.
+
+        For example, room climate register 1951 accepts auto, heating and
+        standby, while 1088 additionally accepts cooling.
+        """
+        if register_id is None or self.option is None:
+            return []
+
+        if self.options_by_register_id:
+            return list(self.options_by_register_id.get(register_id, ()))
+
+        return [option.value for option in self.option]
 
 
 @dataclass(frozen=True, kw_only=True)

@@ -4,12 +4,106 @@ from dataclasses import replace
 
 import pytest
 
+from custom_components.remko_http.definitions import SELECTORS
 from custom_components.remko_http.models import (
     RemkoEnergySensorDef,
     RemkoRegisterDef,
     RemkoSensorDef,
 )
-from custom_components.remko_http.remko_enums import ModelType
+from custom_components.remko_http.remko_enums import DeviceValue, ModelType
+
+
+@pytest.mark.parametrize(
+    ("state", "expected"),
+    [
+        pytest.param(
+            DeviceValue("cooling_enabled", True),
+            1088,
+            marks=pytest.mark.requirement("REQ-MODEL-009"),
+            id="enabled",
+        ),
+        pytest.param(
+            DeviceValue("cooling_enabled", False),
+            1951,
+            marks=pytest.mark.requirement("REQ-MODEL-009"),
+            id="disabled",
+        ),
+        pytest.param(
+            None, None, marks=pytest.mark.requirement("REQ-MODEL-020"), id="missing"
+        ),
+        pytest.param(
+            DeviceValue("cooling_enabled", None),
+            None,
+            marks=pytest.mark.requirement("REQ-MODEL-020"),
+            id="unknown-value",
+        ),
+        pytest.param(
+            DeviceValue("cooling_enabled", 1),
+            None,
+            marks=pytest.mark.requirement("REQ-MODEL-020"),
+            id="integer-not-bool",
+        ),
+        pytest.param(
+            DeviceValue("cooling_enabled", "01"),
+            None,
+            marks=pytest.mark.requirement("REQ-MODEL-020"),
+            id="raw-not-decoded",
+        ),
+    ],
+)
+def test_resolve_state_dependent_register_id(
+    state: DeviceValue | None, expected: int | None
+) -> None:
+    """Resolve only explicit, valid boolean state mappings for room climate.
+
+    Check both valid cooling flag values and ensure missing or invalid values
+    produce no register ID.
+    """
+    definition = SELECTORS[0]
+    data = {"cooling_enabled": state} if state is not None else {}
+    assert definition.resolve_register_id(ModelType.WKF_120_F, data) == expected
+
+
+@pytest.mark.requirement("REQ-MODEL-020")
+def test_unmapped_state_register_is_unavailable() -> None:
+    """Reject a valid state if the definition has no corresponding register.
+
+    Use a mapping that specifies a register for the enabled flag only. Verify
+    that a disabled flag does not fall back to the default register ID.
+    """
+    unmapped = replace(
+        SELECTORS[0], register_id_by_state={"cooling_enabled": {True: 1088}}
+    )
+    assert (
+        unmapped.resolve_register_id(
+            ModelType.WKF_120_F,
+            {"cooling_enabled": DeviceValue("cooling_enabled", False)},
+        )
+        is None
+    )
+
+
+@pytest.mark.requirement("REQ-CTRL-028")
+@pytest.mark.parametrize(
+    ("register_id", "expected"),
+    [
+        pytest.param(
+            1088, ["auto", "heating", "standby", "cooling"], id="cooling-enabled"
+        ),
+        pytest.param(1951, ["auto", "heating", "standby"], id="cooling-disabled"),
+        pytest.param(None, [], id="unavailable"),
+        pytest.param(1249, [], id="unconfirmed-register"),
+    ],
+)
+def test_room_climate_options_for_register(
+    register_id: int | None, expected: list[str]
+) -> None:
+    """Check the exact supported option list for each known register.
+
+    The non-cooling register must exclude cooling, and no options may be
+    offered when a restricted definition has no confirmed register.
+    """
+    assert SELECTORS[0].options_for_register(register_id) == expected
 
 
 @pytest.mark.requirement("REQ-MODEL-002", "REQ-MODEL-004")

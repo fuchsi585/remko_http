@@ -23,6 +23,7 @@ except ImportError:
     # Fallback für ältere HA-Versionen
     UNIT_PERCENTAGE = "%"
 
+from .const import COOLING_ENABLED_KEY
 from .messages import MESSAGE_SENSORS
 from .models import (
     RemkoButtonDef,
@@ -91,7 +92,17 @@ SELECTORS: tuple[RemkoSelectDef, ...] = (
         # REQ-MODEL-009: Bei deaktivierter Kühlung verwendet die Steuerung
         # Register 1951 für die Raumklima-Einstellung.
         register_id_by_state={
-            "cooling_enabled": {True: 1088, False: 1951},
+            COOLING_ENABLED_KEY: {True: 1088, False: 1951},
+        },
+        # REQ-CTRL-028: Register 1951 erlaubt laut SMT-Werteübersicht
+        # ausschließlich die Codes 1 bis 3; Kühlen ist nur bei 1088 zulässig.
+        options_by_register_id={
+            1088: tuple(RoomClimateMode),
+            1951: (
+                RoomClimateMode.AUTO,
+                RoomClimateMode.HEATING,
+                RoomClimateMode.STANDBY,
+            ),
         },
     ),
 )
@@ -208,7 +219,7 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         # REQ-MODEL-023: Die Lese- und Einstellentität müssen abhängig vom
         # Kühlflag dasselbe Register verwenden.
         register_id_by_state={
-            "cooling_enabled": {True: 1088, False: 1951},
+            COOLING_ENABLED_KEY: {True: 1088, False: 1951},
         },
         option=RoomClimateMode,
         data_type=RemkoDataType.UINT8,
@@ -863,7 +874,7 @@ CLIMATE_SENSORS: tuple[RemkoClimateDef, ...] = (
 # ohne eigene Home-Assistant-Entitäten zu erzeugen.
 INTERNAL_REGISTERS: tuple[RemkoRegisterDef, ...] = (
     RemkoRegisterDef(
-        key="cooling_enabled",
+        key=COOLING_ENABLED_KEY,
         register_id=5763,
         data_type=RemkoDataType.INT8,
         as_bool=True,

@@ -1,5 +1,7 @@
 """Remko Water Heater integration."""
 
+from typing import Final
+
 from homeassistant.components.water_heater import (
     WaterHeaterEntity,
     WaterHeaterEntityFeature,
@@ -16,7 +18,7 @@ from .models import RemkoHotWaterDef
 from .remko_enums import HotWaterReqState
 
 # Sequenzielle Updates
-PARALLEL_UPDATES = 1
+PARALLEL_UPDATES: Final = 1
 
 
 async def async_setup_entry(

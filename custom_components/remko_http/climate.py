@@ -41,7 +41,7 @@ HVAC_MODE_TO_ROOM_MODE: Final = {
 }
 
 # Sequenzielle Updates
-PARALLEL_UPDATES = 1
+PARALLEL_UPDATES: Final = 1
 
 
 async def async_setup_entry(
@@ -60,7 +60,6 @@ async def async_setup_entry(
 class RemkoClimate(RemkoBaseEntity[RemkoClimateDef], ClimateEntity):
     """Control the REMKO room setpoint and operating mode."""
 
-    _attr_hvac_modes = list(HVAC_MODE_TO_ROOM_MODE)
     _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_supported_features = ClimateEntityFeature.TARGET_TEMPERATURE
 
@@ -128,12 +127,38 @@ class RemkoClimate(RemkoBaseEntity[RemkoClimateDef], ClimateEntity):
         return None
 
     @property
+    def hvac_modes(self) -> list[HVACMode]:
+        """Return the HVAC modes supported by the currently selected register.
+
+        Resolve the room climate register using the last coordinator poll and
+        map its allowed REMKO options to Home Assistant modes. Cooling is only
+        offered when the active register supports it. An unresolved register
+        returns an empty mode list.
+        """
+
+        register_id = self._room_mode.resolve_register_id(
+            self.coordinator.device_info.get("model"), self.coordinator.data or {}
+        )
+
+        return [
+            ROOM_MODE_TO_HVAC_MODE[RoomClimateMode(option)]
+            for option in self._room_mode.options_for_register(register_id)
+        ]
+
+    @property
     def hvac_mode(self) -> HVACMode | None:
-        """Return the current REMKO room climate mode."""
+        """Return the current REMKO mode if it is valid for the active register.
+
+        Return None when the mode is missing, unrecognized or not among the
+        currently supported HVAC modes, for example cooling without cooling
+        permission.
+        """
 
         value = (self.coordinator.data or {}).get(self._room_mode.read_key)
         if value is not None and isinstance(value.phys_value, RoomClimateMode):
-            return ROOM_MODE_TO_HVAC_MODE[value.phys_value]
+            mode = ROOM_MODE_TO_HVAC_MODE[value.phys_value]
+            if mode in self.hvac_modes:
+                return mode
 
         return None
 

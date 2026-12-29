@@ -3,6 +3,7 @@
 import asyncio
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+import logging
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
@@ -16,21 +17,216 @@ from custom_components.remko_http.coordinator import (
     RemkoCoordinator,
     UpdateFailedUnreachable,
 )
-from custom_components.remko_http.definitions import NUMBERS, SELECTORS
+from custom_components.remko_http.definitions import (
+    INTERNAL_REGISTERS,
+    NUMBERS,
+    SELECTORS,
+)
 from custom_components.remko_http.messages import OPERATION_MESSAGES
 from custom_components.remko_http.remko_enums import (
     CoordinatorSnapshot,
     DeviceValue,
     ModelType,
     OperatingState,
+    RemkoDataType,
     RoomClimateMode,
 )
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
+from homeassistant.exceptions import (
+    ConfigEntryNotReady,
+    HomeAssistantError,
+    ServiceValidationError,
+)
 from homeassistant.helpers.update_coordinator import UpdateFailed
 from tests.ha_test_helpers import MockConfigEntry
 
 STORAGE_KEY = f"{DOMAIN}.energy_values"
+
+
+@pytest.mark.requirement("REQ-CODEC-009", "REQ-MODEL-021")
+@pytest.mark.parametrize(
+    ("raw_flag", "expected"),
+    [
+        pytest.param("00", False, id="disabled"),
+        pytest.param("01", True, id="enabled"),
+        pytest.param(
+            "02",
+            None,
+            marks=pytest.mark.requirement("REQ-MODEL-020"),
+            id="invalid-positive",
+        ),
+        pytest.param(
+            "7F",
+            None,
+            marks=pytest.mark.requirement("REQ-MODEL-020"),
+            id="signed-maximum",
+        ),
+        pytest.param(
+            "FF",
+            None,
+            marks=pytest.mark.requirement("REQ-MODEL-020"),
+            id="negative-one",
+        ),
+        pytest.param(
+            "80",
+            None,
+            marks=pytest.mark.requirement("REQ-MODEL-020"),
+            id="signed-minimum",
+        ),
+        pytest.param(
+            "ZZ", None, marks=pytest.mark.requirement("REQ-MODEL-020"), id="invalid-hex"
+        ),
+        pytest.param(
+            "0001",
+            None,
+            marks=pytest.mark.requirement("REQ-MODEL-020"),
+            id="wrong-width",
+        ),
+        pytest.param(
+            "", None, marks=pytest.mark.requirement("REQ-MODEL-020"), id="empty"
+        ),
+        pytest.param(
+            None, None, marks=pytest.mark.requirement("REQ-MODEL-020"), id="missing"
+        ),
+    ],
+)
+def test_decode_cooling_flag(
+    coordinator: RemkoCoordinator, raw_flag: str | None, expected: bool | None
+) -> None:
+    """Decode the signed one-byte cooling flag and reject invalid responses.
+
+    The confirmed codes zero and one must become actual bool values. Invalid
+    numeric, malformed, empty and missing responses must leave both the flag
+    and the dependent room climate mode unresolved, even if both candidate
+    mode registers contain a usable value.
+    """
+    definition = next(
+        definition
+        for definition in INTERNAL_REGISTERS
+        if definition.key == "cooling_enabled"
+    )
+    assert definition.register_id == 5763
+    assert definition.data_type is RemkoDataType.INT8
+    assert definition.as_bool is True
+    raw_data = {1088: "01", 1951: "02"}
+    if raw_flag is not None:
+        raw_data[5763] = raw_flag
+    result = coordinator._decode_device_values(raw_data, ModelType.WKF_120_F)
+    if expected is None:
+        assert "cooling_enabled" not in result
+        assert "room_climate_mode" not in result
+    else:
+        assert result["cooling_enabled"].phys_value is expected
+        assert result["cooling_enabled"].raw_value == raw_flag
+        assert result["room_climate_mode"].phys_value is (
+            RoomClimateMode.AUTO if expected else RoomClimateMode.HEATING
+        )
+
+
+@pytest.mark.requirement("REQ-MODEL-020", "REQ-WRITE-001")
+@pytest.mark.parametrize(
+    "state",
+    [
+        pytest.param(None, id="missing"),
+        pytest.param(DeviceValue("cooling_enabled", None), id="unknown-value"),
+        pytest.param(DeviceValue("cooling_enabled", 1), id="invalid-type"),
+    ],
+)
+async def test_room_mode_write_without_valid_flag(
+    coordinator: RemkoCoordinator, state: DeviceValue | None
+) -> None:
+    """Reject room mode writes before IO when the cooling flag is unresolved.
+
+    A missing or invalid flag must not cause a fallback to register 1088 or
+    1951. Verify the localized error and that both HTTP operations are skipped.
+    """
+    coordinator._device_info["model"] = ModelType.WKF_120_F
+    coordinator.data = {"cooling_enabled": state} if state is not None else {}
+    coordinator._async_write_raw_pump_data = AsyncMock()
+    coordinator._async_read_raw_pump_data = AsyncMock()
+    with pytest.raises(HomeAssistantError) as error:
+        await coordinator.async_write_to_pump(SELECTORS[0], RoomClimateMode.HEATING)
+    assert error.value.translation_key == "register_unavailable"
+    assert error.value.translation_placeholders == {
+        "key": "set_room_climate_mode",
+        "model": str(ModelType.WKF_120_F),
+    }
+    coordinator._async_write_raw_pump_data.assert_not_awaited()
+    coordinator._async_read_raw_pump_data.assert_not_awaited()
+
+
+@pytest.mark.requirement("REQ-CTRL-029")
+async def test_cooling_write_rejected_after_waiting_for_poll(
+    coordinator: RemkoCoordinator,
+) -> None:
+    """Reject a queued cooling write when cooling is disabled before execution.
+
+    Simulate a poll holding the lock while a cooling request is queued with
+    an initially enabled flag. Update the flag to disabled before releasing
+    the lock. The coordinator must reject the request before writing or reading
+    back either register, even if the request was valid when queued.
+    """
+    coordinator._device_info["model"] = ModelType.WKF_120_F
+    coordinator.data = {"cooling_enabled": DeviceValue("cooling_enabled", True)}
+    coordinator._async_write_raw_pump_data = AsyncMock()
+    coordinator._async_read_raw_pump_data = AsyncMock()
+
+    async with coordinator._lock:
+        writer = asyncio.create_task(
+            coordinator.async_write_to_pump(SELECTORS[0], RoomClimateMode.COOLING)
+        )
+        await asyncio.sleep(0)
+        assert not writer.done()
+        # REQ-CTRL-029: Die ursprüngliche Aktion wird nach einer Änderung
+        # der Kühlfreigabe unzulässig und muss unter der Sperre geprüft werden.
+        coordinator.data = {"cooling_enabled": DeviceValue("cooling_enabled", False)}
+
+    with pytest.raises(ServiceValidationError) as error:
+        await asyncio.wait_for(writer, timeout=1)
+    assert error.value.translation_key == "unsupported_room_climate_mode"
+    assert error.value.translation_placeholders == {"hvac_mode": "cooling"}
+    coordinator._async_write_raw_pump_data.assert_not_awaited()
+    coordinator._async_read_raw_pump_data.assert_not_awaited()
+    assert not coordinator._lock.locked()
+
+
+@pytest.mark.requirement("REQ-COORD-015")
+async def test_poll_logs_cooling_flag_changes(
+    coordinator: RemkoCoordinator, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Log only changes between valid cooling flag values across polls.
+
+    Run a sequence covering initial and repeated readings, missing and invalid
+    values, and both transitions. Verify that only the transitions emit an
+    informational log and that invalid readings preserve the last valid value.
+    """
+    coordinator._async_read_all_raw_pump_data = AsyncMock(
+        side_effect=[
+            {5039: "00FA", 5763: "01"},
+            {5039: "00FA", 5763: "01"},
+            {5039: "00FA"},
+            {5039: "00FA", 5763: "02"},
+            {5039: "00FA", 5763: "00"},
+            {5039: "00FA", 5763: "00"},
+            {5039: "00FA", 5763: "01"},
+        ]
+    )
+    with caplog.at_level(
+        logging.INFO, logger="custom_components.remko_http.coordinator"
+    ):
+        for expected_log_count in (0, 0, 0, 0, 1, 1, 2):
+            await coordinator.async_refresh()
+            assert coordinator.last_update_success
+            flag_logs = [
+                record.message
+                for record in caplog.records
+                if record.message.startswith("Cooling flag changed")
+            ]
+            assert len(flag_logs) == expected_log_count
+    assert flag_logs == [
+        "Cooling flag changed from True to False",
+        "Cooling flag changed from False to True",
+    ]
 
 
 def _config_entry(
@@ -604,12 +800,12 @@ async def test_async_write_raw_pump_data(coordinator: RemkoCoordinator) -> None:
 
 @pytest.mark.requirement(
     "REQ-CODEC-005",
+    "REQ-WRITE-002",
     "REQ-WRITE-003",
     "REQ-WRITE-004",
-    "REQ-WRITE-005",
-    "REQ-WRITE-012",
+    "REQ-WRITE-011",
+    "REQ-WRITE-013",
     "REQ-WRITE-014",
-    "REQ-WRITE-015",
 )
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
@@ -670,7 +866,7 @@ async def test_write_and_readback_use_model_register_id(
     }
 
 
-@pytest.mark.requirement("REQ-WRITE-006", "REQ-WRITE-013", "REQ-WRITE-014")
+@pytest.mark.requirement("REQ-WRITE-005", "REQ-WRITE-012", "REQ-WRITE-013")
 @pytest.mark.parametrize(
     ("publish", "update_success", "has_data"),
     [
@@ -766,7 +962,7 @@ async def test_unavailable_register_prevents_write_and_readback(
     assert coordinator.data == {}
 
 
-@pytest.mark.requirement("REQ-WRITE-004")
+@pytest.mark.requirement("REQ-WRITE-003")
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("written", "readback", "translation_key", "placeholders"),
@@ -777,7 +973,7 @@ async def test_unavailable_register_prevents_write_and_readback(
             "write_failed",
             {"register_id": "1082", "key": "set_water_temp_req"},
             id="write-failed",
-            marks=pytest.mark.requirement("REQ-WRITE-007"),
+            marks=pytest.mark.requirement("REQ-WRITE-006"),
         ),
         pytest.param(
             True,
@@ -785,7 +981,7 @@ async def test_unavailable_register_prevents_write_and_readback(
             "readback_missing",
             {"register_id": "1082"},
             id="missing-readback",
-            marks=pytest.mark.requirement("REQ-WRITE-008"),
+            marks=pytest.mark.requirement("REQ-WRITE-007"),
         ),
         pytest.param(
             True,
@@ -793,7 +989,7 @@ async def test_unavailable_register_prevents_write_and_readback(
             "readback_invalid",
             {"register_id": "1082", "value": "ZZ"},
             id="invalid-readback",
-            marks=pytest.mark.requirement("REQ-WRITE-011"),
+            marks=pytest.mark.requirement("REQ-WRITE-010"),
         ),
         pytest.param(
             True,
@@ -806,7 +1002,7 @@ async def test_unavailable_register_prevents_write_and_readback(
                 "actual": "0.0",
             },
             id="different-readback",
-            marks=pytest.mark.requirement("REQ-WRITE-009"),
+            marks=pytest.mark.requirement("REQ-WRITE-008"),
         ),
     ],
 )
@@ -882,7 +1078,7 @@ async def test_chunked_poll_holds_lock_for_complete_request(
     assert call_order == ["read-1", "read-2", "write"]
 
 
-@pytest.mark.requirement("REQ-COORD-012", "REQ-WRITE-003", "REQ-WRITE-012")
+@pytest.mark.requirement("REQ-COORD-012", "REQ-WRITE-002", "REQ-WRITE-011")
 @pytest.mark.asyncio
 async def test_write_holds_lock_through_readback(
     coordinator: RemkoCoordinator,
@@ -992,7 +1188,7 @@ async def test_write_waits_for_poll_publication_during_storage_save(
     "REQ-MODEL-010",
     "REQ-MODEL-011",
     "REQ-MODEL-021",
-    "REQ-WRITE-012",
+    "REQ-WRITE-011",
 )
 @pytest.mark.parametrize(
     ("old_cooling_enabled", "new_cooling_enabled", "register_id", "poll_mode"),

@@ -80,11 +80,6 @@ views:
                 style: buttons
               - type: climate-hvac-modes
                 style: icons
-                hvac_modes:
-                  - auto
-                  - heat
-                  - cool
-                  - 'off'
           - type: markdown
             title: Meldungen
             content: |

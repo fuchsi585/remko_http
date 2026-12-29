@@ -15,7 +15,7 @@ from tests.ha_test_helpers import MockConfigEntry
 @pytest.mark.requirement(
     "REQ-ENT-001",
     "REQ-ENT-006",
-    "REQ-WRITE-012",
+    "REQ-WRITE-011",
     "REQ-CTRL-002",
     "REQ-CTRL-011",
     "REQ-CTRL-012",

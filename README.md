@@ -1,7 +1,7 @@
 # Home Assistant integration for REMKO heat pumps
 
 [![GitHub Release](https://img.shields.io/github/v/release/fuchsi585/remko_http)](https://github.com/fuchsi585/remko_http/releases)
-[![HACS](https://img.shields.io/badge/HACS-Custom-orange)](https://www.hacs.xyz/)
+[![HACS](https://img.shields.io/badge/HACS-Default-41BDF5)](https://www.hacs.dev/)
 [![Validate](https://github.com/fuchsi585/remko_http/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/fuchsi585/remko_http/actions/workflows/validate.yml)
 [![Tests](https://github.com/fuchsi585/remko_http/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/fuchsi585/remko_http/actions/workflows/tests.yml)
 [![License](https://img.shields.io/github/license/fuchsi585/remko_http)](https://github.com/fuchsi585/remko_http/blob/main/LICENSE)
@@ -47,26 +47,23 @@ A static IP address or DHCP reservation is recommended.
 
 ## Installation
 
+REMKO HTTP is available in the default catalog shared by HACS and the Home Assistant Marketplace.
+
 [![Add to Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=fuchsi585&repository=remko_http&category=integration)
 
 ### Marketplace (Home Assistant 2026.11 and later)
 
-1. Go to **Settings → Marketplace** and select **Add from link** in the upper-right corner.
-2. Enter `https://github.com/fuchsi585/remko_http` and add the repository. If asked for a type, select **Integration**. If GitHub is not connected yet, follow the prompts to connect it.
-3. Open **REMKO HTTP** and select **Install**.
+1. Open **Settings → Marketplace** in Home Assistant.
+2. Search for **Remko-HTTP** and open the repository.
+3. Select **Install** and confirm the installation.
 4. Restart Home Assistant if prompted, then set up the integration as described under [Configuration](#configuration).
-
 
 ### HACS (before Home Assistant 2026.11)
 
-Alternatively, add the repository manually:
-
 1. Open HACS in Home Assistant.
-2. Go to **Integrations**.
-3. Open **⋮ → Custom repositories**.
-4. Add [fuchsi585/remko_http](https://github.com/fuchsi585/remko_http) as a repository of type **Integration**.
-5. Install **REMKO HTTP**.
-6. Restart Home Assistant.
+2. Search for **Remko-HTTP** and open the integration repository.
+3. Select **Download** and confirm the version to install.
+4. Restart Home Assistant, then set up the integration as described under [Configuration](#configuration).
 
 ### Manual
 
@@ -266,6 +263,13 @@ and `set_water_temp_req` are disabled by default.
 For the room climate mode, the integration selects register `1088` when
 cooling is enabled and register `1951` when it is disabled, using cooling
 flag `5763`.
+
+Both the climate entity and the separate mode selector update their available
+modes on each poll. Cooling is only offered when the active register supports
+it. An unavailable or invalid cooling flag leaves the mode selection unknown
+and prevents mode writes. Changes between valid cooling flag values are logged.
+The register selection follows rule sets 18, 19 and 23; the active rule set of
+other devices or firmware versions still requires confirmation.
 
 Write requests and their verification reads are serialized with regular polling
 and other device access. Home Assistant receives the confirmed value after

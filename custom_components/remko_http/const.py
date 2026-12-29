@@ -5,6 +5,7 @@ from typing import Final
 CONF_HOST: Final = "host"
 CONF_SCAN_INTERVAL: Final = "scan_interval"
 CONF_DIAGNOSTIC_IDS: Final = "diagnostic_ids"
+COOLING_ENABLED_KEY: Final = "cooling_enabled"
 
 DOMAIN: Final = "remko_http"
 DEFAULT_SCAN_INTERVAL: Final = 20  # seconds

@@ -1,6 +1,7 @@
 """Remko Number integration."""
 
 import logging
+from typing import Final
 
 from homeassistant.components.number import NumberEntity, NumberMode
 from homeassistant.config_entries import ConfigEntry
@@ -16,7 +17,7 @@ from .remko_enums import DeviceValue
 _LOGGER = logging.getLogger(__name__)
 
 # Sequenzielle Updates
-PARALLEL_UPDATES = 1
+PARALLEL_UPDATES: Final = 1
 
 
 async def async_setup_entry(

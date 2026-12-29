@@ -11,7 +11,11 @@ from httpx import AsyncClient, HTTPError, InvalidURL, RequestError  # noqa: TID2
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
+from homeassistant.exceptions import (
+    ConfigEntryNotReady,
+    HomeAssistantError,
+    ServiceValidationError,
+)
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.httpx_client import get_async_client
 from homeassistant.helpers.storage import Store
@@ -27,6 +31,7 @@ from .api import RemkoResponseError, async_read_device_info, async_read_register
 from .const import (
     CONF_HOST,
     CONF_SCAN_INTERVAL,
+    COOLING_ENABLED_KEY,
     DEFAULT_SCAN_INTERVAL,
     DEVICE_INFO_KEYS,
     DOMAIN,
@@ -39,7 +44,7 @@ from .const import (
 from .definitions import READABLE_REGISTERS, get_register_ids
 from .energy import calculate_energy
 from .messages import MESSAGE_SENSORS
-from .models import RemkoMessageSensorDef, RemkoWritableDef
+from .models import RemkoMessageSensorDef, RemkoSelectDef, RemkoWritableDef
 from .remko_enums import CoordinatorSnapshot, DeviceValue, ModelType, RemkoDataType
 from .utils import (
     decode,
@@ -67,6 +72,7 @@ class RemkoCoordinator(DataUpdateCoordinator):
         """Set up polling, the heat pump endpoint, and storage for energy data."""
         self._polling = get_scan_interval(entry)
         self._firmware: str | None = None
+        self._last_cooling_enabled: bool | None = None
         self.last_snapshot: CoordinatorSnapshot | None = None
         self._session: AsyncClient | None = None
         self._store: Store[dict[str, Any]] = Store(
@@ -406,7 +412,13 @@ class RemkoCoordinator(DataUpdateCoordinator):
             return await self._async_update_data_locked()
 
     async def _async_update_data_locked(self) -> dict[str, Any]:
-        """Read, decode and store the poll result with the pump lock held."""
+        """Read, decode and store the poll result with the pump lock held.
+
+        Read all supported registers, calculate derived values, store the
+        snapshot and log changes to the last valid cooling flag. Return the
+        current decoded values for publication by Home Assistant. Raise an
+        update failure if the HTTP response or decoded register data is unusable.
+        """
         try:
             model = self._device_info.get("model")
             queries = get_register_ids(model)
@@ -497,6 +509,21 @@ class RemkoCoordinator(DataUpdateCoordinator):
                 cancel_on_shutdown=True,
             )
 
+        # REQ-COORD-015: Nur Wechsel zwischen gültigen Kühlfreigaben loggen.
+        # Fehlende oder ungültige Antworten dürfen den Vergleichswert nicht löschen.
+        cooling_flag = result.get(COOLING_ENABLED_KEY)
+        if cooling_flag is not None and isinstance(cooling_flag.phys_value, bool):
+            if (
+                self._last_cooling_enabled is not None
+                and self._last_cooling_enabled != cooling_flag.phys_value
+            ):
+                _LOGGER.info(
+                    "Cooling flag changed from %s to %s",
+                    self._last_cooling_enabled,
+                    cooling_flag.phys_value,
+                )
+            self._last_cooling_enabled = cooling_flag.phys_value
+
         return result
 
     async def async_write_to_pump(
@@ -515,11 +542,13 @@ class RemkoCoordinator(DataUpdateCoordinator):
         register or interleave with the verification.
 
         For example, a room climate mode write uses register 1088 when cooling
-        is enabled and 1951 when it is disabled. Publish the decoded value
-        under the definition's read_key only if publish is True, the last
-        update succeeded and coordinator data is present.
+        is enabled and 1951 when it is disabled. Reject options that are not
+        valid for the resolved register before sending any request. Publish the
+        decoded value under the definition's read_key only if publish is True,
+        the last update succeeded and coordinator data is present.
 
-        Raise HomeAssistantError for an unresolved register, unsuccessful
+        Raise ServiceValidationError for an unsupported room climate option,
+        or HomeAssistantError for an unresolved register, unsuccessful
         write, missing or invalid readback, or a mismatch with the written raw
         value. A successful call returns None, even with publication disabled.
         """
@@ -536,6 +565,17 @@ class RemkoCoordinator(DataUpdateCoordinator):
                         "key": definition.key,
                         "model": str(model),
                     },
+                )
+
+            # REQ-CTRL-029: Die Auswahl kann sich während des Wartens auf
+            # die Sperre geändert haben. Erst jetzt den Modus validieren.
+            if isinstance(
+                definition, RemkoSelectDef
+            ) and phys_value not in definition.options_for_register(register_id):
+                raise ServiceValidationError(
+                    translation_domain=DOMAIN,
+                    translation_key="unsupported_room_climate_mode",
+                    translation_placeholders={"hvac_mode": str(phys_value)},
                 )
 
             if definition.option:
