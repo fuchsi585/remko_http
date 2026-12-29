@@ -86,7 +86,9 @@ jobs:
         run: prek run --all-files
 
       - name: Run tests
-        run: pytest
+        run: |
+          mkdir -p .pytest_cache
+          python -m pytest
 
       - name: Run Hassfest validation
         uses: home-assistant/actions/hassfest@9e9565e68f5a70d874202871f4c4064d23814235 # master

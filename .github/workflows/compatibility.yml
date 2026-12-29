@@ -56,6 +56,7 @@ jobs:
       - name: Run complete test suite
         id: run-tests
         run: |
+          mkdir -p .pytest_cache
           python -m pytest -c "${{ matrix.pytest-config }}" \
             -p scripts.requirements_coverage \
             --requirements-report="$RUNNER_TEMP/remko-requirements.md"
