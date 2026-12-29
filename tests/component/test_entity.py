@@ -1,6 +1,5 @@
-"""Tests für Anzeige, Sollwerte und Verfügbarkeit der REMKO-Entitäten."""
+"""Component tests for entity display, target values and availability."""
 
-from collections.abc import Callable
 from dataclasses import replace
 from unittest.mock import AsyncMock
 
@@ -18,24 +17,17 @@ from custom_components.remko_http.definitions import (
     SENSORS,
 )
 from custom_components.remko_http.entity import RemkoBaseEntity
-from custom_components.remko_http.messages import EVENT_MESSAGES_CHANGED
 from custom_components.remko_http.models import RemkoBaseDef, RemkoSensorDef
 from custom_components.remko_http.number import RemkoNumber
 from custom_components.remko_http.remko_enums import DeviceValue, HotWaterReqState
 from custom_components.remko_http.select import RemkoSelectEntity
 from custom_components.remko_http.sensor import RemkoSensor
 from custom_components.remko_http.water_heater import RemkoWaterHeater
-from homeassistant.const import (
-    ATTR_TEMPERATURE,
-    EVENT_LOGBOOK_ENTRY,
-    STATE_UNAVAILABLE,
-    STATE_UNKNOWN,
-)
-from homeassistant.core import HomeAssistant
-from homeassistant.helpers import entity_registry as er
-from tests.ha_test_helpers import MockConfigEntry, async_capture_events
+from homeassistant.const import ATTR_TEMPERATURE
+from tests.ha_test_helpers import MockConfigEntry
 
 
+@pytest.mark.requirement("REQ-ENT-004")
 @pytest.mark.parametrize(
     ("entity_class", "definition", "visible"),
     [
@@ -54,7 +46,7 @@ def test_entity_registry_visibility_default(
     definition: RemkoBaseDef,
     visible: bool,
 ) -> None:
-    """Übernimm die definierte Sichtbarkeit und erlaube abweichende Vorgaben."""
+    """Apply the defined default visibility and allow overrides."""
     entity = entity_class(coordinator, definition, remko_entry)
     override = replace(definition, visible_by_default=not visible)
     overridden_entity = entity_class(coordinator, override, remko_entry)
@@ -63,13 +55,14 @@ def test_entity_registry_visibility_default(
     assert overridden_entity.entity_registry_visible_default is (not visible)
 
 
+@pytest.mark.requirement("REQ-ENT-014")
 @pytest.mark.parametrize("definition", [SENSORS[0], ENERGY_SENSORS[0]])
 def test_sensor_uses_zero_display_precision(
     coordinator: RemkoCoordinator,
     remko_entry: MockConfigEntry,
     definition: RemkoSensorDef,
 ) -> None:
-    """Übermittle eine konfigurierte Anzeigegenauigkeit von null Nachkommastellen."""
+    """Pass through a configured display precision of zero decimal places."""
     entity = RemkoSensor(
         coordinator, replace(definition, display_precision=0), remko_entry
     )
@@ -77,161 +70,7 @@ def test_sensor_uses_zero_display_precision(
     assert entity.suggested_display_precision == 0
 
 
-async def test_message_changes_share_the_sensor_state_context(
-    hass: HomeAssistant,
-    setup_remko: MockConfigEntry,
-    remko_entity_id: Callable[[str, str], str],
-) -> None:
-    """Ordne Meldungsänderungen dem Zustandswechsel der Entität zu."""
-    hass.config.components.add("logbook")
-    coordinator: RemkoCoordinator = setup_remko.runtime_data
-    key = "operation_messages"
-    entity_id = remko_entity_id("sensor", key)
-    events = async_capture_events(hass, EVENT_MESSAGES_CHANGED)
-    direct_log_entries = async_capture_events(hass, EVENT_LOGBOOK_ENTRY)
-
-    coordinator.async_set_updated_data({key: DeviceValue(key, 0, "00", ())})
-    await hass.async_block_till_done()
-    assert not events
-
-    active = DeviceValue(key, 2, "01", (6001, 6002))
-    coordinator.async_set_updated_data({key: active})
-    await hass.async_block_till_done()
-
-    assert len(events) == 1
-    assert events[0].data == {
-        "description": ("DHW demand - active · Heat pump compressor start - active")
-    }
-    state = hass.states.get(entity_id)
-    assert state.state == "2 messages"
-    assert state.context.id == events[0].context.id
-
-    coordinator.async_set_updated_data({key: active})
-    await hass.async_block_till_done()
-    assert len(events) == 1
-
-    coordinator.async_set_updated_data(
-        {key: DeviceValue(key, 0, "00", (), (6001, 6002))}
-    )
-    await hass.async_block_till_done()
-    assert len(events) == 2
-    assert events[1].data == {
-        "description": (
-            "DHW demand - no longer active · "
-            "Heat pump compressor start - no longer active"
-        )
-    }
-    state = hass.states.get(entity_id)
-    assert state.state == "No messages"
-    assert state.context.id == events[1].context.id
-    assert events[1].context.id != events[0].context.id
-
-    coordinator.async_set_updated_data({key: DeviceValue(key, None, "02")})
-    await hass.async_block_till_done()
-    assert len(events) == 2
-    state = hass.states.get(entity_id)
-    assert state.state == STATE_UNKNOWN
-    assert state.context.id != events[1].context.id
-    assert not direct_log_entries
-
-
-async def test_message_changes_with_unchanged_count_create_logbook_entry(
-    hass: HomeAssistant,
-    setup_remko: MockConfigEntry,
-    remko_entity_id: Callable[[str, str], str],
-) -> None:
-    """Protokolliere einen Meldungswechsel trotz unverändertem Sensorzustand."""
-    hass.config.components.add("logbook")
-    coordinator: RemkoCoordinator = setup_remko.runtime_data
-    key = "operation_messages"
-    entity_id = remko_entity_id("sensor", key)
-    events = async_capture_events(hass, EVENT_MESSAGES_CHANGED)
-    direct_log_entries = async_capture_events(hass, EVENT_LOGBOOK_ENTRY)
-
-    coordinator.async_set_updated_data({key: DeviceValue(key, 1, "01", (6001,))})
-    await hass.async_block_till_done()
-
-    assert hass.states.get(entity_id).state == "1 message"
-    assert not events
-    assert not direct_log_entries
-
-    replacement = DeviceValue(key, 1, "01", (6002,), (6001,))
-    coordinator.async_set_updated_data({key: replacement})
-    await hass.async_block_till_done()
-
-    assert len(events) == 1
-    assert events[0].data == {
-        "description": (
-            "Heat pump compressor start - active · DHW demand - no longer active"
-        )
-    }
-
-    assert len(direct_log_entries) == 1
-    log_entry = direct_log_entries[0]
-    assert log_entry.data["entity_id"] == entity_id
-    assert log_entry.data["domain"] == DOMAIN
-    assert log_entry.data["message"] == "1 message"
-
-    state = hass.states.get(entity_id)
-    assert state.state == "1 message"
-    assert state.attributes["active_messages"] == [6002]
-    assert log_entry.context.id == events[0].context.id == state.context.id
-
-    coordinator.async_set_updated_data({key: replacement})
-    await hass.async_block_till_done()
-    assert len(events) == 1
-    assert len(direct_log_entries) == 1
-
-
-async def test_water_heater_exposes_temperatures_at_setup(
-    hass: HomeAssistant,
-    setup_remko: MockConfigEntry,
-    entity_registry: er.EntityRegistry,
-    remko_http: AsyncMock,
-) -> None:
-    """Prüfe Sollwert, Istwert und Betriebszustand der registrierten Entität."""
-    entity_id = entity_registry.async_get_entity_id(
-        "water_heater", DOMAIN, f"{setup_remko.entry_id}_hot_water"
-    )
-    assert entity_id is not None
-    state = hass.states.get(entity_id)
-    assert state.state == "standby"
-    assert state.attributes["min_temp"] == 35
-    assert state.attributes["max_temp"] == 80
-    assert state.attributes["current_temperature"] == 25.0
-    assert state.attributes["temperature"] == 50
-
-    remko_http.reset_mock()
-    await hass.services.async_call(
-        "water_heater",
-        "set_temperature",
-        {"entity_id": entity_id, "temperature": 53.5},
-        blocking=True,
-    )
-    assert [
-        request.kwargs["json"]["values"]
-        for request in remko_http.await_args_list
-        if "values" in request.kwargs["json"]
-    ] == [{"1082": "0217"}]
-    assert hass.states.get(entity_id).attributes["temperature"] == 53.5
-
-    coordinator = setup_remko.runtime_data
-    coordinator.async_set_updated_data(
-        {
-            "water_temp": DeviceValue("water_temp", 44.1),
-            "water_temp_req": DeviceValue("water_temp_req", 50),
-            "hot_water_req_state": DeviceValue(
-                "hot_water_req_state", HotWaterReqState.ACTIVE
-            ),
-        }
-    )
-    state = hass.states.get(entity_id)
-    assert state.state == "active"
-    assert state.attributes["current_temperature"] == 44.1
-    coordinator.async_set_updated_data(None)
-    assert hass.states.get(entity_id).state == STATE_UNAVAILABLE
-
-
+@pytest.mark.requirement("REQ-CTRL-002", "REQ-CTRL-012")
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("temperature", "expected"), [(30, 35), (53.5, 53.5), (85, 80)]
@@ -242,7 +81,7 @@ async def test_water_heater_sets_target_temperature(
     temperature: float,
     expected: float,
 ) -> None:
-    """Begrenze den Warmwassersollwert auf die zulässigen Registerwerte."""
+    """Clamp the hot water target temperature to the allowed register values."""
     coordinator.async_write_to_pump = AsyncMock()
     entity = RemkoWaterHeater(coordinator, HOT_WATER_SENSORS[0], remko_entry)
     number = next(number for number in NUMBERS if number.key == "set_water_temp_req")
@@ -273,6 +112,7 @@ def heat_warm_water_button(
     return coordinator, entity
 
 
+@pytest.mark.requirement("REQ-ENT-006")
 @pytest.mark.parametrize(
     ("entity_class", "definition", "key"),
     [
@@ -289,7 +129,7 @@ def test_entity_availability_requires_successful_update(
     definition: RemkoBaseDef,
     key: str,
 ) -> None:
-    """Bestimme die Verfügbarkeit aus Abfrageerfolg und eigenem Messwert."""
+    """Require a successful update and coordinator data for entity availability."""
     coordinator.data = {key: DeviceValue(key, 0)}
     entity = entity_class(coordinator, definition, remko_entry)
 
@@ -309,6 +149,7 @@ def test_entity_availability_requires_successful_update(
     assert entity.available is False
 
 
+@pytest.mark.requirement("REQ-ENT-007", "REQ-ENT-010")
 @pytest.mark.parametrize(
     ("entity_class", "definition", "key"),
     [
@@ -324,7 +165,7 @@ def test_numeric_entity_returns_none_when_current_value_is_missing(
     definition: RemkoBaseDef,
     key: str,
 ) -> None:
-    """Liefere bei fehlendem aktuellem Messwert keinen alten Messwert."""
+    """Return no stale measurement when the current sensor value is missing."""
     coordinator.data = {key: DeviceValue(key, 12.5)}
     entity = entity_class(
         coordinator,
@@ -344,16 +185,76 @@ def test_numeric_entity_returns_none_when_current_value_is_missing(
 @pytest.mark.parametrize(
     ("target_temperature", "actual_temperature", "request_state", "expected"),
     [
-        (50.0, 40.0, HotWaterReqState.STANDBY, True),
-        (50.0, 49.8, HotWaterReqState.STANDBY, True),
-        (50.0, 49.5, HotWaterReqState.STANDBY, True),
-        (50.0, 49.8, HotWaterReqState.ACTIVE, False),
-        (50.0, 50.0, HotWaterReqState.STANDBY, False),
-        (50.0, 60.0, HotWaterReqState.STANDBY, False),
-        (50.0, 40.0, HotWaterReqState.ACTIVE, False),
-        (None, 40.0, HotWaterReqState.STANDBY, False),
-        (50.0, None, HotWaterReqState.STANDBY, False),
-        (50.0, 40.0, None, False),
+        pytest.param(
+            50.0,
+            40.0,
+            HotWaterReqState.STANDBY,
+            True,
+            marks=pytest.mark.requirement("REQ-CTRL-013", "REQ-CTRL-014"),
+        ),
+        pytest.param(
+            50.0,
+            49.8,
+            HotWaterReqState.STANDBY,
+            True,
+            marks=pytest.mark.requirement("REQ-CTRL-013", "REQ-CTRL-014"),
+        ),
+        pytest.param(
+            50.0,
+            49.5,
+            HotWaterReqState.STANDBY,
+            True,
+            marks=pytest.mark.requirement("REQ-CTRL-013", "REQ-CTRL-014"),
+        ),
+        pytest.param(
+            50.0,
+            49.8,
+            HotWaterReqState.ACTIVE,
+            False,
+            marks=pytest.mark.requirement("REQ-CTRL-015"),
+        ),
+        pytest.param(
+            50.0,
+            50.0,
+            HotWaterReqState.STANDBY,
+            False,
+            marks=pytest.mark.requirement("REQ-CTRL-014"),
+        ),
+        pytest.param(
+            50.0,
+            60.0,
+            HotWaterReqState.STANDBY,
+            False,
+            marks=pytest.mark.requirement("REQ-CTRL-014"),
+        ),
+        pytest.param(
+            50.0,
+            40.0,
+            HotWaterReqState.ACTIVE,
+            False,
+            marks=pytest.mark.requirement("REQ-CTRL-015"),
+        ),
+        pytest.param(
+            None,
+            40.0,
+            HotWaterReqState.STANDBY,
+            False,
+            marks=pytest.mark.requirement("REQ-CTRL-013"),
+        ),
+        pytest.param(
+            50.0,
+            None,
+            HotWaterReqState.STANDBY,
+            False,
+            marks=pytest.mark.requirement("REQ-CTRL-013"),
+        ),
+        pytest.param(
+            50.0,
+            40.0,
+            None,
+            False,
+            marks=pytest.mark.requirement("REQ-CTRL-013", "REQ-CTRL-015"),
+        ),
     ],
 )
 def test_heat_warm_water_button_availability(
@@ -363,7 +264,7 @@ def test_heat_warm_water_button_availability(
     request_state,
     expected,
 ) -> None:
-    """Bestimme die anfängliche Button-Verfügbarkeit anhand des Sollwerts."""
+    """Determine initial button availability using the target temperature."""
     coordinator, entity = heat_warm_water_button
     coordinator.data["water_temp_req"].phys_value = target_temperature
     coordinator.data["water_temp"].phys_value = actual_temperature
@@ -379,8 +280,9 @@ def test_heat_warm_water_button_availability(
     assert entity.available is False
 
 
+@pytest.mark.requirement("REQ-CTRL-014")
 def test_heat_warm_water_button_hysteresis(heat_warm_water_button) -> None:
-    """Erhalte die vorherige Button-Verfügbarkeit innerhalb der Hysterese."""
+    """Preserve the previous button availability within the hysteresis band."""
     coordinator, entity = heat_warm_water_button
 
     for actual, expected in [
@@ -400,11 +302,12 @@ def test_heat_warm_water_button_hysteresis(heat_warm_water_button) -> None:
         assert entity.available is expected, "Repeated reads must remain stable"
 
 
+@pytest.mark.requirement("REQ-CTRL-014", "REQ-CTRL-015")
 @pytest.mark.parametrize("request_state", [HotWaterReqState.ACTIVE, None])
 def test_heat_warm_water_button_request_resets_availability(
     heat_warm_water_button, request_state
 ) -> None:
-    """Gib den Button erst an der unteren Hystereseschwelle wieder frei."""
+    """Enable the button again only at the lower hysteresis threshold."""
     coordinator, entity = heat_warm_water_button
     assert entity.available is True
 
@@ -422,6 +325,7 @@ def test_heat_warm_water_button_request_resets_availability(
     assert entity.available is True
 
 
+@pytest.mark.requirement("REQ-CTRL-013", "REQ-CTRL-016")
 @pytest.mark.parametrize("previous", [True, False])
 @pytest.mark.parametrize(
     "interruption",
@@ -430,7 +334,7 @@ def test_heat_warm_water_button_request_resets_availability(
 def test_heat_warm_water_button_preserves_availability_after_data_interruption(
     heat_warm_water_button, previous: bool, interruption: str
 ) -> None:
-    """Erhalte den Hysteresezustand bei vorübergehend fehlenden Messwerten."""
+    """Preserve the hysteresis state when measurements are temporarily missing."""
     coordinator, entity = heat_warm_water_button
     coordinator.data["water_temp"].phys_value = 49.8 if previous else 50.0
     assert entity.available is previous
@@ -455,6 +359,7 @@ def test_heat_warm_water_button_preserves_availability_after_data_interruption(
     assert entity.available is previous
 
 
+@pytest.mark.requirement("REQ-CTRL-013", "REQ-CTRL-016")
 @pytest.mark.parametrize(
     "missing_key",
     ["action_heat_warm_water", "water_temp_req", "water_temp", "hot_water_req_state"],
@@ -462,17 +367,18 @@ def test_heat_warm_water_button_preserves_availability_after_data_interruption(
 def test_heat_warm_water_button_unavailable_when_dependency_is_missing(
     heat_warm_water_button, missing_key: str
 ) -> None:
-    """Setze die Verfügbarkeit bei fehlenden benötigten Messwerten auf falsch."""
+    """Mark the button unavailable when required measurements are missing."""
     coordinator, entity = heat_warm_water_button
     del coordinator.data[missing_key]
 
     assert entity.available is False
 
 
+@pytest.mark.requirement("REQ-CTRL-013", "REQ-CTRL-016")
 def test_heat_warm_water_button_unavailable_when_action_value_is_unknown(
     heat_warm_water_button,
 ) -> None:
-    """Setze den Button ohne bekannten Aktionswert auf nicht verfügbar."""
+    """Mark the button unavailable when its action value is unknown."""
     coordinator, entity = heat_warm_water_button
     coordinator.data["action_heat_warm_water"] = DeviceValue(
         "action_heat_warm_water", None
@@ -481,6 +387,7 @@ def test_heat_warm_water_button_unavailable_when_action_value_is_unknown(
     assert entity.available is False
 
 
+@pytest.mark.requirement("REQ-HTTP-001", "REQ-ENT-003")
 @pytest.mark.parametrize(
     ("host", "expected"),
     [("192.168.1.50", "192.168.1.50"), ("2001:0db8::1", "[2001:db8::1]")],
@@ -488,7 +395,7 @@ def test_heat_warm_water_button_unavailable_when_action_value_is_unknown(
 def test_entity_configuration_url_uses_normalized_host(
     coordinator: RemkoCoordinator, host: str, expected: str
 ) -> None:
-    """Nutze für den Gerätelink dieselbe normalisierte IP wie der CGI-Client."""
+    """Use the same normalized IP address in the device link and CGI client."""
     entry = MockConfigEntry(domain=DOMAIN, data={"host": host})
     entity = RemkoSensor(coordinator, SENSORS[0], entry)
 

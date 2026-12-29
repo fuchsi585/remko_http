@@ -1,4 +1,4 @@
-"""Tests für die Berechnung der elektrischen Energie."""
+"""Tests for calculated electrical energy."""
 
 from copy import deepcopy
 from datetime import UTC, datetime, timedelta
@@ -14,24 +14,168 @@ TIMESTAMP = datetime(2026, 9, 11, 12, 0, tzinfo=UTC)
 @pytest.mark.parametrize(
     ("stored_energy", "stored_device", "device_energy", "elapsed", "expected"),
     [
-        pytest.param(None, None, 12.5, 0, 12.5, id="first-device-value"),
-        pytest.param(None, None, 0, 0, 0, id="first-device-zero"),
-        pytest.param(None, None, None, 0, None, id="no-initial-value"),
-        pytest.param(42, None, None, 3600, 42, id="stored-without-device"),
-        pytest.param(0, None, None, 3600, 0, id="stored-zero"),
-        pytest.param(100.3, 100, None, 3600, 100.3, id="current-device-missing"),
-        pytest.param(100.3, 100, 102, 3600, 102.3, id="plausible-delta"),
-        pytest.param(100.3, 100, 100, 3600, 100.3, id="unchanged-device"),
-        pytest.param(100.3, 100, 1, 3600, 100.3, id="device-reset"),
-        pytest.param(100.3, 100, 111, 3600, 111.3, id="delta-at-limit"),
-        pytest.param(100.3, 100, 112, 3600, 100.3, id="delta-over-limit"),
-        pytest.param(100.3, 100, 101, 0, 101.3, id="one-kwh-tolerance"),
-        pytest.param(0, 0, 2, 3600, 2, id="recover-from-zero-counter"),
-        pytest.param(42, None, 12.5, 3600, 42, id="no-stored-raw-lower-device"),
-        pytest.param(42, None, 42, 3600, 42, id="no-stored-raw-equal-device"),
-        pytest.param(42, None, 50, 81, 42, id="no-stored-raw-higher-device"),
-        pytest.param(42, None, 10000, 3600, 42, id="no-stored-raw-large-increase"),
-        pytest.param(0, None, 100, 3600, 0, id="no-stored-raw-zero-energy"),
+        pytest.param(
+            None,
+            None,
+            12.5,
+            0,
+            12.5,
+            id="first-device-value",
+            marks=pytest.mark.requirement("REQ-NRG-002"),
+        ),
+        pytest.param(
+            None,
+            None,
+            0,
+            0,
+            0,
+            id="first-device-zero",
+            marks=pytest.mark.requirement("REQ-NRG-002"),
+        ),
+        pytest.param(
+            None,
+            None,
+            None,
+            0,
+            None,
+            id="no-initial-value",
+            marks=pytest.mark.requirement("REQ-NRG-002"),
+        ),
+        pytest.param(
+            42,
+            None,
+            None,
+            3600,
+            42,
+            id="stored-without-device",
+            marks=pytest.mark.requirement("REQ-NRG-007"),
+        ),
+        pytest.param(
+            0,
+            None,
+            None,
+            3600,
+            0,
+            id="stored-zero",
+            marks=pytest.mark.requirement("REQ-NRG-007"),
+        ),
+        pytest.param(
+            100.3,
+            100,
+            None,
+            3600,
+            100.3,
+            id="current-device-missing",
+            marks=pytest.mark.requirement("REQ-NRG-007"),
+        ),
+        pytest.param(
+            100.3,
+            100,
+            102,
+            3600,
+            102.3,
+            id="plausible-delta",
+            marks=pytest.mark.requirement("REQ-NRG-008"),
+        ),
+        pytest.param(
+            100.3,
+            100,
+            100,
+            3600,
+            100.3,
+            id="unchanged-device",
+            marks=pytest.mark.requirement("REQ-NRG-008"),
+        ),
+        pytest.param(
+            100.3,
+            100,
+            1,
+            3600,
+            100.3,
+            id="device-reset",
+            marks=pytest.mark.requirement("REQ-NRG-008"),
+        ),
+        pytest.param(
+            100.3,
+            100,
+            111,
+            3600,
+            111.3,
+            id="delta-at-limit",
+            marks=pytest.mark.requirement("REQ-NRG-008"),
+        ),
+        pytest.param(
+            100.3,
+            100,
+            112,
+            3600,
+            100.3,
+            id="delta-over-limit",
+            marks=pytest.mark.requirement("REQ-NRG-008"),
+        ),
+        pytest.param(
+            100.3,
+            100,
+            101,
+            0,
+            101.3,
+            id="one-kwh-tolerance",
+            marks=pytest.mark.requirement("REQ-NRG-008"),
+        ),
+        pytest.param(
+            0,
+            0,
+            2,
+            3600,
+            2,
+            id="recover-from-zero-counter",
+            marks=pytest.mark.requirement("REQ-NRG-008"),
+        ),
+        pytest.param(
+            42,
+            None,
+            12.5,
+            3600,
+            42,
+            id="no-stored-raw-lower-device",
+            marks=pytest.mark.requirement("REQ-NRG-007"),
+        ),
+        pytest.param(
+            42,
+            None,
+            42,
+            3600,
+            42,
+            id="no-stored-raw-equal-device",
+            marks=pytest.mark.requirement("REQ-NRG-007"),
+        ),
+        pytest.param(
+            42,
+            None,
+            50,
+            81,
+            42,
+            id="no-stored-raw-higher-device",
+            marks=pytest.mark.requirement("REQ-NRG-007"),
+        ),
+        pytest.param(
+            42,
+            None,
+            10000,
+            3600,
+            42,
+            id="no-stored-raw-large-increase",
+            marks=pytest.mark.requirement("REQ-NRG-007"),
+        ),
+        pytest.param(
+            0,
+            None,
+            100,
+            3600,
+            0,
+            id="no-stored-raw-zero-energy",
+            marks=pytest.mark.requirement("REQ-NRG-007"),
+        ),
     ],
 )
 def test_calculate_energy_initializes(
@@ -41,7 +185,7 @@ def test_calculate_energy_initializes(
     elapsed: int,
     expected: float | None,
 ) -> None:
-    """Ermittle die Startenergie aus aktuellen und gespeicherten Zählerständen."""
+    """Determine initial energy from current and stored device counters."""
     # Gespeicherten Rechenwert und Gerätezähler zum früheren Zeitpunkt nachbilden.
     stored = CoordinatorSnapshot(
         {
@@ -74,6 +218,7 @@ def test_calculate_energy_initializes(
         assert energy.raw_value is None
 
 
+@pytest.mark.requirement("REQ-NRG-009")
 @pytest.mark.parametrize(
     "stored_at",
     [
@@ -85,7 +230,7 @@ def test_calculate_energy_initializes(
 def test_calculate_energy_keeps_stored_value_with_invalid_timestamp(
     stored_at: datetime | None,
 ) -> None:
-    """Übernehme gespeicherte Energie bei unbekannter Dauer ohne Korrektur."""
+    """Preserve stored energy without correction when the elapsed time is unknown."""
     # Der Zeitpunkt fehlt, enthält keine Zeitzone oder liegt in der Zukunft.
     # Obwohl beide Gerätezähler vorliegen, lässt sich die Differenz nicht bewerten.
     stored = CoordinatorSnapshot(
@@ -111,20 +256,132 @@ def test_calculate_energy_keeps_stored_value_with_invalid_timestamp(
 @pytest.mark.parametrize(
     ("last_power", "current_power", "elapsed", "polling_interval", "expected"),
     [
-        pytest.param(100, 10000, 20, 20, 10.028055556, id="trapezoid"),
-        pytest.param(3600, 3600, 20, 20, 10.02, id="constant-power"),
-        pytest.param(0, 3600, 20, 20, 10.01, id="previous-power-zero"),
-        pytest.param(3600, 0, 20, 20, 10.01, id="current-power-zero"),
-        pytest.param(0, 0, 20, 20, 10.0, id="both-powers-zero"),
-        pytest.param(3600, 3600, 80, 20, 10.08, id="at-time-limit"),
-        pytest.param(3600, 3600, 81, 20, 10.0, id="over-time-limit"),
-        pytest.param(3600, 3600, 40, 10, 10.04, id="short-polling-limit"),
-        pytest.param(3600, 3600, 41, 10, 10.0, id="short-polling-gap"),
-        pytest.param(100, 200, -20, 20, 10.0, id="negative-time"),
-        pytest.param(100, 200, 0, 20, 10.0, id="zero-time"),
-        pytest.param(100, 200, None, 20, 10.0, id="missing-timestamp"),
-        pytest.param(None, 200, 20, 20, 10.0, id="null-previous-power"),
-        pytest.param(100, None, 20, 20, 10.0, id="null-current-power"),
+        pytest.param(
+            100,
+            10000,
+            20,
+            20,
+            10.028055556,
+            id="trapezoid",
+            marks=pytest.mark.requirement("REQ-NRG-001", "REQ-NRG-003"),
+        ),
+        pytest.param(
+            3600,
+            3600,
+            20,
+            20,
+            10.02,
+            id="constant-power",
+            marks=pytest.mark.requirement("REQ-NRG-001", "REQ-NRG-003"),
+        ),
+        pytest.param(
+            0,
+            3600,
+            20,
+            20,
+            10.01,
+            id="previous-power-zero",
+            marks=pytest.mark.requirement("REQ-NRG-001", "REQ-NRG-003", "REQ-NRG-004"),
+        ),
+        pytest.param(
+            3600,
+            0,
+            20,
+            20,
+            10.01,
+            id="current-power-zero",
+            marks=pytest.mark.requirement("REQ-NRG-001", "REQ-NRG-003", "REQ-NRG-004"),
+        ),
+        pytest.param(
+            0,
+            0,
+            20,
+            20,
+            10.0,
+            id="both-powers-zero",
+            marks=pytest.mark.requirement("REQ-NRG-001", "REQ-NRG-003", "REQ-NRG-004"),
+        ),
+        pytest.param(
+            3600,
+            3600,
+            80,
+            20,
+            10.08,
+            id="at-time-limit",
+            marks=pytest.mark.requirement("REQ-NRG-001", "REQ-NRG-003", "REQ-NRG-006"),
+        ),
+        pytest.param(
+            3600,
+            3600,
+            81,
+            20,
+            10.0,
+            id="over-time-limit",
+            marks=pytest.mark.requirement("REQ-NRG-006"),
+        ),
+        pytest.param(
+            3600,
+            3600,
+            40,
+            10,
+            10.04,
+            id="short-polling-limit",
+            marks=pytest.mark.requirement("REQ-NRG-001", "REQ-NRG-003", "REQ-NRG-006"),
+        ),
+        pytest.param(
+            3600,
+            3600,
+            41,
+            10,
+            10.0,
+            id="short-polling-gap",
+            marks=pytest.mark.requirement("REQ-NRG-006"),
+        ),
+        pytest.param(
+            100,
+            200,
+            -20,
+            20,
+            10.0,
+            id="negative-time",
+            marks=pytest.mark.requirement("REQ-NRG-005"),
+        ),
+        pytest.param(
+            100,
+            200,
+            0,
+            20,
+            10.0,
+            id="zero-time",
+            marks=pytest.mark.requirement("REQ-NRG-005"),
+        ),
+        pytest.param(
+            100,
+            200,
+            None,
+            20,
+            10.0,
+            id="missing-timestamp",
+            marks=pytest.mark.requirement("REQ-NRG-005"),
+        ),
+        pytest.param(
+            None,
+            200,
+            20,
+            20,
+            10.0,
+            id="null-previous-power",
+            marks=pytest.mark.requirement("REQ-NRG-004"),
+        ),
+        pytest.param(
+            100,
+            None,
+            20,
+            20,
+            10.0,
+            id="null-current-power",
+            marks=pytest.mark.requirement("REQ-NRG-004"),
+        ),
     ],
 )
 def test_calculate_energy_integrates_power(
@@ -134,7 +391,7 @@ def test_calculate_energy_integrates_power(
     polling_interval: int,
     expected: float,
 ) -> None:
-    """Integriere aufeinanderfolgende Messwerte innerhalb der gültigen Zeitspanne."""
+    """Integrate consecutive measurements within the valid time interval."""
     # Ausgangswert sind 10 kWh und die Leistung des vorherigen Abrufs.
     previous = CoordinatorSnapshot(
         {
@@ -155,6 +412,7 @@ def test_calculate_energy_integrates_power(
     assert result["energy_electrical"].phys_value == pytest.approx(expected)
 
 
+@pytest.mark.requirement("REQ-NRG-006")
 @pytest.mark.parametrize(
     "raw_after_gap",
     [
@@ -166,7 +424,7 @@ def test_calculate_energy_integrates_power(
 def test_calculate_energy_ignores_device_delta_after_long_gap(
     raw_after_gap: float,
 ) -> None:
-    """Erhalte die berechnete Energie bei längeren Messlücken."""
+    """Preserve calculated energy across longer measurement gaps."""
     # Im laufenden Betrieb stehen bereits 100,3 kWh berechnete Energie fest.
     previous = CoordinatorSnapshot(
         {
@@ -194,11 +452,12 @@ def test_calculate_energy_ignores_device_delta_after_long_gap(
     assert result["energy_electrical"].phys_value == pytest.approx(100.3)
 
 
+@pytest.mark.requirement("REQ-NRG-002")
 @pytest.mark.parametrize("device_is_null", [False, True], ids=["missing", "null"])
 def test_calculate_energy_initializes_when_device_energy_arrives(
     device_is_null: bool,
 ) -> None:
-    """Initialisiere die Energie beim ersten gültigen Gerätezähler."""
+    """Initialize energy when the first valid device counter arrives."""
     # Beim Start fehlt der Gerätezähler vollständig oder meldet None.
     stored = CoordinatorSnapshot({}, None)
     data = {"power": DeviceValue("power", 3600)}
@@ -222,11 +481,12 @@ def test_calculate_energy_initializes_when_device_energy_arrives(
     assert stored.data == {}
 
 
+@pytest.mark.requirement("REQ-NRG-004")
 @pytest.mark.parametrize("power_is_null", [False, True], ids=["missing", "null"])
 def test_calculate_energy_preserves_energy_through_power_gap(
     power_is_null: bool,
 ) -> None:
-    """Erhalte Energie bei fehlender Leistung und integriere nur gültige Messpaare."""
+    """Preserve energy when power is missing and integrate only valid sample pairs."""
     # Der reguläre Abruf enthält 3600 W, der unvollständige keine gültige Leistung.
     stored = CoordinatorSnapshot({}, None)
     previous = None
@@ -253,11 +513,12 @@ def test_calculate_energy_preserves_energy_through_power_gap(
         previous = CoordinatorSnapshot(result, now)
 
 
+@pytest.mark.requirement("REQ-NRG-007")
 @pytest.mark.parametrize("device_is_null", [False, True], ids=["missing", "null"])
 def test_calculate_energy_restores_without_device_counter(
     device_is_null: bool,
 ) -> None:
-    """Nutze gespeicherte Energie bei fehlendem aktuellem Gerätezähler."""
+    """Use stored energy when the current device counter is missing."""
     # Nach dem Neustart sind 42 kWh gespeichert, der Gerätezähler fehlt weiterhin.
     stored = CoordinatorSnapshot(
         {"energy_electrical": DeviceValue("energy_electrical", 42.0)},
@@ -276,13 +537,14 @@ def test_calculate_energy_restores_without_device_counter(
         previous = CoordinatorSnapshot(result, now)
 
 
+@pytest.mark.requirement("REQ-NRG-010")
 @pytest.mark.parametrize(
     ("source", "expected"),
     [("device", 100.0), ("storage", 42.0), ("snapshot", 50.02)],
     ids=["device", "storage", "snapshot"],
 )
 def test_calculate_energy_does_not_mutate_inputs(source: str, expected: float) -> None:
-    """Erhalte die Eingabedaten unverändert und liefere unabhängige Messwerte."""
+    """Preserve input data and return independent measurement values."""
     # Die Energie stammt je nach Testfall vom Gerät, aus der Datei oder dem RAM.
     data = {
         "energy_electrical_raw": DeviceValue(

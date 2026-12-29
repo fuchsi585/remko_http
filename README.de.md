@@ -1,7 +1,7 @@
 # Home Assistant Integration für REMKO Wärmepumpen
 
 [![GitHub Release](https://img.shields.io/github/v/release/fuchsi585/remko_http)](https://github.com/fuchsi585/remko_http/releases)
-[![HACS](https://img.shields.io/badge/HACS-Custom-orange)](https://www.hacs.xyz/)
+[![HACS](https://img.shields.io/badge/HACS-Default-41BDF5)](https://www.hacs.dev/)
 [![Validate](https://github.com/fuchsi585/remko_http/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/fuchsi585/remko_http/actions/workflows/validate.yml)
 [![Tests](https://github.com/fuchsi585/remko_http/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/fuchsi585/remko_http/actions/workflows/tests.yml)
 [![License](https://img.shields.io/github/license/fuchsi585/remko_http)](https://github.com/fuchsi585/remko_http/blob/main/LICENSE)
@@ -47,27 +47,23 @@ Eine feste IP-Adresse bzw. DHCP-Reservierung wird empfohlen.
 
 ## Installation
 
+REMKO HTTP ist im gemeinsamen Standardkatalog von HACS und dem Home Assistant Marketplace verfügbar.
+
 [![Add to Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=fuchsi585&repository=remko_http&category=integration)
 
 ### Marketplace (ab Home Assistant 2026.11)
 
-1. **Einstellungen → Marketplace** öffnen und oben rechts **Aus Link hinzufügen** wählen.
-2. `https://github.com/fuchsi585/remko_http` eingeben und das Repository hinzufügen. Falls nach dem Typ gefragt wird, **Integration** auswählen. Ist GitHub noch nicht verbunden, den Anweisungen zur Verbindung folgen.
-3. **REMKO HTTP** öffnen und **Installieren** wählen.
+1. **Einstellungen → Marketplace** in Home Assistant öffnen.
+2. Nach **Remko-HTTP** suchen und das Repository öffnen.
+3. **Installieren** wählen und die Installation bestätigen.
 4. Falls Home Assistant einen Neustart verlangt, neu starten. Anschließend die Integration wie unter [Konfiguration](#konfiguration) beschrieben einrichten.
-
 
 ### HACS (vor Home Assistant 2026.11)
 
-
-Alternativ das Repository manuell hinzufügen:
-
 1. HACS in Home Assistant öffnen.
-2. Zu **Integrationen** wechseln.
-3. **⋮ → Benutzerdefinierte Repositories** öffnen.
-4. [fuchsi585/remko_http](https://github.com/fuchsi585/remko_http) als Repository vom Typ **Integration** hinzufügen.
-5. **REMKO HTTP** installieren.
-6. Home Assistant neu starten.
+2. Nach **Remko-HTTP** suchen und das Repository der Integration öffnen.
+3. **Herunterladen** wählen und die zu installierende Version bestätigen.
+4. Home Assistant neu starten. Anschließend die Integration wie unter [Konfiguration](#konfiguration) beschrieben einrichten.
 
 ### Manuell
 
@@ -163,7 +159,7 @@ Nicht jeder Wert wird von jedem Modell und jeder Firmware unterstützt.
 | Raum Isttemperatur | `room_temp_act` | `5050` | °C |
 | Raum Solltemperatur | `room_temp_req` | `5075` | °C |
 | Raumfeuchtigkeit | `room_humidity` | `5066` | % |
-| Raumklima-Modus | `room_climate_mode` | `1088` | Auswahlwert |
+| Raumklima-Modus | `room_climate_mode` | `1088` / `1951` | Auswahlwert |
 | Thermische Leistung | `power_thermal` | `5321` | W |
 | Warmwasseranforderung | `hot_water_req_state` | `5064` | Auswahlwert |
 | Wassertank Isttemperatur | `water_temp` | `5039` | °C |
@@ -259,15 +255,27 @@ Die erste gültige Meldungsabfrage dient als Ausgangszustand für spätere
 
 | Anzeigename | Interner Key | REMKO-ID | Funktion |
 |---|---|---:|---|
-| Raumklima | `room_temp` | `1946`, `1088` | `climate`-Entität zum Anzeigen der Isttemperatur und Einstellen der Solltemperatur (10 bis 30 °C) und des Betriebsmodus |
+| Raumklima | `room_temp` | `1946`, `1088` / `1951` | `climate`-Entität zum Anzeigen der Isttemperatur und Einstellen der Solltemperatur (10 bis 30 °C) und des Betriebsmodus |
 | Warmwasser | `hot_water` | `1082` | `water_heater`-Entität zum Anzeigen der Wassertemperatur und Einstellen der Solltemperatur (35 bis 80 °C) |
 | 1 x WW aufheizen | `action_heat_warm_water` | `5693` | Einmaliges Aufheizen starten |
 | Kälter / Wärmer | `set_cold_hotter` | `1946` | Temperaturanpassung von −10 bis +10 K in Schritten von 0,5 K |
-| Raumklima-Modus | `set_room_climate_mode` | `1088` | Auto, Heizen, Standby oder Kühlen |
+| Raumklima-Modus | `set_room_climate_mode` | `1088` / `1951` | Auto, Heizen, Standby oder Kühlen |
 | Wassertank Solltemperatur | `set_water_temp_req` | `1082` | Sollwert von 35 bis 80 °C in Schritten von 0,5 K |
 
 Die separaten Einstellentitäten `set_cold_hotter`, `set_room_climate_mode`
 und `set_water_temp_req` sind standardmäßig deaktiviert.
+
+Für den Raumklima-Modus wählt die Integration bei aktivierter Kühlung
+Register `1088` und bei deaktivierter Kühlung Register `1951` anhand des
+Kühlflags `5763`.
+
+Die Climate-Entität und der separate Modus-Selektor aktualisieren die
+verfügbaren Modi mit jeder Abfrage. Kühlen steht nur zur Verfügung, wenn das
+aktive Register diesen Modus unterstützt. Ein fehlendes oder ungültiges
+Kühlflag lässt den Modus unbekannt und verhindert Modus-Schreibzugriffe.
+Änderungen zwischen gültigen Kühlflag-Werten werden protokolliert. Die
+Registerauswahl entspricht den Regelsätzen 18, 19 und 23. Der aktive Regelsatz
+weiterer Geräte oder Firmware-Versionen muss noch bestätigt werden.
 
 Schreibzugriffe und die anschließende Kontrollabfrage werden gegenüber
 regulären Abfragen und anderen Gerätezugriffen serialisiert. Der bestätigte

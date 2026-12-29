@@ -1,5 +1,7 @@
 """Remko Sensor integration."""
 
+from typing import Final
+
 from homeassistant.components.logbook import async_log_entry
 from homeassistant.components.sensor import SensorEntity
 from homeassistant.config_entries import ConfigEntry
@@ -16,7 +18,7 @@ from .models import RemkoMessageSensorDef, RemkoSensorDef
 from .remko_enums import DeviceValue
 
 # Coordinator holt Daten zentral, kein Limit nötig
-PARALLEL_UPDATES = 0
+PARALLEL_UPDATES: Final = 0
 
 
 async def async_setup_entry(

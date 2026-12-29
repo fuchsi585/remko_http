@@ -23,6 +23,7 @@ except ImportError:
     # Fallback für ältere HA-Versionen
     UNIT_PERCENTAGE = "%"
 
+from .const import COOLING_ENABLED_KEY
 from .messages import MESSAGE_SENSORS
 from .models import (
     RemkoButtonDef,
@@ -30,6 +31,7 @@ from .models import (
     RemkoEnergySensorDef,
     RemkoHotWaterDef,
     RemkoNumberDef,
+    RemkoRegisterDef,
     RemkoSelectDef,
     RemkoSensorDef,
 )
@@ -87,6 +89,21 @@ SELECTORS: tuple[RemkoSelectDef, ...] = (
         register_id=1088,
         option=RoomClimateMode,
         disabled_by_default=True,
+        # REQ-MODEL-009: Bei deaktivierter Kühlung verwendet die Steuerung
+        # Register 1951 für die Raumklima-Einstellung.
+        register_id_by_state={
+            COOLING_ENABLED_KEY: {True: 1088, False: 1951},
+        },
+        # REQ-CTRL-028: Register 1951 erlaubt laut SMT-Werteübersicht
+        # ausschließlich die Codes 1 bis 3; Kühlen ist nur bei 1088 zulässig.
+        options_by_register_id={
+            1088: tuple(RoomClimateMode),
+            1951: (
+                RoomClimateMode.AUTO,
+                RoomClimateMode.HEATING,
+                RoomClimateMode.STANDBY,
+            ),
+        },
     ),
 )
 
@@ -199,6 +216,11 @@ SENSORS: tuple[RemkoSensorDef, ...] = (
         device_class=SensorDeviceClass.ENUM,
         icon="mdi:state-machine",
         register_id=1088,
+        # REQ-MODEL-023: Die Lese- und Einstellentität müssen abhängig vom
+        # Kühlflag dasselbe Register verwenden.
+        register_id_by_state={
+            COOLING_ENABLED_KEY: {True: 1088, False: 1951},
+        },
         option=RoomClimateMode,
         data_type=RemkoDataType.UINT8,
     ),
@@ -848,17 +870,58 @@ CLIMATE_SENSORS: tuple[RemkoClimateDef, ...] = (
     ),
 )
 
+# REQ-MODEL-012: Interne Register liefern Hilfswerte für die Integration,
+# ohne eigene Home-Assistant-Entitäten zu erzeugen.
+INTERNAL_REGISTERS: tuple[RemkoRegisterDef, ...] = (
+    RemkoRegisterDef(
+        key=COOLING_ENABLED_KEY,
+        register_id=5763,
+        data_type=RemkoDataType.INT8,
+        as_bool=True,
+    ),
+    RemkoRegisterDef(
+        key="room_temperature_base",
+        register_id=1800,
+        data_type=RemkoDataType.INT16,
+        scale_type=ScaleType.TEMPERATURE,
+    ),
+)
 
-READABLE_REGISTERS = (*BUTTONS, *SENSORS, *ENERGY_SENSORS_DEVICE_RAW, *MESSAGE_SENSORS)
+
+READABLE_REGISTERS = (
+    *BUTTONS,
+    *SENSORS,
+    *ENERGY_SENSORS_DEVICE_RAW,
+    *MESSAGE_SENSORS,
+    *INTERNAL_REGISTERS,
+)
 
 
 def get_register_ids(model: ModelType | str | None = None) -> list[int]:
-    """Return sorted, unique register IDs for polling the given model."""
+    """Return all register IDs needed to poll the specified model.
+
+    Include the supported readable and internal definitions, their resolved
+    model-specific IDs and every state-dependent candidate. For example, both
+    room climate mode registers 1088 and 1951 must be requested even before
+    the cooling flag is known. Definitions without a model-specific or default
+    ID are skipped.
+
+    Return a sorted list of unique protocol IDs. When model is None, only
+    definitions supporting an unspecified model are considered.
+    """
     queries: set[int] = set()
 
     for definition in READABLE_REGISTERS:
-        if (register_id := definition.get_register_id_for_model(model)) is not None:
-            queries.add(register_id)
+        register_id = definition.get_register_id_for_model(model)
+
+        if register_id is None:
+            continue
+
+        queries.add(register_id)
+        # REQ-MODEL-005: Alle zustandsabhängigen Kandidaten müssen schon in
+        # der Abfrage vorliegen, weil der aktuelle Zustand erst danach feststeht.
+        for mapping in definition.register_id_by_state.values():
+            queries.update(mapping.values())
 
     return sorted(queries)
 

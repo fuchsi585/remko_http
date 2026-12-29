@@ -3,9 +3,12 @@
 from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum, StrEnum
+import logging
 from typing import Self
 
 from homeassistant.components.sensor import SensorDeviceClass
+
+_LOGGER = logging.getLogger(__name__)
 
 
 @dataclass
@@ -45,13 +48,16 @@ class MappedStrEnum(StrEnum):
         return self._hex_value
 
     @classmethod
-    def from_hex(cls, value: str) -> Self | str:
-        """Decode a register value or return an unknown-status message."""
+    def from_hex(cls, value: str) -> Self | None:
+        """Return the matching enum member or None for an unknown register code."""
         for member in cls:
             if member.hex_value == value:
                 return member
 
-        return f"Status N/A: {value}"
+        # REQ-CODEC-007, REQ-CODEC-011: Unbekannte Codes ergeben keinen
+        # Entitätswert; der Rohwert wird zur Fehlersuche protokolliert.
+        _LOGGER.debug("Unknown register value %r for %s", value, cls.__name__)
+        return None
 
 
 class ModelType(MappedStrEnum):
@@ -163,17 +169,23 @@ class IndexedStrEnum(StrEnum):
         return f"{list(type(self)).index(self):02X}"
 
     @classmethod
-    def from_hex(cls, value: str) -> Self | str:
-        """Decode a register value or return an unknown-status message."""
+    def from_hex(cls, value: str) -> Self | None:
+        """Decode a hexadecimal enum index or return None for invalid input."""
         try:
             index = int(value, 16)
         except ValueError:
-            return f"Status N/A: {value}"
+            # REQ-CODEC-007, REQ-CODEC-011: Nicht lesbare Hexwerte als
+            # unbekannt behandeln und den ursprünglichen Rohwert loggen.
+            _LOGGER.debug("Unknown register value %r for %s", value, cls.__name__)
+            return None
 
         if 0 <= index < len(cls):
             return list(cls)[index]
 
-        return f"Status N/A: {value}"
+        # REQ-CODEC-007, REQ-CODEC-011: Ungültige Indizes dürfen keinen
+        # Enum-Zustand erzeugen und werden zur Diagnose protokolliert.
+        _LOGGER.debug("Unknown register value %r for %s", value, cls.__name__)
+        return None
 
 
 class HeatingCircuitStatus(IndexedStrEnum):

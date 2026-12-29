@@ -80,11 +80,25 @@ views:
                 style: buttons
               - type: climate-hvac-modes
                 style: icons
-                hvac_modes:
-                  - auto
-                  - heat
-                  - cool
-                  - 'off'
+          - type: markdown
+            title: Meldungen
+            content: |
+              {% set meldungen = [
+                ('sensor.haus_warmepumpe_betriebsmeldungen', 'Betriebsmeldungen', 'info', 'mdi:information-outline'),
+                ('sensor.haus_warmepumpe_warnmeldungen', 'Warnmeldungen', 'warning', 'mdi:alert-outline'),
+                ('sensor.haus_warmepumpe_fehlermeldungen', 'Fehlermeldungen', 'error', 'mdi:alert-circle-outline')
+              ] -%}
+              {% for entity, name, alert_type, icon in meldungen -%}
+                {% set status = states(entity) -%}
+                {% if has_value(entity) and state_attr(entity, 'active_messages') -%}
+              <ha-alert alert-type="{{ alert_type }}">
+                <strong>{{ name }}</strong> · <a href="?more-info-entity-id={{ entity }}">{{ status | e }}</a>
+              </ha-alert>
+                {% else -%}
+              <p><ha-icon icon="{{ icon }}"></ha-icon> <strong>{{ name }}</strong> · <a href="?more-info-entity-id={{ entity }}">{{ 'Unbekannt' if status == 'unknown' else 'Nicht verfügbar' if status == 'unavailable' else status | e }}</a></p>
+                {% endif %}
+
+              {% endfor %}
       - type: vertical-stack
         cards:
           - type: heading

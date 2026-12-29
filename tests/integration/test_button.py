@@ -1,4 +1,4 @@
-"""Tests für die Warmwasseraktion über den registrierten Button."""
+"""Tests for the hot water action using the registered button."""
 
 from collections.abc import Callable
 from dataclasses import replace
@@ -14,8 +14,16 @@ from homeassistant.exceptions import HomeAssistantError
 from tests.ha_test_helpers import MockConfigEntry
 
 
+@pytest.mark.requirement("REQ-WRITE-002")
 @pytest.mark.parametrize(
-    "reset", [True, False], ids=["mit Rücksetzen", "ohne Rücksetzen"]
+    "reset",
+    [
+        pytest.param(
+            True, marks=pytest.mark.requirement("REQ-CTRL-017", "REQ-CTRL-026")
+        ),
+        pytest.param(False, marks=pytest.mark.requirement("REQ-CTRL-018")),
+    ],
+    ids=["mit Rücksetzen", "ohne Rücksetzen"],
 )
 async def test_registered_button_write_sequence(
     hass: HomeAssistant,
@@ -25,7 +33,7 @@ async def test_registered_button_write_sequence(
     monkeypatch: pytest.MonkeyPatch,
     reset: bool,
 ) -> None:
-    """Schreibe die Warmwasseraktion und veröffentliche ihren finalen Wert."""
+    """Write the hot water action and publish its final value."""
     if not reset:
         monkeypatch.setattr(
             "custom_components.remko_http.button.BUTTONS",
@@ -72,6 +80,9 @@ async def test_registered_button_write_sequence(
         pause.assert_not_awaited()
 
 
+@pytest.mark.requirement(
+    "REQ-HTTP-011", "REQ-WRITE-003", "REQ-WRITE-006", "REQ-CTRL-019"
+)
 @pytest.mark.usefixtures("setup_remko")
 async def test_button_reports_failed_write_without_reset_or_refresh(
     hass: HomeAssistant,
@@ -79,7 +90,7 @@ async def test_button_reports_failed_write_without_reset_or_refresh(
     remko_entity_id: Callable[[str, str], str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Melde einen fehlgeschlagenen Schreibzugriff ohne Reset oder weitere Abfrage."""
+    """Report a failed write without resetting the button or polling again."""
     pause = AsyncMock()
     monkeypatch.setattr(
         "custom_components.remko_http.button.asyncio", SimpleNamespace(sleep=pause)

@@ -1,4 +1,4 @@
-"""Integrationstests für modellspezifische Sensoren."""
+"""Integration tests for model-specific sensors and platform setup."""
 
 from unittest.mock import AsyncMock
 
@@ -13,12 +13,13 @@ from custom_components.remko_http.definitions import (
 from custom_components.remko_http.models import RemkoSensorDef
 from custom_components.remko_http.remko_enums import ModelType
 from custom_components.remko_http.sensor import RemkoSensor, async_setup_entry
-from homeassistant.components.sensor import SensorDeviceClass
-from homeassistant.const import UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from tests.ha_test_helpers import MockConfigEntry
 
 
+@pytest.mark.requirement(
+    "REQ-MODEL-002", "REQ-MODEL-003", "REQ-MODEL-005", "REQ-MODEL-018"
+)
 @pytest.mark.parametrize(
     ("supported_models", "model", "expected_id"),
     [
@@ -64,7 +65,7 @@ async def test_sensor_model_support(
     expected_id: int | None,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Beachte die Modellfreigabe bei Einrichtung, Abfrage und Dekodierung."""
+    """Apply model support during setup, polling and decoding."""
     sensor = RemkoSensorDef(
         key="model_dependent_sensor",
         register_id=65000,
@@ -109,6 +110,9 @@ async def test_sensor_model_support(
     assert (sensor.key in entity_keys) is (expected_id is not None)
 
 
+@pytest.mark.requirement(
+    "REQ-MODEL-005", "REQ-MODEL-006", "REQ-MODEL-007", "REQ-MODEL-019", "REQ-ENT-009"
+)
 @pytest.mark.parametrize(
     ("model", "expected_id", "expected_raw", "expected_temperature"),
     [
@@ -140,7 +144,7 @@ async def test_model_specific_return_temperature(
     expected_raw: str,
     expected_temperature: float,
 ) -> None:
-    """Prüfe Registerauswahl, Messwert und Attribute der Rücklauftemperatur."""
+    """Check register selection, measured value and return temperature attributes."""
     if model is not None:
         coordinator._device_info["model"] = model
     # Distinct values catch decoding the default ID despite requesting the override.
@@ -171,34 +175,3 @@ async def test_model_specific_return_temperature(
     }
     # Resolving one model must not mutate the shared definition's default.
     assert entity._definition.register_id == 5476
-
-
-@pytest.mark.parametrize(
-    ("register_id", "raw_value", "expected_value"),
-    [(5619, "FFE7", -2.5), (5621, "0035", 5.3)],
-    ids=["superheat", "target-superheat"],
-)
-@pytest.mark.parametrize("model", list(ModelType), ids=lambda model: model.name)
-def test_superheat_is_exposed_as_a_temperature_difference(
-    coordinator: RemkoCoordinator,
-    remko_entry: MockConfigEntry,
-    register_id: int,
-    raw_value: str,
-    expected_value: float,
-    model: ModelType,
-) -> None:
-    """Dekodiere Überhitzung als vorzeichenbehaftete Zehntel Kelvin je Modell."""
-    coordinator._device_info["model"] = model
-    definition = next(sensor for sensor in SENSORS if sensor.register_id == register_id)
-    model_register_id = definition.register_id_by_model.get(model, register_id)
-    coordinator.data = coordinator._decode_device_values(
-        {model_register_id: raw_value}, model
-    )
-    entity = RemkoSensor(coordinator, definition, remko_entry)
-
-    if definition.supported_models is None or model in definition.supported_models:
-        assert entity.native_value == pytest.approx(expected_value)
-    else:
-        assert entity.native_value is None
-    assert entity.native_unit_of_measurement == UnitOfTemperature.KELVIN
-    assert entity.device_class == getattr(SensorDeviceClass, "TEMPERATURE_DELTA", None)

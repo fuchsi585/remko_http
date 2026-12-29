@@ -11,7 +11,11 @@ from httpx import AsyncClient, HTTPError, InvalidURL, RequestError  # noqa: TID2
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
+from homeassistant.exceptions import (
+    ConfigEntryNotReady,
+    HomeAssistantError,
+    ServiceValidationError,
+)
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.httpx_client import get_async_client
 from homeassistant.helpers.storage import Store
@@ -27,6 +31,7 @@ from .api import RemkoResponseError, async_read_device_info, async_read_register
 from .const import (
     CONF_HOST,
     CONF_SCAN_INTERVAL,
+    COOLING_ENABLED_KEY,
     DEFAULT_SCAN_INTERVAL,
     DEVICE_INFO_KEYS,
     DOMAIN,
@@ -39,7 +44,7 @@ from .const import (
 from .definitions import READABLE_REGISTERS, get_register_ids
 from .energy import calculate_energy
 from .messages import MESSAGE_SENSORS
-from .models import RemkoMessageSensorDef, RemkoWritableDef
+from .models import RemkoMessageSensorDef, RemkoSelectDef, RemkoWritableDef
 from .remko_enums import CoordinatorSnapshot, DeviceValue, ModelType, RemkoDataType
 from .utils import (
     decode,
@@ -67,6 +72,7 @@ class RemkoCoordinator(DataUpdateCoordinator):
         """Set up polling, the heat pump endpoint, and storage for energy data."""
         self._polling = get_scan_interval(entry)
         self._firmware: str | None = None
+        self._last_cooling_enabled: bool | None = None
         self.last_snapshot: CoordinatorSnapshot | None = None
         self._session: AsyncClient | None = None
         self._store: Store[dict[str, Any]] = Store(
@@ -191,7 +197,13 @@ class RemkoCoordinator(DataUpdateCoordinator):
         for name, register_id in DEVICE_INFO_KEYS.items():
             raw_value = response.get(register_id)
             if name == "model":
-                self._device_info[name] = ModelType.from_hex(raw_value or "FF")
+                # REQ-MODEL-017: Bei fehlender Kennung Unknown Model verwenden.
+                model = ModelType.from_hex(raw_value or "FF")
+                # REQ-MODEL-001: Unbekannte Modellcodes bleiben in den
+                # Geräteinformationen für die Diagnose nachvollziehbar.
+                self._device_info[name] = (
+                    model if model is not None else f"Status N/A: {raw_value}"
+                )
                 continue
             if raw_value:
                 self._device_info[name] = raw_value
@@ -283,11 +295,27 @@ class RemkoCoordinator(DataUpdateCoordinator):
     def _decode_device_values(
         self, raw_data: dict[int, str], model: ModelType | str | None
     ) -> dict[str, DeviceValue]:
-        """Decode readable registers available for the given model."""
+        """Decode the readable registers for the model from a single poll.
+
+        The input maps protocol register IDs to hexadecimal strings. Decode
+        independent registers before resolving state-dependent definitions so
+        that, for example, the cooling flag from this poll selects the room
+        climate mode register. Numeric values are scaled according to their
+        definitions, and boolean values must decode to zero or one.
+
+        Return a mapping from entity or internal register keys to DeviceValue
+        objects. Skip unsupported registers, missing values and invalid numeric
+        or boolean responses.
+        """
         data: dict = {}
 
-        for definition in READABLE_REGISTERS:
-            register_id = definition.get_register_id_for_model(model)
+        # REQ-MODEL-010: Unabhängige Register zuerst dekodieren, damit die
+        # abhängige Registerauswahl auf den Werten desselben Polls basiert.
+        for definition in sorted(
+            READABLE_REGISTERS,
+            key=lambda definition: bool(definition.register_id_by_state),
+        ):
+            register_id = definition.resolve_register_id(model, data)
 
             if register_id is None:
                 continue
@@ -311,7 +339,20 @@ class RemkoCoordinator(DataUpdateCoordinator):
                         err,
                     )
                     continue
-                physical_value = decoded * definition.scale_type.scale
+
+                if definition.as_bool:
+                    # REQ-CODEC-009: Ungültige Zahlen dürfen nicht als
+                    # Wahrheitswerte interpretiert werden.
+                    if decoded not in (0, 1):
+                        _LOGGER.debug(
+                            "Invalid boolean value %s for register %s",
+                            decoded,
+                            register_id,
+                        )
+                        continue
+                    physical_value = bool(decoded)
+                else:
+                    physical_value = decoded * definition.scale_type.scale
 
             data[definition.key] = DeviceValue(
                 definition.key, physical_value, raw_value
@@ -377,7 +418,13 @@ class RemkoCoordinator(DataUpdateCoordinator):
             return await self._async_update_data_locked()
 
     async def _async_update_data_locked(self) -> dict[str, Any]:
-        """Read, decode and store the poll result with the pump lock held."""
+        """Read, decode and store the poll result with the pump lock held.
+
+        Read all supported registers, calculate derived values, store the
+        snapshot and log changes to the last valid cooling flag. Return the
+        current decoded values for publication by Home Assistant. Raise an
+        update failure if the HTTP response or decoded register data is unusable.
+        """
         try:
             model = self._device_info.get("model")
             queries = get_register_ids(model)
@@ -468,6 +515,21 @@ class RemkoCoordinator(DataUpdateCoordinator):
                 cancel_on_shutdown=True,
             )
 
+        # REQ-COORD-015: Nur Wechsel zwischen gültigen Kühlfreigaben loggen.
+        # Fehlende oder ungültige Antworten dürfen den Vergleichswert nicht löschen.
+        cooling_flag = result.get(COOLING_ENABLED_KEY)
+        if cooling_flag is not None and isinstance(cooling_flag.phys_value, bool):
+            if (
+                self._last_cooling_enabled is not None
+                and self._last_cooling_enabled != cooling_flag.phys_value
+            ):
+                _LOGGER.info(
+                    "Cooling flag changed from %s to %s",
+                    self._last_cooling_enabled,
+                    cooling_flag.phys_value,
+                )
+            self._last_cooling_enabled = cooling_flag.phys_value
+
         return result
 
     async def async_write_to_pump(
@@ -477,44 +539,69 @@ class RemkoCoordinator(DataUpdateCoordinator):
         *,
         publish: bool = True,
     ) -> None:
-        """Write a model-specific register and publish its verified value.
+        """Write the resolved register and optionally publish its verified value.
 
-        Resolve the register ID for the detected model, using the default ID
-        when no override applies. Raise a localized error before issuing an HTTP
-        request if the model is unsupported or no register ID is available.
+        Resolve the writable definition using the model and coordinator data
+        after acquiring the pump lock. Encode phys_value as an enum option or
+        a scaled number. Write the resolved ID and read the same ID back while
+        holding the lock, so a concurrent poll cannot change the selected
+        register or interleave with the verification.
 
-        Hold the pump lock for the write, readback and publication so no poll
-        can interleave with them. Use the resolved ID for both requests and
-        publish only the verified value under the definition's read key.
+        For example, a room climate mode write uses register 1088 when cooling
+        is enabled and 1951 when it is disabled. Reject options that are not
+        valid for the resolved register before sending any request. Publish the
+        decoded value under the definition's read_key only if publish is True,
+        the last update succeeded and coordinator data is present.
+
+        Raise ServiceValidationError for an unsupported room climate option,
+        or HomeAssistantError for an unresolved register, unsuccessful
+        write, missing or invalid readback, or a mismatch with the written raw
+        value. A successful call returns None, even with publication disabled.
         """
-        model = self._device_info.get("model")
-        register_id = definition.get_register_id_for_model(model)
-        if register_id is None:
-            raise HomeAssistantError(
-                translation_domain=DOMAIN,
-                translation_key="register_unavailable",
-                translation_placeholders={"key": definition.key, "model": str(model)},
-            )
-
-        if definition.option:
-            raw_value = definition.option(phys_value).hex_value
-        else:
-            raw_value = encode(
-                int(round_number(phys_value) / definition.scale_type.scale),
-                definition.data_type,
-            )
-
-        values = {str(register_id): raw_value}
-
-        _LOGGER.debug(
-            "Writing %s (register %s): %s (raw: %s)",
-            definition.key,
-            register_id,
-            phys_value,
-            raw_value,
-        )
-
         async with self._lock:
+            # REQ-MODEL-011: Ein wartender Schreibzugriff muss das Kühlflag
+            # erst nach Abschluss des laufenden Polls auswerten.
+            model = self._device_info.get("model")
+            register_id = definition.resolve_register_id(model, self.data or {})
+            if register_id is None:
+                raise HomeAssistantError(
+                    translation_domain=DOMAIN,
+                    translation_key="register_unavailable",
+                    translation_placeholders={
+                        "key": definition.key,
+                        "model": str(model),
+                    },
+                )
+
+            # REQ-CTRL-029: Die Auswahl kann sich während des Wartens auf
+            # die Sperre geändert haben. Erst jetzt den Modus validieren.
+            if isinstance(
+                definition, RemkoSelectDef
+            ) and phys_value not in definition.options_for_register(register_id):
+                raise ServiceValidationError(
+                    translation_domain=DOMAIN,
+                    translation_key="unsupported_room_climate_mode",
+                    translation_placeholders={"hvac_mode": str(phys_value)},
+                )
+
+            if definition.option:
+                raw_value = definition.option(phys_value).hex_value
+            else:
+                raw_value = encode(
+                    int(round_number(phys_value) / definition.scale_type.scale),
+                    definition.data_type,
+                )
+
+            values = {str(register_id): raw_value}
+
+            _LOGGER.debug(
+                "Writing %s (register %s): %s (raw: %s)",
+                definition.key,
+                register_id,
+                phys_value,
+                raw_value,
+            )
+
             written = await self._async_write_raw_pump_data(register_id, values)
             if written is None:
                 raise HomeAssistantError(

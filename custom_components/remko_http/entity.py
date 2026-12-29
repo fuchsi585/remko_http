@@ -82,11 +82,22 @@ class RemkoBaseEntity[DefinitionT: RemkoBaseDef](CoordinatorEntity[RemkoCoordina
 
     @property
     def extra_state_attributes(self) -> dict[str, int | str | None]:
-        """Return Remko entity extra state attributes."""
+        """Return the active register ID and raw value as entity attributes.
+
+        Resolve the ID from the entity definition, detected model and current
+        coordinator data. This exposes the same state-dependent choice used
+        during polling, such as room climate mode register 1088 or 1951.
+        Read the raw value from the entity's read key if it exists.
+
+        The returned dictionary contains the stringified register ID, or the
+        string 'None' if unavailable, and a raw value that may be None.
+        """
         model = self.coordinator.device_info.get("model")
 
+        # REQ-MODEL-006: Das angezeigte Register muss aus denselben aktuellen
+        # Zuständen wie der dekodierte Entitätswert ermittelt werden.
         register_id = (
-            self._definition.get_register_id_for_model(model)
+            self._definition.resolve_register_id(model, self.coordinator.data or {})
             if isinstance(self._definition, RemkoRegisterDef)
             else None
         )

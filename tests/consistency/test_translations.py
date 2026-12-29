@@ -1,4 +1,4 @@
-"""Konsistenztests für Übersetzungen und Platzhalter."""
+"""Consistency tests for translations and placeholders."""
 
 import json
 from pathlib import Path
@@ -21,7 +21,7 @@ from custom_components.remko_http.definitions import (
 from custom_components.remko_http.messages import MESSAGE_SENSORS
 from custom_components.remko_http.remko_enums import HeatPumpSubStatus, HotWaterReqState
 
-INTEGRATION_DIR = Path(__file__).parents[1] / "custom_components" / "remko_http"
+INTEGRATION_DIR = Path(__file__).parents[2] / "custom_components" / "remko_http"
 LANGUAGES = ("cs", "de", "en", "fr", "it", "nl")
 
 
@@ -43,18 +43,20 @@ def _leaf_keys(value: Any, prefix: tuple[str, ...] = ()) -> set[tuple[str, ...]]
     }
 
 
+@pytest.mark.requirement("REQ-I18N-001", "REQ-I18N-002")
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_translation_keys_match_strings(language: str) -> None:
-    """Prüfe identische Übersetzungsschlüssel in sämtlichen Sprachen."""
+    """Check that translation keys are identical across all languages."""
     source = _load_json(INTEGRATION_DIR / "strings.json")
     translation = _load_json(INTEGRATION_DIR / "translations" / f"{language}.json")
 
     assert _leaf_keys(translation) == _leaf_keys(source)
 
 
+@pytest.mark.requirement("REQ-I18N-005")
 @pytest.mark.parametrize("language", ["strings", *LANGUAGES])
 def test_extra_state_attribute_translations(language: str) -> None:
-    """Prüfe die Attributnamen aller REMKO-Entitäten je Sprache."""
+    """Check attribute names for every REMKO entity in each language."""
     path = (
         INTEGRATION_DIR / "strings.json"
         if language == "strings"
@@ -88,6 +90,7 @@ def test_extra_state_attribute_translations(language: str) -> None:
                 )
 
 
+@pytest.mark.requirement("REQ-I18N-003")
 @pytest.mark.parametrize("language", LANGUAGES)
 @pytest.mark.parametrize(
     ("section", "key"),
@@ -104,7 +107,7 @@ def test_extra_state_attribute_translations(language: str) -> None:
 def test_config_flow_messages_are_translated(
     language: str, section: str, key: str
 ) -> None:
-    """Prüfe Meldungen zur Einrichtung und Neukonfiguration in allen Sprachen."""
+    """Check setup and reconfiguration messages in all languages."""
     source = _load_json(INTEGRATION_DIR / "strings.json")["config"]
     translation = _load_json(INTEGRATION_DIR / "translations" / f"{language}.json")[
         "config"
@@ -114,9 +117,10 @@ def test_config_flow_messages_are_translated(
     assert translation[section][key].strip()
 
 
+@pytest.mark.requirement("REQ-I18N-009")
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_invalid_diagnostic_ids_error_is_translated(language: str) -> None:
-    """Prüfe die Fehlermeldung zu ungültigen Diagnose-IDs in allen Sprachen."""
+    """Check the invalid diagnostic ID error message in every language."""
     source = _load_json(INTEGRATION_DIR / "strings.json")["options"]
     translation = _load_json(INTEGRATION_DIR / "translations" / f"{language}.json")[
         "options"
@@ -126,9 +130,10 @@ def test_invalid_diagnostic_ids_error_is_translated(language: str) -> None:
     assert translation["error"]["invalid_diagnostic_ids"].strip()
 
 
+@pytest.mark.requirement("REQ-I18N-004")
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_exception_messages_are_translated(language: str) -> None:
-    """Prüfe die Platzhalter aller übersetzten Ausnahmemeldungen."""
+    """Check placeholders in all translated exception messages."""
     expected_placeholders = {
         "cannot_connect": set(),
         "register_unavailable": {"key", "model"},
@@ -155,8 +160,9 @@ def test_exception_messages_are_translated(language: str) -> None:
             } == placeholders
 
 
+@pytest.mark.requirement("REQ-I18N-002")
 def test_entity_translation_keys_match_definitions() -> None:
-    """Vergleiche die Übersetzungsschlüssel mit den Entitätsdefinitionen."""
+    """Compare entity translation keys with the entity definitions."""
     entity_translations = _load_json(INTEGRATION_DIR / "strings.json")["entity"]
     expected_keys = {
         "button": {definition.key for definition in BUTTONS},
@@ -181,9 +187,10 @@ def test_entity_translation_keys_match_definitions() -> None:
     } == expected_keys
 
 
+@pytest.mark.requirement("REQ-I18N-007")
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_heat_pump_operating_state_translations_are_complete(language: str) -> None:
-    """Prüfe die Übersetzung aller Wärmepumpenbetriebszustände."""
+    """Check translations for every heat pump operating state."""
     expected_states = {member.value for member in HeatPumpSubStatus}
     expected_names = {"de": "WP: Betriebszustand", "en": "HP: Operating state"}
 
@@ -204,9 +211,10 @@ def test_heat_pump_operating_state_translations_are_complete(language: str) -> N
         assert translation["name"] == expected_names[language]
 
 
+@pytest.mark.requirement("REQ-I18N-010")
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_water_heater_state_translations_are_complete(language: str) -> None:
-    """Prüfe die Übersetzung aller Warmwasseranforderungen."""
+    """Check translations for every hot water request state."""
     translation = _load_json(INTEGRATION_DIR / "translations" / f"{language}.json")[
         "entity"
     ]["water_heater"]["hot_water"]
@@ -216,9 +224,10 @@ def test_water_heater_state_translations_are_complete(language: str) -> None:
     assert all(label.strip() for label in translation["state"].values())
 
 
+@pytest.mark.requirement("REQ-I18N-008", "REQ-I18N-011")
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_room_climate_translations_match_the_mode_selector(language: str) -> None:
-    """Prüfe übereinstimmende Raumklimabezeichnungen in beiden Entitäten."""
+    """Check that both room climate entities use the same mode labels."""
     entities = _load_json(INTEGRATION_DIR / "translations" / f"{language}.json")[
         "entity"
     ]
@@ -233,9 +242,10 @@ def test_room_climate_translations_match_the_mode_selector(language: str) -> Non
         assert climate["state_attributes"][attribute]["name"].strip()
 
 
+@pytest.mark.requirement("REQ-I18N-006")
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_message_translations_are_complete(language: str) -> None:
-    """Prüfe übereinstimmende Meldungen in den drei Entitäten."""
+    """Check that message translations match across the three entities."""
     translations = _load_json(INTEGRATION_DIR / "translations" / f"{language}.json")[
         "common"
     ]
