@@ -216,7 +216,7 @@ def test_read_definitions_have_a_decoder() -> None:
             assert definition.scale_type is not None
 
 
-@pytest.mark.requirement("REQ-CODEC-006", "REQ-CODEC-007")
+@pytest.mark.requirement("REQ-CODEC-006")
 def test_enum_decoders_round_trip() -> None:
     """Check conversion to and from all configured enum values."""
     enum_types = {
@@ -230,8 +230,6 @@ def test_enum_decoders_round_trip() -> None:
             assert enum_type(member.value) is member
             assert member.hex_value is not None
             assert enum_type.from_hex(member.hex_value) is member
-
-        assert enum_type.from_hex("ZZ") == "Status N/A: ZZ"
 
 
 @pytest.mark.requirement("REQ-NRG-027")

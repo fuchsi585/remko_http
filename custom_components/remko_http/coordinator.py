@@ -197,7 +197,13 @@ class RemkoCoordinator(DataUpdateCoordinator):
         for name, register_id in DEVICE_INFO_KEYS.items():
             raw_value = response.get(register_id)
             if name == "model":
-                self._device_info[name] = ModelType.from_hex(raw_value or "FF")
+                # REQ-MODEL-017: Bei fehlender Kennung Unknown Model verwenden.
+                model = ModelType.from_hex(raw_value or "FF")
+                # REQ-MODEL-001: Unbekannte Modellcodes bleiben in den
+                # Geräteinformationen für die Diagnose nachvollziehbar.
+                self._device_info[name] = (
+                    model if model is not None else f"Status N/A: {raw_value}"
+                )
                 continue
             if raw_value:
                 self._device_info[name] = raw_value
