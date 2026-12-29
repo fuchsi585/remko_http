@@ -27,7 +27,13 @@ except ImportError:
     UpdateFailedUnreachable = UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from .api import RemkoResponseError, async_read_device_info, async_read_registers
+from .api import (
+    RemkoResponseError,
+    RemkoWriteError,
+    async_read_device_info,
+    async_read_registers,
+    async_write_and_read_register,
+)
 from .const import (
     CONF_HOST,
     CONF_SCAN_INTERVAL,
@@ -35,9 +41,6 @@ from .const import (
     DEFAULT_SCAN_INTERVAL,
     DEVICE_INFO_KEYS,
     DOMAIN,
-    HTTP_SMT_ID,
-    HTTP_TIMEOUT,
-    SLEEP_TIME_AFTER_SET_REQ,
     STORAGE_KEYS,
     STORAGE_VERSION,
 )
@@ -260,37 +263,6 @@ class RemkoCoordinator(DataUpdateCoordinator):
             self._firmware = firmware
 
         return result
-
-    async def _async_write_raw_pump_data(
-        self, remko_id: int, values: dict
-    ) -> dict[str, str] | None:
-        """Write one register with the pump lock already held."""
-        if not self._session:
-            return None
-
-        payload = {"SMT_ID": HTTP_SMT_ID, "query_list": [remko_id], "values": values}
-        try:
-            response = await self._session.post(
-                self._url, json=payload, timeout=HTTP_TIMEOUT
-            )
-            response.raise_for_status()
-        except (HTTPError, InvalidURL):
-            return None
-
-        try:
-            data = response.json()
-        except ValueError:
-            return None
-
-        if not isinstance(data, dict):
-            return None
-
-        response_values = data.pop("values", {})
-        if not isinstance(response_values, dict):
-            return None
-
-        data.update(response_values)
-        return data
 
     def _decode_device_values(
         self, raw_data: dict[int, str], model: ModelType | str | None
@@ -592,8 +564,6 @@ class RemkoCoordinator(DataUpdateCoordinator):
                     definition.data_type,
                 )
 
-            values = {str(register_id): raw_value}
-
             _LOGGER.debug(
                 "Writing %s (register %s): %s (raw: %s)",
                 definition.key,
@@ -602,8 +572,11 @@ class RemkoCoordinator(DataUpdateCoordinator):
                 raw_value,
             )
 
-            written = await self._async_write_raw_pump_data(register_id, values)
-            if written is None:
+            try:
+                response_data = await async_write_and_read_register(
+                    self._session, self._url, register_id, raw_value
+                )
+            except RemkoWriteError as err:
                 raise HomeAssistantError(
                     translation_domain=DOMAIN,
                     translation_key="write_failed",
@@ -611,17 +584,13 @@ class RemkoCoordinator(DataUpdateCoordinator):
                         "register_id": str(register_id),
                         "key": definition.key,
                     },
-                )
-            await asyncio.sleep(SLEEP_TIME_AFTER_SET_REQ)
-
-            try:
-                response = await self._async_read_raw_pump_data([register_id])
+                ) from err
             except (HTTPError, InvalidURL, RemkoResponseError) as err:
                 raise HomeAssistantError(
                     translation_domain=DOMAIN, translation_key="cannot_connect"
                 ) from err
-            response_data = (response or {}).get(register_id)
-            if not isinstance(response_data, str) or not response_data:
+
+            if response_data is None:
                 raise HomeAssistantError(
                     translation_domain=DOMAIN,
                     translation_key="readback_missing",

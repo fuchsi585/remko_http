@@ -78,18 +78,15 @@ REMKO HTTP ist im gemeinsamen Standardkatalog von HACS und dem Home Assistant Ma
 3. Die lokale IP-Adresse der Wärmepumpe und das Abfrageintervall eingeben.
 
 Für neue Einträge beträgt das Abfrageintervall standardmäßig **20 Sekunden**.
-Es lässt sich auf 10 bis 60 Sekunden einstellen. Bestehende Einträge behalten
-beim Update ihr aktives Intervall. Du kannst es später in den Optionen
-ändern. Beim Speichern eines neuen Intervalls wird die Integration neu
-geladen. Die IP-Adresse änderst du über **Neu konfigurieren** im Menü des
-Integrationseintrags. Wenn du die bisherige IP-Adresse bestätigst, schließt
-sich der Dialog sofort. Einrichtung und IP-Wechsel sind ohne Seriennummer
-möglich, wenn die Wärmepumpe verwertbare Gerätedaten liefert. Bei einer
-unbrauchbaren Antwort auf die kombinierte Abfrage wird das Modell separat
-abgefragt. Ein Verbindungsfehler beendet die Abfrage nach dem ersten Versuch.
-Bei einem erfolgreichen IP-Wechsel weist der Dialog auf eine fehlende Seriennummer hin.
-Eine bereits gespeicherte Seriennummer bleibt erhalten. Meldet die neue Adresse
-eine andere Seriennummer, wird der IP-Wechsel abgelehnt.
+Es lässt sich in den Integrationsoptionen auf 10 bis 60 Sekunden einstellen.
+Bestehende Einträge behalten beim Update ihr Intervall. Beim Ändern des
+Intervalls wird die Integration neu geladen.
+
+Die IP-Adresse änderst du über **Neu konfigurieren** im Menü des
+Integrationseintrags. Einrichtung und IP-Wechsel sind ohne Seriennummer
+möglich, wenn verwertbare Gerätedaten vorliegen. Fehlt die Seriennummer, bleibt
+eine bereits gespeicherte erhalten. Meldet die neue Adresse eine davon
+abweichende Seriennummer, wird der IP-Wechsel abgelehnt.
 
 ## Dashboard
 
@@ -206,50 +203,29 @@ Nicht jeder Wert wird von jedem Modell und jeder Firmware unterstützt.
 - Für `mixed_return_temp` wird bei der **WKF 70 (F)** und **HTS 130 ID** `5581` verwendet, sonst `5476`.
 - Die Sensoren mit den IDs `5611`, `5612`, `5613`, `5614`, `5619`, `5621` und
   `5627` sind in der Integration aktuell nur für die **HTS 130** verfügbar.
-- Modellabhängige Entitäten werden nur für unterstützte Modelle angelegt und
-  abgefragt. Abfragen und Schreibzugriffe verwenden die modellspezifische
-  Register-ID oder die Standard-ID. Schreibzugriffe werden abgelehnt, wenn
-  für das Modell kein Register verfügbar ist.
+- Modellabhängige Entitäten sind nur für unterstützte Modelle verfügbar.
 - Der Wassertank-Sollwertsensor, der direkte Gerätezähler und die zusätzlichen
   Diagnosewerte für Netzspannung, Leistungsaufnahme (5579), temporäre
   Tagesenergie, mittlere Energiewerte und Zählerparameter sind standardmäßig
   deaktiviert und können bei Bedarf aktiviert werden.
 - Stromaufnahme, Netzspannung, Leistungsaufnahme (5579), die temporären und
   mittleren Energiewerte, der direkte Gerätezähler und die Zählerparameter sind
-  als Diagnosewerte markiert. Die temporären und mittleren Energiewerte
-  haben vier Nachkommastellen.
+  als Diagnosewerte markiert.
 
 ### Betriebs-, Warn- und Fehlermeldungen
 
-Die drei Diagnosesensoren zeigen die Anzahl der aktiven Meldungen als
-übersetzten Text, zum Beispiel `Keine Meldung`, `1 Warnung` oder `2 Fehler`.
-Die Definitionen basieren auf den SMT-Versionen 4.24 und 4.25 und umfassen
-20 Betriebs-, 97 Warn- und 162 Fehlermeldungsregister. Für Firmware 4.23
-liegt keine vollständige Meldungsübersicht zur Überprüfung vor.
-
-Die Register `5956`, `5957` und `5958` melden, ob in der jeweiligen Kategorie
-Meldungen aktiv sind. Bei einem aktiven Status (`01`) fragt die Integration
-die Detailregister der Kategorie ab und zählt die bestätigten aktiven Meldungen.
-Bei `00` beträgt die Anzahl null. Nicht gelieferte Einzelregister werden
-übersprungen, sodass die Anzahl von den lesbaren Registern abhängt. Bei einer
-fehlgeschlagenen Detailabfrage, ungültigen Detaildaten oder einem unbekannten
-Sammelstatus zeigt der Meldungssensor `Unbekannt`. Gleiches gilt, wenn der
-Sammelstatus `01` meldet, sich aber keine aktive Meldung bestätigen lässt.
+Die drei Diagnosesensoren zeigen die Anzahl der bestätigten aktiven Meldungen
+als übersetzten Text. Bei nicht auswertbaren Meldungsdaten erscheint `Unbekannt`.
 
 Das Entitätsattribut `active_messages` enthält die IDs der bestätigten aktiven
-Meldungen. Eine leere Liste steht für keine bestätigte aktive Meldung.
-Liegen keine auswertbaren Meldungsdaten vor, hat das Attribut den Wert `null`.
+Meldungen. Eine leere Liste steht für keine bestätigte aktive Meldung, `null`
+für fehlende auswertbare Meldungsdaten.
 
-Bei aktiviertem Home-Assistant-Aktivitätsprotokoll (Logbook) erscheinen neu
-aktivierte und bestätigte beendete Meldungen mit übersetztem Text unter
-**Was ist passiert** in den Aktivitätsdetails des Sensors.
-Ändert sich die Zusammensetzung der aktiven Meldungen bei gleichbleibender
-Anzahl, erzeugt die Integration einen zusätzlichen Aktivitätseintrag mit der
-aktuellen Anzahl. Mehrere gleichzeitig erkannte Änderungen werden in einem
-Kontexttext zusammengefasst, den das Frontend bei Bedarf kürzt.
-Meldungsänderungen können auch in der globalen Aktivitätsansicht erscheinen.
-Die erste gültige Meldungsabfrage dient als Ausgangszustand für spätere
-Änderungen.
+Bei aktiviertem Home-Assistant-Aktivitätsprotokoll (Logbook) erscheinen neue
+und bestätigt beendete Meldungen mit übersetztem Text unter **Was ist passiert**
+in den Aktivitätsdetails des Sensors, auch bei gleichbleibender Meldungsanzahl.
+
+Für Firmware 4.23 liegt keine vollständige Meldungsübersicht zur Überprüfung vor.
 
 ### Steuerung
 
@@ -265,29 +241,18 @@ Die erste gültige Meldungsabfrage dient als Ausgangszustand für spätere
 Die separaten Einstellentitäten `set_cold_hotter`, `set_room_climate_mode`
 und `set_water_temp_req` sind standardmäßig deaktiviert.
 
-Für den Raumklima-Modus wählt die Integration bei aktivierter Kühlung
-Register `1088` und bei deaktivierter Kühlung Register `1951` anhand des
-Kühlflags `5763`.
+Kühlen steht nur zur Verfügung, wenn es an der Wärmepumpe aktiviert ist. Lässt
+sich der Kühlstatus nicht ermitteln, bleibt der Raumklima-Modus unbekannt und
+Modusänderungen sind gesperrt. Geänderte Einstellungen werden nach erfolgreicher
+Kontrolle in Home Assistant angezeigt.
 
-Die Climate-Entität und der separate Modus-Selektor aktualisieren die
-verfügbaren Modi mit jeder Abfrage. Kühlen steht nur zur Verfügung, wenn das
-aktive Register diesen Modus unterstützt. Ein fehlendes oder ungültiges
-Kühlflag lässt den Modus unbekannt und verhindert Modus-Schreibzugriffe.
-Änderungen zwischen gültigen Kühlflag-Werten werden protokolliert. Die
-Registerauswahl entspricht den Regelsätzen 18, 19 und 23. Der aktive Regelsatz
-weiterer Geräte oder Firmware-Versionen muss noch bestätigt werden.
-
-Schreibzugriffe und die anschließende Kontrollabfrage werden gegenüber
-regulären Abfragen und anderen Gerätezugriffen serialisiert. Der bestätigte
-Wert wird nach erfolgreicher Kontrolle in Home Assistant übernommen.
-
-Der Button zum einmaligen Aufheizen ist nur bei gültigen Daten und
-Warmwasseranforderung **Standby** verfügbar. Die Temperaturfreigabe verwendet
-eine Hysterese von 0,5 °C: Bei Erreichen der Solltemperatur wird gesperrt,
-erneut freigegeben wird erst 0,5 °C darunter. Beim Start genügt eine Temperatur
-unterhalb des Sollwerts. Eine aktive Warmwasseranforderung setzt die Freigabe
-ebenfalls zurück. `Unbekannt` ist bei einem noch nicht gedrückten Button normal;
-`Nicht verfügbar` kennzeichnet eine Sperre oder fehlende Daten.
+Der Button zum einmaligen Aufheizen setzt gültige Daten und die
+Warmwasseranforderung **Standby** voraus. Bei Erreichen der Solltemperatur oder
+einer aktiven Warmwasseranforderung wird der Button gesperrt. Er wird bei Standby
+mindestens 0,5 °C unterhalb der Solltemperatur wieder freigegeben. Beim Start
+genügt eine Temperatur unterhalb des Sollwerts. `Unbekannt` ist bei einem noch
+nicht gedrückten Button normal. `Nicht verfügbar` kennzeichnet eine Sperre oder
+fehlende Daten.
 
 ### Berechnung der elektrischen Energie
 
@@ -304,30 +269,22 @@ zusätzliche Energie [kWh]
 Bei fehlenden Leistungswerten bleibt der Zähler erhalten. Datenlücken über dem
 Vierfachen des Abfrageintervalls werden im laufenden Betrieb nicht nachgetragen.
 
-Die Zählerstände werden beim ersten gültigen Abruf, danach alle drei
-Abfrageintervalle und beim regulären Beenden gespeichert. Beim Standardintervall
-sind das alle 60 Sekunden. Nach einem Neustart wird eine plausible Differenz des
-Gerätezählers seit der Speicherung einmalig ergänzt, wenn der gespeicherte und
-der aktuelle Gerätezähler vorliegen. Fehlt einer der beiden Zähler, bleibt der
-gespeicherte berechnete Energiewert erhalten. Wegen der 1-kWh-Auflösung und bei
-fehlendem Gerätezähler kann nach einem unerwarteten Neustart ungespeicherter
-Verbrauch fehlen. Der direkte Gerätezähler ist separat als **Elektr. Energie
-(Gerät)** verfügbar.
+Die Zählerstände werden regelmäßig und beim regulären Beenden gespeichert.
+Nach einem Neustart wird der gespeicherte Wert wiederhergestellt und nach
+Möglichkeit um eine plausible Differenz des Gerätezählers seit der Speicherung
+ergänzt. Wegen der 1-kWh-Auflösung oder bei fehlendem Gerätezähler kann nach
+einem unerwarteten Neustart ungespeicherter Verbrauch fehlen. Der direkte
+Gerätezähler ist separat als **Elektr. Energie (Gerät)** verfügbar.
 
 ## Diagnose
 
-Der Diagnosedownload des Integrationseintrags enthält unter `last_snapshot`
-die zuletzt erfolgreich abgefragten und dekodierten Werte mit Zeitstempel.
-Für die Meldungssensoren enthält er die Meldungsanzahl und den Rohwert des
-Sammelstatus. Die IDs der bestätigten aktiven Meldungen sind im Entitätsattribut
-`active_messages` verfügbar. `last_update_success` zeigt, ob die letzte
-Coordinator-Abfrage erfolgreich war.
+Der Diagnosedownload des Integrationseintrags enthält die zuletzt erfolgreich
+abgefragten Werte mit Zeitstempel und den Status der letzten Aktualisierung.
+Host-Adresse und Seriennummer werden anonymisiert.
 
-In den Optionen der Integration lassen sich zusätzliche REMKO-Register als
-kommagetrennte **Diagnose-IDs** eintragen. Diese werden erst beim Download
-abgefragt und unter `return_diagnostic_ids` als Rohwerte ausgegeben.
-Ein leerer Eintrag in den Optionen entfernt die zusätzlichen Diagnose-IDs.
-Host-Adresse und Seriennummer werden im Diagnosedownload anonymisiert.
+In den Integrationsoptionen lassen sich zusätzliche REMKO-Register als
+kommagetrennte **Diagnose-IDs** eintragen. Ihre Rohwerte erscheinen im
+Diagnosedownload unter `return_diagnostic_ids`. Ein leeres Feld entfernt die IDs.
 
 ## Fehlerbehebung
 
@@ -339,16 +296,13 @@ sind auf Englisch.
   der lokalen Weboberfläche sowie Firewall- und VLAN-Regeln prüfen.
 - **Fehlende oder nicht verfügbare Werte:** Modell und Firmware mit den
   unterstützten Geräten abgleichen und die Home-Assistant-Protokolle prüfen.
-  Einzelne Parameter können modellabhängig sein. Antwortet das Gerät erfolgreich,
-  fehlt aber ein Registerwert, bleiben Sensoren und Einstellentitäten verfügbar
-  und zeigen bei fehlendem Zustand `Unbekannt`. Der Warmwasserbutton setzt
-  weiterhin gültige Daten für seine Freigabe voraus. Scheitert die gesamte
-  Datenabfrage, werden die Entitäten als nicht verfügbar angezeigt.
-- **Unbekannter Status:** Ungültige Codes von Auswahlwerten, einschließlich
-  negativer Werte für indexbasierte Statuswerte, werden als
-  `Status N/A: <value>` dekodiert.
+  Fehlende Sensorwerte werden als `Unbekannt` angezeigt. Bei einer
+  fehlgeschlagenen Datenabfrage sind die Entitäten nicht verfügbar.
+- **Unbekannter Status:** Ungültige oder unbekannte Statuscodes eines Sensors
+  werden als `Unbekannt` angezeigt. Ein unbekanntes Gerätemodell kann als
+  `Status N/A: <value>` erscheinen.
 - **Warmwasserbutton nicht verfügbar:** Warmwasseranforderung, Ist- und
-  Solltemperatur sowie die oben beschriebene Hysterese prüfen.
+  Solltemperatur sowie die oben beschriebenen Freigabebedingungen prüfen.
 
 Bei einem [Issue](https://github.com/fuchsi585/remko_http/issues) Modell,
 Firmware-Version und relevante Protokollmeldungen angeben.
@@ -357,6 +311,9 @@ Firmware-Version und relevante Protokollmeldungen angeben.
 
 [Diskussionen](https://github.com/fuchsi585/remko_http/discussions) und
 [Pull Requests](https://github.com/fuchsi585/remko_http/pulls) sind willkommen.
+
+Technische Details und Testabdeckung sind im
+[Anforderungskatalog](docs/requirements.md) dokumentiert.
 
 ## Danksagung
 

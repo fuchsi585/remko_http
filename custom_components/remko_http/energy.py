@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 import logging
 
 from .const import MAX_DIFF_TIME_ENERGY_FACTOR
-from .definitions import ENERGY_SENSORS
+from .definitions import CALCULATED_ENERGY_SENSORS
 from .remko_enums import CoordinatorSnapshot, DeviceValue
 
 _LOGGER = logging.getLogger(__name__)
@@ -22,7 +22,7 @@ def calculate_energy(
 
     result = {key: replace(value) for key, value in data.items()}
     max_diff_time = timedelta(seconds=polling_interval * MAX_DIFF_TIME_ENERGY_FACTOR)
-    for definition in ENERGY_SENSORS:
+    for definition in CALCULATED_ENERGY_SENSORS:
         if not definition.integrated_power:
             continue
 

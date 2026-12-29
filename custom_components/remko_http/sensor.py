@@ -11,7 +11,7 @@ from homeassistant.helpers.translation import async_get_translations
 
 from .const import DOMAIN
 from .coordinator import RemkoCoordinator
-from .definitions import ENERGY_SENSORS, ENERGY_SENSORS_DEVICE_RAW, SENSORS
+from .definitions import CALCULATED_ENERGY_SENSORS, ENERGY_SENSORS, SENSORS
 from .entity import RemkoBaseEntity
 from .messages import EVENT_MESSAGES_CHANGED, MESSAGE_SENSORS
 from .models import RemkoMessageSensorDef, RemkoSensorDef
@@ -35,7 +35,7 @@ async def async_setup_entry(
 
     entities: list[SensorEntity] = [
         RemkoSensor(coordinator, definition, entry)
-        for definition in (*SENSORS, *ENERGY_SENSORS, *ENERGY_SENSORS_DEVICE_RAW)
+        for definition in (*SENSORS, *CALCULATED_ENERGY_SENSORS, *ENERGY_SENSORS)
         if definition.supports_model(coordinator.device_info.get("model"))
     ]
 

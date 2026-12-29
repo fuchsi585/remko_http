@@ -13,8 +13,11 @@ behavior. Integration code lives in `custom_components/remko_http/`.
 ## Requirements-first development
 
 - Start functional changes and bug fixes by identifying the affected software
-  requirements in `docs/requirements.md`. Create missing requirements or update
-  existing ones to describe the intended behavior before implementing it.
+  requirements in `docs/requirements.md`. Prefer existing, general requirements.
+  Update them before implementation when the intended behavior changes. Add a
+  requirement only for a distinct obligation not already covered. For
+  refactoring without behavior changes, retain the requirement text and IDs
+  and adjust test assignments and coverage assessments as needed.
 - Keep requirements independently verifiable. Split unrelated obligations,
   specify shared rules once, and reference them by their stable IDs. Document
   replaced IDs in the change history without counting them again.
@@ -24,9 +27,9 @@ behavior. Integration code lives in `custom_components/remko_http/`.
 - Keep the catalog, test assignments, and coverage assessments consistent. A
   passing test does not establish full verification if the requirement is only
   partially covered. Record remaining test gaps explicitly.
-- After implementation, run the full test suite and review its Requirements
-  Coverage, Requirements Verification, and code coverage reports. Include
-  these results and any failing tests in the implementation summary.
+- After changes to code or tests, run the full test suite and review its
+  Requirements Coverage, Requirements Verification, and code coverage reports.
+  Include these results and any failing tests in the implementation summary.
 
 ## Registers and model support
 
@@ -39,30 +42,39 @@ behavior. Integration code lives in `custom_components/remko_http/`.
   and the codecs in `utils.py`. Use `register_id` for the protocol ID and `key`
   for the entity. Definitions sharing a register ID must use consistent decoding.
 - Use `supported_models` to limit entity setup and `register_id_by_model` when
-  the same sensor uses different IDs. Polling, decoding, and entity attributes
-  must resolve the same ID.
+  the same sensor uses different IDs. Use `register_id_by_state` when register
+  selection depends on device state. Poll all readable register candidates
+  for the supported model. Decoding, entity attributes, and writes must
+  resolve the same active ID for the current model and state.
+- Group directly read energy sensors in `ENERGY_SENSORS` and calculated energy
+  sensors in `CALCULATED_ENERGY_SENSORS`. Poll the readable register definitions
+  and calculate derived energy values in `energy.py`.
 
 ## Device access and diagnostics
 
 - Contact a physical heat pump or send writes only when asked. Use mocked HTTP
   responses and redacted diagnostic downloads for development. State in the PR
   when a write change was tested only with mocks.
-- Send entity writes through `RemkoCoordinator.async_write_to_pump`. Keep the
-  write and its readback under the same lock, and publish the value after
-  verifying the readback.
+- Keep HTTP communication and response validation in `api.py`. The coordinator
+  is responsible for device locking, register resolution, value encoding and
+  decoding, verification, and publication. Send entity writes through
+  `RemkoCoordinator.async_write_to_pump` and hold the device lock from register
+  resolution through readback verification and any publication.
 - Keep diagnostic register reads on demand and preserve redaction of the host
   and device identifiers, including the serial number in register `5700`.
-- For energy changes, check `tests/component/test_coordinator.py` and the electrical
-  energy section of the README. Preserve the accumulated value through missing
-  readings and verify recovery from the saved snapshot and device counter after
-  a restart.
+- For changes to calculated electrical energy or its storage, check
+  `tests/component/test_coordinator.py` and the electrical energy section of the
+  README. Preserve the accumulated value through missing readings and verify
+  recovery from the saved snapshot and device counter after a restart.
 
 ## Entities and documentation
 
 - Update `strings.json` and all files in `translations/` together. Keep the
-  climate mode labels in sync with the corresponding select. Update both
-  READMEs when entities or behavior change, and check `docs/remko_dashboard.yaml`
-  when a change affects the example dashboard.
+  climate mode labels in sync with the corresponding select. Update the entity
+  tables in both READMEs when entities are added or removed. Update other README
+  content when changes materially affect the documented setup or user-facing
+  behavior. Check `docs/remko_dashboard.yaml` when a change affects the example
+  dashboard.
 
 ## Code conventions
 
@@ -85,21 +97,25 @@ behavior. Integration code lives in `custom_components/remko_http/`.
 
 ## Checks and tests
 
-- Run `python -m pip install -r requirements_test.txt` in the project virtual
-  environment to set up the checks. Run `python -m pytest` and
+- For changes to code or tests, run `python -m pip install -r requirements_test.txt`
+  in the project virtual environment, then `python -m pytest` and
   `prek run --all-files` from the repository root. Prek runs Ruff linting and
   formatting using the repository configuration. A regular `pytest` run also
   prints the coverage summaries and writes the Markdown reports to
   `.pytest_cache/requirements-coverage.md` and `.pytest_cache/code-coverage.md`.
+  For documentation-only changes, check the content, local links, and formatting.
 - Tests use `pytest-homeassistant` with the matching Home Assistant version.
   Pure unit tests call register selection, codecs, energy calculation, and
-  other pure functions directly. Test levels are organized in `tests/unit/`,
+  other pure functions directly. Test HTTP API functions with mocked clients
+  in unit tests. Test levels are organized in `tests/unit/`,
   `tests/component/`, `tests/integration/`, and `tests/consistency/`. For Home
   Assistant API changes, follow
   `.github/workflows/compatibility.yml` and run
   `python -m scripts.check_home_assistant_imports` with Home Assistant installed.
   The matrix covers Home Assistant 2024.12.0 with Python 3.12 and latest stable
   with Python 3.14. The regular test workflow uses Python 3.14.
+- When changing the requirements reporting code, also run
+  `python -m pytest scripts/tests --no-cov` to check the reporting itself.
 - Keep the consistency checks for register decoding, entity keys, and
   translations. Fix the underlying mismatch when one fails.
 - Use concrete types for parameters in new or modified tests where possible.

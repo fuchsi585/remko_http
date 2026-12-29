@@ -7,8 +7,8 @@ import pytest
 
 from custom_components.remko_http.definitions import (
     BUTTONS,
+    CALCULATED_ENERGY_SENSORS,
     ENERGY_SENSORS,
-    ENERGY_SENSORS_DEVICE_RAW,
     INTERNAL_REGISTERS,
     NUMBERS,
     SELECTORS,
@@ -25,8 +25,8 @@ ALL_DEFINITIONS = (
     *SELECTORS,
     *SENSORS,
     *NUMBERS,
+    *CALCULATED_ENERGY_SENSORS,
     *ENERGY_SENSORS,
-    *ENERGY_SENSORS_DEVICE_RAW,
     *MESSAGE_SENSORS,
 )
 
@@ -36,7 +36,7 @@ REGISTER_DEFINITIONS = (*ALL_DEFINITIONS, *INTERNAL_REGISTERS)
 READ_DEFINITIONS = (
     *BUTTONS,
     *SENSORS,
-    *ENERGY_SENSORS_DEVICE_RAW,
+    *ENERGY_SENSORS,
     *MESSAGE_SENSORS,
     *INTERNAL_REGISTERS,
 )
@@ -239,11 +239,9 @@ def test_energy_sensor_dependencies_are_consistent(
 ) -> None:
     """Check the calculated energy sources and register mappings for each model."""
     sensors_by_key = {definition.key: definition for definition in SENSORS}
-    raw_by_key = {
-        definition.key: definition for definition in ENERGY_SENSORS_DEVICE_RAW
-    }
+    raw_by_key = {definition.key: definition for definition in ENERGY_SENSORS}
 
-    for definition in ENERGY_SENSORS:
+    for definition in CALCULATED_ENERGY_SENSORS:
         assert definition.integrated_power in sensors_by_key
         assert definition.source_key in raw_by_key
         register_id = definition.get_register_id_for_model(model)
