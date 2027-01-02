@@ -1,0 +1,215 @@
+# Home Assistant package for the REMKO Live dashboard.
+# Adjust the source entity IDs to your installation before enabling it.
+# Die fortlaufenden Quellzähler behalten ihren Stand bei Verbindungsfehlern.
+# Utility Meter soll nach einer Datenlücke mit dem letzten gültigen Wert rechnen.
+utility_meter:
+  remko_dashboard_strom_tag:
+    unique_id: remko_dashboard_strom_tag
+    source: sensor.haus_warmepumpe_elektr_energie
+    periodically_resetting: false
+    cycle: daily
+  remko_dashboard_heizung_tag:
+    unique_id: remko_dashboard_heizung_tag
+    source: sensor.haus_warmepumpe_hydraulik_energie_heizen
+    periodically_resetting: false
+    cycle: daily
+  remko_dashboard_warmwasser_tag:
+    unique_id: remko_dashboard_warmwasser_tag
+    source: sensor.haus_warmepumpe_ww_energie
+    periodically_resetting: false
+    cycle: daily
+  remko_dashboard_strom_woche:
+    unique_id: remko_dashboard_strom_woche
+    source: sensor.haus_warmepumpe_elektr_energie
+    periodically_resetting: false
+    cycle: weekly
+  remko_dashboard_heizung_woche:
+    unique_id: remko_dashboard_heizung_woche
+    source: sensor.haus_warmepumpe_hydraulik_energie_heizen
+    periodically_resetting: false
+    cycle: weekly
+  remko_dashboard_warmwasser_woche:
+    unique_id: remko_dashboard_warmwasser_woche
+    source: sensor.haus_warmepumpe_ww_energie
+    periodically_resetting: false
+    cycle: weekly
+  remko_dashboard_strom_monat:
+    unique_id: remko_dashboard_strom_monat
+    source: sensor.haus_warmepumpe_elektr_energie
+    periodically_resetting: false
+    cycle: monthly
+  remko_dashboard_heizung_monat:
+    unique_id: remko_dashboard_heizung_monat
+    source: sensor.haus_warmepumpe_hydraulik_energie_heizen
+    periodically_resetting: false
+    cycle: monthly
+  remko_dashboard_warmwasser_monat:
+    unique_id: remko_dashboard_warmwasser_monat
+    source: sensor.haus_warmepumpe_ww_energie
+    periodically_resetting: false
+    cycle: monthly
+  remko_dashboard_strom_jahr:
+    unique_id: remko_dashboard_strom_jahr
+    source: sensor.haus_warmepumpe_elektr_energie
+    periodically_resetting: false
+    cycle: yearly
+  remko_dashboard_heizung_jahr:
+    unique_id: remko_dashboard_heizung_jahr
+    source: sensor.haus_warmepumpe_hydraulik_energie_heizen
+    periodically_resetting: false
+    cycle: yearly
+  remko_dashboard_warmwasser_jahr:
+    unique_id: remko_dashboard_warmwasser_jahr
+    source: sensor.haus_warmepumpe_ww_energie
+    periodically_resetting: false
+    cycle: yearly
+  remko_dashboard_strom_seit_installation:
+    unique_id: remko_dashboard_strom_seit_installation
+    source: sensor.haus_warmepumpe_elektr_energie
+    periodically_resetting: false
+  remko_dashboard_heizung_seit_installation:
+    unique_id: remko_dashboard_heizung_seit_installation
+    source: sensor.haus_warmepumpe_hydraulik_energie_heizen
+    periodically_resetting: false
+  remko_dashboard_warmwasser_seit_installation:
+    unique_id: remko_dashboard_warmwasser_seit_installation
+    source: sensor.haus_warmepumpe_ww_energie
+    periodically_resetting: false
+
+template:
+  - sensor:
+      - name: REMKO Dashboard COP
+        unique_id: remko_dashboard_cop
+        default_entity_id: sensor.remko_dashboard_cop
+        state_class: measurement
+        icon: mdi:chart-line
+        availability: >-
+          {{ is_state('sensor.haus_warmepumpe_wp_kompressorstatus', 'on')
+             and is_state('sensor.haus_warmepumpe_wp_abtaustatus', 'off')
+             and is_state('sensor.haus_warmepumpe_wp_fehlerstatus', 'off')
+             and states('sensor.haus_warmepumpe_wp_sub_status') not in ['defrosting', 'alarm']
+             and states('sensor.haus_warmepumpe_aktuelle_betriebsart') in ['heating', 'dhw_buffer']
+             and is_number(states('sensor.haus_warmepumpe_leistung'))
+             and is_number(states('sensor.haus_warmepumpe_thermische_leistung'))
+             and states('sensor.haus_warmepumpe_leistung') | float(0) > 0
+             and states('sensor.haus_warmepumpe_thermische_leistung') | float(0) > 0
+             and state_attr('sensor.haus_warmepumpe_leistung', 'unit_of_measurement') == 'W'
+             and state_attr('sensor.haus_warmepumpe_thermische_leistung', 'unit_of_measurement') == 'W' }}
+        state: >-
+          {% set electrical = states('sensor.haus_warmepumpe_leistung') | float(0) %}
+          {% set thermal = states('sensor.haus_warmepumpe_thermische_leistung') | float(0) %}
+          {{ (thermal / electrical) | round(2) if electrical > 0 and thermal > 0 else none }}
+      - name: REMKO Dashboard Temperaturspreizung
+        unique_id: remko_dashboard_temperaturspreizung
+        default_entity_id: sensor.remko_dashboard_temperaturspreizung
+        unit_of_measurement: K
+        state_class: measurement
+        icon: mdi:thermometer-lines
+        availability: >-
+          {{ is_number(states('sensor.haus_warmepumpe_vorlauftemperatur'))
+             and is_number(states('sensor.haus_warmepumpe_rucklauftemperatur'))
+             and state_attr('sensor.haus_warmepumpe_vorlauftemperatur', 'unit_of_measurement') == '°C'
+             and state_attr('sensor.haus_warmepumpe_rucklauftemperatur', 'unit_of_measurement') == '°C' }}
+        state: >-
+          {{ (states('sensor.haus_warmepumpe_vorlauftemperatur') | float(0)
+             - states('sensor.haus_warmepumpe_rucklauftemperatur') | float(0)) | round(1) }}
+      - name: REMKO Dashboard AZ Tag
+        unique_id: remko_dashboard_az_tag
+        default_entity_id: sensor.remko_dashboard_az_tag
+        state_class: measurement
+        icon: mdi:chart-box-outline
+        availability: >-
+          {% set meters = ['sensor.remko_dashboard_strom_tag', 'sensor.remko_dashboard_heizung_tag', 'sensor.remko_dashboard_warmwasser_tag'] %}
+          {% set sources = ['sensor.haus_warmepumpe_elektr_energie', 'sensor.haus_warmepumpe_hydraulik_energie_heizen', 'sensor.haus_warmepumpe_ww_energie'] %}
+          {% set ns = namespace(valid=true) %}
+          {% for entity in meters + sources %}
+            {% if not is_number(states(entity)) or state_attr(entity, 'unit_of_measurement') != 'kWh' or states(entity) | float(0) < 0 %}
+              {% set ns.valid = false %}
+            {% endif %}
+          {% endfor %}
+          {{ ns.valid and states('sensor.remko_dashboard_strom_tag') | float(0) > 0 }}
+        state: >-
+          {% set electrical = states('sensor.remko_dashboard_strom_tag') | float(0) %}
+          {% set heating = states('sensor.remko_dashboard_heizung_tag') | float(0) %}
+          {% set hot_water = states('sensor.remko_dashboard_warmwasser_tag') | float(0) %}
+          {{ ((heating + hot_water) / electrical) | round(2) if electrical > 0 else none }}
+      - name: REMKO Dashboard AZ Woche
+        unique_id: remko_dashboard_az_woche
+        default_entity_id: sensor.remko_dashboard_az_woche
+        state_class: measurement
+        icon: mdi:chart-box-outline
+        availability: >-
+          {% set meters = ['sensor.remko_dashboard_strom_woche', 'sensor.remko_dashboard_heizung_woche', 'sensor.remko_dashboard_warmwasser_woche'] %}
+          {% set sources = ['sensor.haus_warmepumpe_elektr_energie', 'sensor.haus_warmepumpe_hydraulik_energie_heizen', 'sensor.haus_warmepumpe_ww_energie'] %}
+          {% set ns = namespace(valid=true) %}
+          {% for entity in meters + sources %}
+            {% if not is_number(states(entity)) or state_attr(entity, 'unit_of_measurement') != 'kWh' or states(entity) | float(0) < 0 %}
+              {% set ns.valid = false %}
+            {% endif %}
+          {% endfor %}
+          {{ ns.valid and states('sensor.remko_dashboard_strom_woche') | float(0) > 0 }}
+        state: >-
+          {% set electrical = states('sensor.remko_dashboard_strom_woche') | float(0) %}
+          {% set heating = states('sensor.remko_dashboard_heizung_woche') | float(0) %}
+          {% set hot_water = states('sensor.remko_dashboard_warmwasser_woche') | float(0) %}
+          {{ ((heating + hot_water) / electrical) | round(2) if electrical > 0 else none }}
+      - name: REMKO Dashboard AZ Monat
+        unique_id: remko_dashboard_az_monat
+        default_entity_id: sensor.remko_dashboard_az_monat
+        state_class: measurement
+        icon: mdi:chart-box-outline
+        availability: >-
+          {% set meters = ['sensor.remko_dashboard_strom_monat', 'sensor.remko_dashboard_heizung_monat', 'sensor.remko_dashboard_warmwasser_monat'] %}
+          {% set sources = ['sensor.haus_warmepumpe_elektr_energie', 'sensor.haus_warmepumpe_hydraulik_energie_heizen', 'sensor.haus_warmepumpe_ww_energie'] %}
+          {% set ns = namespace(valid=true) %}
+          {% for entity in meters + sources %}
+            {% if not is_number(states(entity)) or state_attr(entity, 'unit_of_measurement') != 'kWh' or states(entity) | float(0) < 0 %}
+              {% set ns.valid = false %}
+            {% endif %}
+          {% endfor %}
+          {{ ns.valid and states('sensor.remko_dashboard_strom_monat') | float(0) > 0 }}
+        state: >-
+          {% set electrical = states('sensor.remko_dashboard_strom_monat') | float(0) %}
+          {% set heating = states('sensor.remko_dashboard_heizung_monat') | float(0) %}
+          {% set hot_water = states('sensor.remko_dashboard_warmwasser_monat') | float(0) %}
+          {{ ((heating + hot_water) / electrical) | round(2) if electrical > 0 else none }}
+      - name: REMKO Dashboard AZ Jahr
+        unique_id: remko_dashboard_az_jahr
+        default_entity_id: sensor.remko_dashboard_az_jahr
+        state_class: measurement
+        icon: mdi:chart-box-outline
+        availability: >-
+          {% set meters = ['sensor.remko_dashboard_strom_jahr', 'sensor.remko_dashboard_heizung_jahr', 'sensor.remko_dashboard_warmwasser_jahr'] %}
+          {% set sources = ['sensor.haus_warmepumpe_elektr_energie', 'sensor.haus_warmepumpe_hydraulik_energie_heizen', 'sensor.haus_warmepumpe_ww_energie'] %}
+          {% set ns = namespace(valid=true) %}
+          {% for entity in meters + sources %}
+            {% if not is_number(states(entity)) or state_attr(entity, 'unit_of_measurement') != 'kWh' or states(entity) | float(0) < 0 %}
+              {% set ns.valid = false %}
+            {% endif %}
+          {% endfor %}
+          {{ ns.valid and states('sensor.remko_dashboard_strom_jahr') | float(0) > 0 }}
+        state: >-
+          {% set electrical = states('sensor.remko_dashboard_strom_jahr') | float(0) %}
+          {% set heating = states('sensor.remko_dashboard_heizung_jahr') | float(0) %}
+          {% set hot_water = states('sensor.remko_dashboard_warmwasser_jahr') | float(0) %}
+          {{ ((heating + hot_water) / electrical) | round(2) if electrical > 0 else none }}
+      - name: REMKO Dashboard AZ Seit installation
+        unique_id: remko_dashboard_az_seit_installation
+        default_entity_id: sensor.remko_dashboard_az_seit_installation
+        state_class: measurement
+        icon: mdi:chart-box-outline
+        availability: >-
+          {% set meters = ['sensor.remko_dashboard_strom_seit_installation', 'sensor.remko_dashboard_heizung_seit_installation', 'sensor.remko_dashboard_warmwasser_seit_installation'] %}
+          {% set sources = ['sensor.haus_warmepumpe_elektr_energie', 'sensor.haus_warmepumpe_hydraulik_energie_heizen', 'sensor.haus_warmepumpe_ww_energie'] %}
+          {% set ns = namespace(valid=true) %}
+          {% for entity in meters + sources %}
+            {% if not is_number(states(entity)) or state_attr(entity, 'unit_of_measurement') != 'kWh' or states(entity) | float(0) < 0 %}
+              {% set ns.valid = false %}
+            {% endif %}
+          {% endfor %}
+          {{ ns.valid and states('sensor.remko_dashboard_strom_seit_installation') | float(0) > 0 }}
+        state: >-
+          {% set electrical = states('sensor.remko_dashboard_strom_seit_installation') | float(0) %}
+          {% set heating = states('sensor.remko_dashboard_heizung_seit_installation') | float(0) %}
+          {% set hot_water = states('sensor.remko_dashboard_warmwasser_seit_installation') | float(0) %}
+          {{ ((heating + hot_water) / electrical) | round(2) if electrical > 0 else none }}

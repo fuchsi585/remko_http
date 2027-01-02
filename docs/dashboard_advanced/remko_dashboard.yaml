@@ -1,0 +1,422 @@
+title: REMKO Live
+button_card_templates:
+  remko_message:
+    show_state: true
+    show_icon: true
+    show_name: true
+    layout: icon_name_state
+    tap_action:
+      action: more-info
+    styles:
+      card:
+        - padding: 14px
+        - text-align: left
+        - border-left: |
+            [[[
+              const active = entity?.attributes?.active_messages;
+              const valid = entity && !["unknown", "unavailable"].includes(entity.state);
+              const color = valid && Array.isArray(active)
+                ? (active.length ? variables.severity : "#40916c")
+                : "#8895a4";
+              return "4px solid " + color;
+            ]]]
+      icon:
+        - width: 26px
+        - color: |
+            [[[
+              const active = entity?.attributes?.active_messages;
+              const valid = entity && !["unknown", "unavailable"].includes(entity.state);
+              return valid && Array.isArray(active)
+                ? (active.length ? variables.severity : "#40916c")
+                : "#8895a4";
+            ]]]
+      name:
+        - font-size: 13px
+        - justify-self: start
+      state:
+        - font-size: 13px
+        - white-space: normal
+        - justify-self: start
+views:
+  - title: Anlage
+    path: anlage
+    icon: mdi:heat-pump
+    type: sections
+    max_columns: 3
+    sections:
+      - type: grid
+        column_span: 2
+        cards:
+          - type: custom:remko-system-card
+            grid_options:
+              columns: full
+            entities:
+              operating: sensor.haus_warmepumpe_aktuelle_betriebsart
+              operationDetail: sensor.haus_warmepumpe_wp_sub_status
+              fault: sensor.haus_warmepumpe_wp_fehlerstatus
+              defrost: sensor.haus_warmepumpe_wp_abtaustatus
+              fan: sensor.haus_warmepumpe_lufterstatus_aussen
+              compressor: sensor.haus_warmepumpe_wp_kompressorstatus
+              frequency: sensor.haus_warmepumpe_wp_verdichterfrequenz
+              valve: sensor.haus_warmepumpe_wp_4_wege_ventil
+              pump: sensor.haus_warmepumpe_hydraulik_pumpendrehz_rel
+              flow: sensor.haus_warmepumpe_hydraulik_ist_volumenstrom
+              flowTemp: sensor.haus_warmepumpe_vorlauftemperatur
+              returnTemp: sensor.haus_warmepumpe_rucklauftemperatur
+              room: sensor.haus_warmepumpe_raum_isttemperatur
+              water: sensor.haus_warmepumpe_wassertank_isttemperatur
+              outdoor: sensor.haus_warmepumpe_aussentemperatur
+              power: sensor.haus_warmepumpe_leistung
+              thermal: sensor.haus_warmepumpe_thermische_leistung
+              cop: sensor.remko_dashboard_cop
+              delta: sensor.remko_dashboard_temperaturspreizung
+      - type: grid
+        cards:
+          - type: heading
+            heading: Meldungen
+            icon: mdi:message-alert-outline
+          - type: custom:button-card
+            template: remko_message
+            entity: sensor.haus_warmepumpe_betriebsmeldungen
+            name: Betrieb
+            icon: mdi:information-outline
+            variables:
+              severity: '#268bd2'
+            grid_options:
+              columns: full
+          - type: custom:button-card
+            template: remko_message
+            entity: sensor.haus_warmepumpe_warnmeldungen
+            name: Warnungen
+            icon: mdi:alert-outline
+            variables:
+              severity: '#e5a000'
+            grid_options:
+              columns: full
+          - type: custom:button-card
+            template: remko_message
+            entity: sensor.haus_warmepumpe_fehlermeldungen
+            name: Fehler
+            icon: mdi:alert-circle-outline
+            variables:
+              severity: '#d64550'
+            grid_options:
+              columns: full
+          - type: heading
+            heading: Steuerung
+            icon: mdi:tune-variant
+          - type: custom:mushroom-climate-card
+            entity: climate.haus_warmepumpe_raumklima
+            name: Raumklima
+            show_temperature_control: true
+            tap_action:
+              action: more-info
+            hvac_modes:
+              - auto
+              - heat
+              - cool
+              - 'off'
+            grid_options:
+              columns: full
+          - type: tile
+            entity: water_heater.haus_warmepumpe_warmwasser
+            name: Warmwasser
+            state_content:
+              - current_temperature
+              - temperature
+            features:
+              - type: target-temperature
+            grid_options:
+              columns: full
+          - type: button
+            entity: button.haus_warmepumpe_1_x_ww_aufheizen
+            name: Warmwasser einmalig aufheizen
+            icon: mdi:water-boiler
+            icon_height: 24px
+            tap_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.haus_warmepumpe_1_x_ww_aufheizen
+            hold_action:
+              action: more-info
+            grid_options:
+              columns: full
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Temperaturen
+            icon: mdi:thermometer
+          - type: custom:mushroom-entity-card
+            entity: sensor.haus_warmepumpe_aussentemperatur
+            name: Außen
+            icon_color: blue
+          - type: custom:mushroom-entity-card
+            entity: sensor.haus_warmepumpe_wassertank_isttemperatur
+            name: Warmwasser
+            icon_color: orange
+          - type: custom:mushroom-entity-card
+            entity: sensor.haus_warmepumpe_vorlauftemperatur
+            name: Vorlauf
+            icon_color: deep-orange
+          - type: custom:mushroom-entity-card
+            entity: sensor.haus_warmepumpe_rucklauftemperatur
+            name: Rücklauf
+            icon_color: blue
+          - type: custom:apexcharts-card
+            grid_options:
+              columns: full
+            graph_span: 24h
+            header:
+              show: true
+              title: Temperaturverlauf · 24 Stunden
+              show_states: true
+              colorize_states: true
+            all_series_config:
+              stroke_width: 2
+              fill_raw: 'null'
+              show:
+                in_header: raw
+              group_by:
+                duration: 5min
+                func: time_avg
+                fill: last
+            apex_config:
+              chart:
+                height: 265
+              legend:
+                show: true
+            series:
+              - entity: sensor.haus_warmepumpe_aussentemperatur
+                name: Außen
+                color: '#78909c'
+              - entity: sensor.haus_warmepumpe_vorlauftemperatur
+                name: Vorlauf
+                color: '#e87934'
+              - entity: sensor.haus_warmepumpe_rucklauftemperatur
+                name: Rücklauf
+                color: '#268bd2'
+              - entity: sensor.haus_warmepumpe_wassertank_isttemperatur
+                name: Warmwasser
+                color: '#a65bbd'
+              - entity: sensor.haus_warmepumpe_raum_isttemperatur
+                name: Raum
+                color: '#40916c'
+      - type: grid
+        cards:
+          - type: heading
+            heading: Leistung
+            icon: mdi:chart-line
+          - type: custom:apexcharts-card
+            grid_options:
+              columns: full
+            graph_span: 12h
+            header:
+              show: true
+              title: Elektrisch / thermisch
+              show_states: true
+              colorize_states: true
+            all_series_config:
+              stroke_width: 2
+              fill_raw: 'null'
+              show:
+                in_header: raw
+              group_by:
+                duration: 5min
+                func: time_avg
+                fill: last
+            apex_config:
+              chart:
+                height: 230
+            series:
+              - entity: sensor.haus_warmepumpe_leistung
+                name: Elektrisch
+                color: '#e5a000'
+                type: area
+                opacity: 0.18
+              - entity: sensor.haus_warmepumpe_thermische_leistung
+                name: Thermisch
+                color: '#40916c'
+                type: area
+                opacity: 0.15
+          - type: custom:apexcharts-card
+            grid_options:
+              columns: full
+            graph_span: 12h
+            header:
+              show: true
+              title: COP · 12 Stunden
+              show_states: true
+            series:
+              - entity: sensor.remko_dashboard_cop
+                name: COP
+                color: '#40916c'
+                stroke_width: 2
+                fill_raw: 'null'
+                show:
+                  in_header: raw
+                group_by:
+                  duration: 5min
+                  func: time_avg
+                  fill: last
+          - type: entities
+            title: Weitere Anlagenwerte
+            show_header_toggle: false
+            entities:
+              - entity: sensor.haus_warmepumpe_hydraulik_anforderung
+                name: Anforderung
+              - entity: sensor.haus_warmepumpe_heizwasser_solltemperatur
+                name: Heizwasser Soll
+              - entity: sensor.haus_warmepumpe_heizwasser_isttemperatur
+                name: Heizwasser Ist
+              - entity: sensor.haus_warmepumpe_kompressorstarts
+                name: Kompressorstarts
+              - entity: sensor.haus_warmepumpe_laufzeit
+                name: Laufzeit
+            grid_options:
+              columns: full
+  - title: Energie & Effizienz
+    path: energie
+    icon: mdi:lightning-bolt
+    type: sections
+    max_columns: 3
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: Arbeitszahlen
+            icon: mdi:chart-box-outline
+          - type: custom:mushroom-entity-card
+            entity: sensor.remko_dashboard_cop
+            name: Momentaner COP
+            icon_color: green
+          - type: custom:mushroom-entity-card
+            entity: sensor.remko_dashboard_az_tag
+            name: Heute
+            icon_color: teal
+          - type: custom:mushroom-entity-card
+            entity: sensor.remko_dashboard_az_woche
+            name: Woche
+            icon_color: teal
+          - type: custom:mushroom-entity-card
+            entity: sensor.remko_dashboard_az_monat
+            name: Monat
+            icon_color: teal
+          - type: custom:mushroom-entity-card
+            entity: sensor.remko_dashboard_az_jahr
+            name: Jahr
+            icon_color: teal
+          - type: custom:mushroom-entity-card
+            entity: sensor.remko_dashboard_az_seit_installation
+            name: Seit Einrichtung
+            icon_color: teal
+          - type: markdown
+            content: >
+              **Arbeitszahl** = (Heizenergie + Warmwasserenergie) /
+              Stromverbrauch.
+
+
+              Alle Zähler beginnen mit der Einrichtung des Pakets. Der erste
+
+              Kalendertag, die erste Woche, der erste Monat und das erste Jahr
+
+              können daher unvollständig sein.
+            grid_options:
+              columns: full
+      - type: grid
+        cards:
+          - type: heading
+            heading: Energie heute
+            icon: mdi:calendar-today
+          - type: custom:mushroom-entity-card
+            entity: sensor.remko_dashboard_strom_tag
+            name: Elektrisch
+            icon_color: amber
+          - type: custom:mushroom-entity-card
+            entity: sensor.remko_dashboard_heizung_tag
+            name: Heizen
+            icon_color: deep-orange
+          - type: custom:mushroom-entity-card
+            entity: sensor.remko_dashboard_warmwasser_tag
+            name: Warmwasser
+            icon_color: blue
+          - type: entities
+            title: Energie Monat
+            show_header_toggle: false
+            entities:
+              - entity: sensor.remko_dashboard_strom_monat
+                name: Elektrisch
+              - entity: sensor.remko_dashboard_heizung_monat
+                name: Heizen
+              - entity: sensor.remko_dashboard_warmwasser_monat
+                name: Warmwasser
+            grid_options:
+              columns: full
+          - type: entities
+            title: Energie Jahr
+            show_header_toggle: false
+            entities:
+              - entity: sensor.remko_dashboard_strom_jahr
+                name: Elektrisch
+              - entity: sensor.remko_dashboard_heizung_jahr
+                name: Heizen
+              - entity: sensor.remko_dashboard_warmwasser_jahr
+                name: Warmwasser
+            grid_options:
+              columns: full
+      - type: grid
+        cards:
+          - type: heading
+            heading: Verlauf
+            icon: mdi:chart-bar
+          - type: custom:apexcharts-card
+            grid_options:
+              columns: full
+            graph_span: 7d
+            span:
+              end: day
+            header:
+              show: true
+              title: Energie pro Tag
+            all_series_config:
+              type: column
+              # Die Tageszuwächse aller drei Zähler gleich berechnen. Auch
+              # ältere Warmwassersensoren mit state_class measurement funktionieren.
+              fill_raw: 'null'
+              group_by:
+                duration: 1d
+                func: increase
+                start_with_last: true
+                fill: 'null'
+                align: start
+            series:
+              - entity: sensor.haus_warmepumpe_elektr_energie
+                name: Strom
+                color: '#e5a000'
+              - entity: sensor.haus_warmepumpe_hydraulik_energie_heizen
+                name: Heizen
+                color: '#e87934'
+              - entity: sensor.haus_warmepumpe_ww_energie
+                name: Warmwasser
+                color: '#268bd2'
+          - type: custom:apexcharts-card
+            grid_options:
+              columns: full
+            graph_span: 7d
+            header:
+              show: true
+              title: Arbeitszahl im Tagesverlauf
+              show_states: true
+            series:
+              - entity: sensor.remko_dashboard_az_tag
+                name: TAZ
+                color: '#40916c'
+                stroke_width: 2
+                fill_raw: 'null'
+                show:
+                  in_header: raw
+                group_by:
+                  duration: 1h
+                  func: last
+                  fill: last

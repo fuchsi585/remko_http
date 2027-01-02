@@ -100,161 +100,15 @@ Den Inhalt der Vorlage in den Raw-Konfigurationseditor eines Dashboards kopieren
 und die Entitäts-IDs an die eigene Installation anpassen.
 Eine Anleitung steht in der [Dashboard-Dokumentation](docs/dashboard.md).
 
+Das [REMKO Live-Dashboard](docs/dashboard_advanced/README.md) bietet mit
+zusätzlichen Karten eine animierte Anlagenübersicht und Effizienzkennzahlen.
+
 ## Entitäten
 
-Die Tabellen nennen die Anzeigenamen und internen Keys der Integration.
-Die REMKO-ID bezeichnet den Parameter der HTTP-/CGI-Schnittstelle.
-Nicht jeder Wert wird von jedem Modell und jeder Firmware unterstützt.
+Die [englische Entitätsübersicht](docs/entities.md) beschreibt Sensoren,
+Meldungen, Steuerung und modellabhängige Verfügbarkeit.
 
-### Sensoren
-
-| Anzeigename | Interner Key | REMKO-ID | Einheit / Werteart |
-|---|---|---:|---|
-| Aktuelle Betriebsart | `operating_status` | `5001` | Auswahlwert |
-| Außentemperatur | `out_temp` | `5032` | °C |
-| Betriebsmeldungen | `operation_messages` | `5956` | Text (Anzahl aktiver Meldungen) |
-| Elektr. Energie | `energy_electrical` | `5105` | kWh |
-| Elektr. Energie (Gerät) | `energy_electrical_raw` | `5105` | kWh |
-| Elektr. Energie (Jahr) | `energy_electrical_year` | `5296` | kWh |
-| Elektr. Energie (Monat) | `energy_electrical_month` | `5295` | kWh |
-| Elektr. Energie (Stunde) | `energy_electrical_hour` | `5388` | kWh |
-| Elektr. Energie (Stunde, temporär) | `energy_electrical_hour_temporary` | `5389` | kWh |
-| Elektr. Energie (Tag) | `energy_electrical_day` | `5293` | kWh |
-| Elektr. Energie (Tag, temporär) | `energy_electrical_day_temporary` | `5332` | kWh |
-| Elektr. Energie (Woche) | `energy_electrical_week` | `5294` | kWh |
-| Fehlermeldungen | `error_messages` | `5958` | Text (Anzahl aktiver Fehler) |
-| Gemischte Außentemperatur | `mixed_temp` | `5055` | °C |
-| Heizwasser Isttemperatur | `heating_actual_temp` | `5190` | °C |
-| Heizwasser Solltemperatur | `heating_req_temp` | `5085` | °C |
-| HK ungemischt: Betriebsmodus | `heating_circuit_unmixed_operating_mode` | `5069` | Auswahlwert |
-| HK ungemischt: Ist-Temperatur | `heating_circuit_unmixed_actual_temperature` | `5034` | °C |
-| HK ungemischt: Soll-Temperatur | `heating_circuit_unmixed_target_temperature` | `5033` | °C |
-| HK ungemischt: Sollwertanpassung | `heating_circuit_unmixed_setpoint_adjustment` | `5717` | °C |
-| HK ungemischt: Status | `heating_circuit_unmixed_status` | `5710` | Auswahlwert |
-| HK ungemischt: Taupunkt | `heating_circuit_unmixed_dew_point` | `5070` | °C |
-| Hydraulik: Anforderung | `hydraulics_demand` | `5040` | Auswahlwert |
-| Hydraulik: Energie Heizen | `hydraulics_heating_energy` | `5374` | kWh |
-| Hydraulik: Energie Kühlen | `hydraulics_cooling_energy` | `5010` | kWh |
-| Hydraulik: Ist-Volumenstrom | `hydraulics_actual_flow_rate` | `5582` | l/min |
-| Hydraulik: Ist-Volumenstrom (gemischt) | `hydraulics_actual_flow_rate_mixed` | `5740` | l/min |
-| Hydraulik: Leistung therm. | `hydraulics_thermal_power` | `5232` | W |
-| Hydraulik: Position des Bypassventils | `bypass_position` | `5155` | % |
-| Hydraulik: Pumpendrehz. rel. | `hydraulics_pump_speed` | `5575` | % |
-| Hydraulik: Rücklauftemperatur (gemischt) | `mixed_return_temp` | `5476` / `5581` | °C |
-| Hydraulik: Soll-Volumenstrom | `hydraulics_target_flow_rate` | `5073` | l/min |
-| Hydraulik: Umschaltventil Kühlen | `hydraulics_cooling_diverter_valve` | `5166` | An/Aus |
-| Hydraulik: Vorlauftemperatur (gemischt) | `mixed_flow_temp` | `5741` | °C |
-| Kompressorstarts | `compressor_starts` | `5822` | – |
-| Kälter / Wärmer | `cold_hotter_state` | `1946` | K |
-| Laufzeit | `runtime_hours` | `5824` | h |
-| Leistung | `power` | `5320` | W |
-| Leistungsaufnahme (5579) | `power_input` | `5579` | W |
-| Lüfterstatus (außen) | `fan_state` | `5135` | An/Aus |
-| Mittlere elektr. Energie (Stunde) | `energy_electrical_hour_average` | `5685` | kWh |
-| Mittlere elektr. Energie (Tag) | `energy_electrical_day_average` | `5686` | kWh |
-| Pumpendrehzahl (Heizkreis) | `pump_speed` | `5576` | % |
-| Raum Isttemperatur | `room_temp_act` | `5050` | °C |
-| Raum Solltemperatur | `room_temp_req` | `5075` | °C |
-| Raumfeuchtigkeit | `room_humidity` | `5066` | % |
-| Raumklima-Modus | `room_climate_mode` | `1088` / `1951` | Auswahlwert |
-| Thermische Leistung | `power_thermal` | `5321` | W |
-| Warmwasseranforderung | `hot_water_req_state` | `5064` | Auswahlwert |
-| Wassertank Isttemperatur | `water_temp` | `5039` | °C |
-| Wassertank Solltemperatur | `water_temp_req` | `1082` | °C |
-| Warnmeldungen | `warning_messages` | `5957` | Text (Anzahl aktiver Warnungen) |
-| WP: 4-Wege Ventil | `heat_pump_four_way_valve` | `5136` | An/Aus |
-| WP: Abtaustatus | `heat_pump_defrost_status` | `5626` | An/Aus |
-| WP: Betriebszustand | `heat_pump_sub_status` | `5473` | Auswahlwert |
-| WP: Fehlerstatus | `heat_pump_error_status` | `5002` | An/Aus |
-| WP: Freigabesignal | `heat_pump_enable_signal` | `5004` | An/Aus |
-| WP: Heißgastemperatur | `heat_pump_hot_gas_temperature` | `5146` | °C |
-| WP: Kompressorstatus | `heat_pump_compressor_status` | `5625` | An/Aus |
-| WP: Kältemitteltemperatur | `heat_pump_refrigerant_temperature` | `5139` | °C |
-| WP: Laufzeit (Minuten) | `heat_pump_runtime_minutes` | `5823` | min |
-| WP: Lufttemperatur Außengerät | `heat_pump_outdoor_unit_air_temp` | `5145` | °C |
-| WP: Modus | `heat_pump_mode` | `5006` | Auswahlwert |
-| WP: Registertemperatur | `heat_pump_register_temperature` | `5200` | °C |
-| WP: Sauggastemperatur | `heat_pump_suction_gas_temp` | `5612` | °C |
-| WP: Sollwert Überhitzung | `heat_pump_superheat_target` | `5621` | K |
-| WP: Sperrsignal | `heat_pump_lock_signal` | `5174` | Auswahlwert |
-| WP: Status | `heat_pump_status` | `5049` | Auswahlwert |
-| WP: Stromaufnahme | `heat_pump_current` | `5138` | A |
-| WP: Überhitzung | `heat_pump_superheat` | `5619` | K |
-| WP: Verbleibende Sperrzeit | `heat_pump_lockout_time` | `5572` | min |
-| WP: Verdampfungsdruck | `heat_pump_evaporation_pressure` | `5613` | bar |
-| WP: Verdampfungstemperatur | `heat_pump_evaporation_temp` | `5627` | °C |
-| WP: Verdichterfrequenz | `heat_pump_compressor_frequency` | `5205` | Hz |
-| WP: Verdichtersperre | `heat_pump_compressor_lock` | `5005` | An/Aus |
-| WP: Verflüssigungsdruck | `heat_pump_condensation_pressure` | `5614` | bar |
-| WP: Verflüssigungstemperatur | `heat_pump_condensation_temp` | `5611` | °C |
-| WP: Öffnungsgrad Expansionsventil | `heat_pump_expansion_valve_opening` | `5615` | % |
-| WW: Anforderung Zirkulation | `hot_water_circulation_demand` | `5133` | Auswahlwert |
-| WW: Energie | `hot_water_energy` | `5376` | kWh |
-| WW: Hygienefunktion | `hot_water_hygiene_function` | `5803` | Auswahlwert |
-| WW: Speicher Soll-Temp. | `hot_water_target_temperature` | `5038` | °C |
-| WW: Umschaltventil | `hot_water_diverter_valve` | `5162` | An/Aus |
-| WW: Zirk. Soll-Temp. | `hot_water_circulation_target_temperature` | `5041` | °C |
-| WW: Zirkulationspumpe | `circulation_pump_state` | `5151` | An/Aus |
-| WW: Zirkulationstemperatur | `circulation_temp` | `5027` | °C |
-| Zählerkonstante Wärmepumpe (Code) | `heat_pump_meter_constant_code` | `1848` | – |
-| Zählimpulse Wärmepumpe | `heat_pump_meter_pulse_count` | `5108` | – |
-| Zusatz-Wärmeerzeuger: Netzspannung | `auxiliary_heat_generator_mains_voltage` | `5796` | V |
-
-- Für `mixed_return_temp` wird bei der **WKF 70 (F)** und **HTS 130 ID** `5581` verwendet, sonst `5476`.
-- Die Sensoren mit den IDs `5611`, `5612`, `5613`, `5614`, `5619`, `5621` und
-  `5627` sind in der Integration aktuell nur für die **HTS 130** verfügbar.
-- Modellabhängige Entitäten sind nur für unterstützte Modelle verfügbar.
-- Der Wassertank-Sollwertsensor, der direkte Gerätezähler und die zusätzlichen
-  Diagnosewerte für Netzspannung, Leistungsaufnahme (5579), temporäre
-  Tagesenergie, mittlere Energiewerte und Zählerparameter sind standardmäßig
-  deaktiviert und können bei Bedarf aktiviert werden.
-- Stromaufnahme, Netzspannung, Leistungsaufnahme (5579), die temporären und
-  mittleren Energiewerte, der direkte Gerätezähler und die Zählerparameter sind
-  als Diagnosewerte markiert.
-
-### Betriebs-, Warn- und Fehlermeldungen
-
-Die drei Diagnosesensoren zeigen die Anzahl der bestätigten aktiven Meldungen
-als übersetzten Text. Bei nicht auswertbaren Meldungsdaten erscheint `Unbekannt`.
-
-Das Entitätsattribut `active_messages` enthält die IDs der bestätigten aktiven
-Meldungen. Eine leere Liste steht für keine bestätigte aktive Meldung, `null`
-für fehlende auswertbare Meldungsdaten.
-
-Bei aktiviertem Home-Assistant-Aktivitätsprotokoll (Logbook) erscheinen neue
-und bestätigt beendete Meldungen mit übersetztem Text unter **Was ist passiert**
-in den Aktivitätsdetails des Sensors, auch bei gleichbleibender Meldungsanzahl.
-
-Für Firmware 4.23 liegt keine vollständige Meldungsübersicht zur Überprüfung vor.
-
-### Steuerung
-
-| Anzeigename | Interner Key | REMKO-ID | Funktion |
-|---|---|---:|---|
-| Raumklima | `room_temp` | `1946`, `1088` / `1951` | `climate`-Entität zum Anzeigen der Isttemperatur und Einstellen der Solltemperatur (10 bis 30 °C) und des Betriebsmodus |
-| Warmwasser | `hot_water` | `1082` | `water_heater`-Entität zum Anzeigen der Wassertemperatur und Einstellen der Solltemperatur (35 bis 80 °C) |
-| 1 x WW aufheizen | `action_heat_warm_water` | `5693` | Einmaliges Aufheizen starten |
-| Kälter / Wärmer | `set_cold_hotter` | `1946` | Temperaturanpassung von −10 bis +10 K in Schritten von 0,5 K |
-| Raumklima-Modus | `set_room_climate_mode` | `1088` / `1951` | Auto, Heizen, Standby oder Kühlen |
-| Wassertank Solltemperatur | `set_water_temp_req` | `1082` | Sollwert von 35 bis 80 °C in Schritten von 0,5 K |
-
-Die separaten Einstellentitäten `set_cold_hotter`, `set_room_climate_mode`
-und `set_water_temp_req` sind standardmäßig deaktiviert.
-
-Kühlen steht nur zur Verfügung, wenn es an der Wärmepumpe aktiviert ist. Lässt
-sich der Kühlstatus nicht ermitteln, bleibt der Raumklima-Modus unbekannt und
-Modusänderungen sind gesperrt. Geänderte Einstellungen werden nach erfolgreicher
-Kontrolle in Home Assistant angezeigt.
-
-Der Button zum einmaligen Aufheizen setzt gültige Daten und die
-Warmwasseranforderung **Standby** voraus. Bei Erreichen der Solltemperatur oder
-einer aktiven Warmwasseranforderung wird der Button gesperrt. Er wird bei Standby
-mindestens 0,5 °C unterhalb der Solltemperatur wieder freigegeben. Beim Start
-genügt eine Temperatur unterhalb des Sollwerts. `Unbekannt` ist bei einem noch
-nicht gedrückten Button normal. `Nicht verfügbar` kennzeichnet eine Sperre oder
-fehlende Daten.
-
-### Berechnung der elektrischen Energie
+## Berechnung der elektrischen Energie
 
 **Elektr. Energie** (`energy_electrical`) wird aus der elektrischen Leistung
 (`5320`) berechnet. Der Gerätezähler `5105` dient als Start- und Referenzwert.
@@ -302,7 +156,7 @@ sind auf Englisch.
   werden als `Unbekannt` angezeigt. Ein unbekanntes Gerätemodell kann als
   `Status N/A: <value>` erscheinen.
 - **Warmwasserbutton nicht verfügbar:** Warmwasseranforderung, Ist- und
-  Solltemperatur sowie die oben beschriebenen Freigabebedingungen prüfen.
+  Solltemperatur sowie die [Freigabebedingungen](docs/entities.md#controls) prüfen.
 
 Bei einem [Issue](https://github.com/fuchsi585/remko_http/issues) Modell,
 Firmware-Version und relevante Protokollmeldungen angeben.
