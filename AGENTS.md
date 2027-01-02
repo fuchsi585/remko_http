@@ -12,8 +12,9 @@ behavior. Integration code lives in `custom_components/remko_http/`.
 
 ## Requirements-first development
 
-- Start functional changes and bug fixes by identifying the affected software
-  requirements in `docs/requirements.md`. Prefer existing, general requirements.
+- Start functional changes and bug fixes in the integration by identifying the
+  affected software requirements in `docs/requirements.md`. Prefer existing,
+  general requirements.
   Update them before implementation when the intended behavior changes. Add a
   requirement only for a distinct obligation not already covered. For
   refactoring without behavior changes, retain the requirement text and IDs
@@ -27,9 +28,10 @@ behavior. Integration code lives in `custom_components/remko_http/`.
 - Keep the catalog, test assignments, and coverage assessments consistent. A
   passing test does not establish full verification if the requirement is only
   partially covered. Record remaining test gaps explicitly.
-- After changes to code or tests, run the full test suite and review its
-  Requirements Coverage, Requirements Verification, and code coverage reports.
-  Include these results and any failing tests in the implementation summary.
+- After changes to code or tests outside the example dashboards, run the full
+  test suite and review its Requirements Coverage, Requirements Verification,
+  and code coverage reports. Include these results and any failing tests in the
+  implementation summary.
 
 ## Registers and model support
 
@@ -70,11 +72,12 @@ behavior. Integration code lives in `custom_components/remko_http/`.
 ## Entities and documentation
 
 - Update `strings.json` and all files in `translations/` together. Keep the
-  climate mode labels in sync with the corresponding select. Update the entity
-  tables in both READMEs when entities are added or removed. Update other README
-  content when changes materially affect the documented setup or user-facing
-  behavior. Check `docs/remko_dashboard.yaml` when a change affects the example
-  dashboard.
+  climate mode labels in sync with the corresponding select. Update the English
+  entity reference in `docs/entities.md` when entities are added, removed, or
+  their documented behavior changes. Update README content when changes
+  materially affect the documented setup or user-facing behavior. Check
+  `docs/remko_dashboard.yaml` and `docs/dashboard_advanced/` when a change
+  affects the example dashboards.
 
 ## Code conventions
 
@@ -97,13 +100,19 @@ behavior. Integration code lives in `custom_components/remko_http/`.
 
 ## Checks and tests
 
-- For changes to code or tests, run `python -m pip install -r requirements_test.txt`
-  in the project virtual environment, then `python -m pytest` and
+- For changes to code or tests outside the example dashboards, run
+  `python -m pip install -r requirements_test.txt` in the project virtual
+  environment, then `python -m pytest` and
   `prek run --all-files` from the repository root. Prek runs Ruff linting and
   formatting using the repository configuration. A regular `pytest` run also
   prints the coverage summaries and writes the Markdown reports to
   `.pytest_cache/requirements-coverage.md` and `.pytest_cache/code-coverage.md`.
-  For documentation-only changes, check the content, local links, and formatting.
+- Changes limited to the example dashboards and their documentation do not
+  require a test run or requirements coverage update. This includes
+  `docs/remko_dashboard.yaml` and the YAML package and JavaScript card in
+  `docs/dashboard_advanced/`. Review the content, local links, formatting, and
+  entity references as applicable.
+- For documentation-only changes, check the content, local links, and formatting.
 - Tests use `pytest-homeassistant` with the matching Home Assistant version.
   Pure unit tests call register selection, codecs, energy calculation, and
   other pure functions directly. Test HTTP API functions with mocked clients
